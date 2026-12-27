@@ -1,0 +1,271 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<!-- ▼▼▼ [옛 브라우저 안내] 시작 (2026-12-16) ▼▼▼
+     iOS 13.4 미만 사파리처럼 오래된 브라우저는 앱 코드의 최신 문법(?. ?? 등)을 못 읽어서 "성경을 불러오는 중…"에서 멈춰요.
+     그런 기기에서는 멈춘 화면 대신 안내 문구를 띄워요. 이 덩어리는 옛 문법(ES5)으로만 써야 옛 사파리도 읽어요.
+     정식 앱(스토어 등록)으로 바꾸면 필요 없어질 수 있어요 → 이 시작 표시부터 아래 "끝" 표시까지 통째로 지우면 돼요.
+     (CLAUDE.md "옛 브라우저 안내" 항목도 같이 지우기) -->
+<script>
+(function(){
+  var ok=true;
+  try{ new Function("var a={};return (a?.b ?? 1) && (async()=>1)")(); }catch(e){ ok=false; }
+  if(ok&&window.fetch&&window.Promise)return;
+  window.__oldBrowser=true;
+  function show(){
+    document.body.innerHTML=
+      '<div style="min-height:100vh;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;padding:24px;box-sizing:border-box;background:#f7f1e3;text-align:center;font:17px/1.7 -apple-system,sans-serif;color:#3a3226">'+
+      '<div style="max-width:420px;padding:28px 24px;border:1.5px solid #d8c9a8;border-radius:18px;background:#fffaf0">'+
+      '<div style="font-size:22px;font-weight:700;margin-bottom:12px">별성경</div>'+
+      '이 기기의 브라우저가 너무 오래되어<br>앱을 열 수 없어요.<br><br>'+
+      '<b>iOS 13.4 이상</b>의 아이폰·아이패드,<br>또는 <b>안드로이드 크롬</b>에서 열어 주세요.'+
+      '<div style="margin-top:16px;font-size:13px;color:#8a7d66">This browser is too old to open this app.<br>Please use iOS 13.4+ or Chrome on Android.</div>'+
+      '</div></div>';
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",show);else show();
+})();
+</script>
+<!-- ▲▲▲ [옛 브라우저 안내] 끝 ▲▲▲ -->
+<script>
+/* 테스트 앱 / 진짜 앱 나누기(2026-12-18)
+   같은 코드를 두 곳에 올려요. 주소로 어느 쪽인지 알아요.
+     진짜 앱(주변 배포): raingruv-bot.github.io/jungwoo-bible/
+     테스트 앱(제이쌤 폰): raingruv-bot.github.io/jungwoo-bible-test/
+   두 주소는 같은 사이트(raingruv-bot.github.io) 안이라 폰 저장 공간을 같이 써요. 그래서 테스트 앱은
+   - 폰 저장(localStorage) 이름 앞에 "test:"를 붙여요 → 메모·형광펜·마이노트·읽던 자리가 진짜 앱과 따로
+   - 오프라인 저장 이름을 "jwb-test-"로(sw.js·js/main.js도 CACHE_PREFIX) → 서로 지우지 않아요
+   - 이름·아이콘·화면 위 "테스트" 표시, 검색 엔진에 안 나오게(아래 manifest 스크립트와 css/base.css)
+   옛 브라우저도 읽게 옛 문법(var, function)으로 썼어요. */
+var IS_TEST=/^\/jungwoo-bible-test\//.test(location.pathname);
+var CACHE_PREFIX=IS_TEST?"jwb-test-":"jeongwoo-bible-";
+if(IS_TEST){
+  document.documentElement.setAttribute("data-env","test");
+  try{
+    var S=Storage.prototype,get=S.getItem,set=S.setItem,del=S.removeItem;
+    S.getItem=function(k){return get.call(this,"test:"+k)};
+    S.setItem=function(k,v){return set.call(this,"test:"+k,v)};
+    S.removeItem=function(k){return del.call(this,"test:"+k)};
+  }catch(e){}
+}
+</script>
+<script>
+/* 컴퓨터처럼 넓은 화면(마우스 쓰는 화면)에서 열면, 갤럭시 S24 울트라에서 앱이 보이는 크기의 틀 안에 앱을 띄워요.
+   DEVICE_W × DEVICE_H = 상단 상태바·하단 버튼바를 뺀 실제 앱 화면(제이쌤 폰에서 잰 값 384×740 CSS px).
+   폰에서는 아무 일도 안 일어나요. 틀 없이 보려면 주소 끝에 ?noframe 을 붙이세요. */
+(()=>{
+  const DEVICE_W=384,DEVICE_H=740;
+  if(window.top!==window||/[?&]noframe\b/.test(location.search)||!matchMedia("(min-width:560px) and (hover:hover) and (pointer:fine)").matches)return;
+  window.__framed=true;   // 틀 바깥 창에서는 앱을 켜지 않고, 틀 안쪽 창(iframe)에서만 앱이 열려요
+  const css=document.createElement("style");
+  css.textContent=`html,body{height:100%;margin:0;background:#0e1015!important}body{display:flex;align-items:center;justify-content:center}body::before{display:none!important}body>*:not(iframe){display:none!important}iframe{position:absolute;width:${DEVICE_W}px;height:min(${DEVICE_H}px,100vh);border:0;background:#fff;box-shadow:0 0 0 1px #000a,0 0 60px #000c}`;
+  document.head.append(css);
+  document.addEventListener("DOMContentLoaded",()=>{
+    const f=document.createElement("iframe");f.src=location.href;f.title="별성경";document.body.append(f);
+    // 틀을 화면 가운데에 두되 늘 '온 픽셀' 자리에(2026-12-21): 창 크기가 홀수면 가운데가 448.5px처럼 반 픽셀이 돼서,
+    // 앱 전체가 반 픽셀에 걸려 스크롤 때 위 메뉴·아래 탭이 1px씩 들썩이고 틈으로 밑 글씨가 비쳤음(제이쌤 PC 엣지)
+    const place=()=>{const d=devicePixelRatio||1,snap=v=>Math.floor(v*d)/d;
+      f.style.left=snap((innerWidth-f.offsetWidth)/2)+"px";f.style.top=snap(Math.max(0,(innerHeight-f.offsetHeight)/2))+"px"};
+    place();addEventListener("resize",place);
+  });
+})();
+</script>
+<script>
+/* 앱 버전과 앱 코드(js) 파일 목록(코드 나누기 4·5단계, 2026-12-18)
+   APP_VERSION: 업데이트를 올릴 때마다 version.json과 같이 1씩 올려요 → tools/bump_version.py가 css·js 번호까지 한 번에 올려요.
+   APP_JS: js 폴더의 파일을 이 순서대로 불러요(앞 파일의 함수를 뒤 파일이 써요). 파일을 더하면 여기와 sw.js 목록에 같이 넣어요.
+     core 기본 · saved 저장 · read 읽기 · marks 형광펜·메모 · books 책 고르기 · search 검색 · notes 복사·마이노트
+     cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
+   빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
+   컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
+const APP_VERSION=2026121601;
+const APP_JS=["core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","setpanel","nav","top","main"];
+if(!window.__framed&&!window.__oldBrowser)(()=>{
+  const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
+  APP_JS.forEach(n=>pre(`js/${n}.js?v=${APP_VERSION}`,"script"));
+  // 책 본문 주소는 js/core.js의 bookUrl과 같아요. 읽던 자리(pos)는 js/core.js가 저장해요
+  let pos={};try{pos=JSON.parse(localStorage.getItem("pos"))||{}}catch{}
+  const n=String((Number.isInteger(pos.b)&&pos.b>=0&&pos.b<66?pos.b:0)+1).padStart(2,"0");
+  pre(`data/bible/ko/${n}.json`,"fetch");
+  if(pos.mode==="en"||pos.mode==="both")pre(`data/bible/en/${n}.json`,"fetch");
+})();
+</script>
+<title>별성경</title>
+<!-- (2026-12-18) 이 앱은 밝은 화면·어두운 화면을 스스로 그려요. 폰 브라우저의 "웹페이지도 어둡게"(강제 다크)가 위에 한 번 더 어둡게 칠하지 않게 알려 줘요 -->
+<meta name="color-scheme" content="light dark">
+<meta name="claude:search" content="휴대폰에서 혼자 쓰는 성경 앱. 개역한글과 영어 BSB를 읽고 쓸어넘기며, 6색 형광펜과 3색 메모, 마이노트, 단어 검색, 금장 카드성경 모드를 씁니다. Korean and English Bible reader with highlights and verse cards.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- 글꼴 서버에 미리 연결해 두면 글꼴이 조금 더 빨리 와요(2026-12-18) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700;800&family=DotGothic16&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Nanum+Pen+Script&family=Gamja+Flower&family=Poor+Story&family=Single+Day&display=swap">
+<!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
+<link rel="stylesheet" href="css/base.css?v=2026121601">
+<link rel="stylesheet" href="css/read.css?v=2026121601">
+<link rel="stylesheet" href="css/notes.css?v=2026121601">
+<link rel="stylesheet" href="css/marks.css?v=2026121601">
+<link rel="stylesheet" href="css/books.css?v=2026121601">
+<link rel="stylesheet" href="css/search.css?v=2026121601">
+<link rel="stylesheet" href="css/settings.css?v=2026121601">
+<link rel="stylesheet" href="css/cards.css?v=2026121601">
+<link rel="stylesheet" href="css/orb.css?v=2026121601">
+<link rel="stylesheet" href="css/setpanel.css?v=2026121601">
+<!-- ▼ 시작 화면(2026-12-21 제이쌤): 앱을 열면 먼저 [성경읽기] / [통독모드(개발중)] 두 버튼.
+     성경읽기 = 한 번 누르면 이 화면이 걷히고 지금의 읽기 화면(밑에서 이미 열려 있음).
+     통독모드 = 3초 꾹 눌러야 tong.html(통독모드 클론, tong/ 폴더)로 이동. 누르는 동안 버튼이 왼쪽부터 채워지고, 중간에 떼면 취소.
+     시작 화면은 이 파일(index.html)에만 있어요. tong.html에는 없음 -->
+<style>
+#start{position:fixed;inset:0;z-index:9990;background:#161a22;color:#fbf6ea;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 배경 그림(계절마다 바꿔요): img/start/에 새 그림을 넣고 아래 --st-bg 한 줄만 고치기. 가운데는 비고 성경이 맨 아래인 세로 9:16 그림 */
+#start{--st-bg:url(img/start/xmas.webp?v=1)}
+#start::before{content:"";position:absolute;inset:0;z-index:-3;background:var(--st-bg) center/cover}
+@media (min-aspect-ratio:7/10){#start::before{background-size:auto 100%;background-repeat:no-repeat;-webkit-mask:linear-gradient(90deg,#0000 calc(50% - 28.1vh),#000 calc(50% - 20vh),#000 calc(50% + 20vh),#0000 calc(50% + 28.1vh));mask:linear-gradient(90deg,#0000 calc(50% - 28.1vh),#000 calc(50% - 20vh),#000 calc(50% + 20vh),#0000 calc(50% + 28.1vh))}}   /* 태블릿처럼 넓으면 그림을 가운데에 다 보이게, 양옆은 스르르 */
+#start canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#start #st-fx{z-index:-2}#start #st-fx2{z-index:3}
+#start .st-head{position:absolute;left:0;right:0;top:12.6%;text-align:center}
+#start .st-title{font:700 min(17.5vw,68px,10.5vh)/1.15 Hahmlet,var(--ko),serif;letter-spacing:.05em;text-indent:.05em;margin:0;text-shadow:0 2px 6px #0007}
+#start .st-sub{margin:9px 0 0;font:400 min(5.6vw,22px,3.2vh)/1.38 Hahmlet,var(--ko),serif;color:#f0d9a8;text-shadow:0 1px 4px #0009}
+#start .st-btns{position:absolute;left:0;right:0;top:44%;display:flex;flex-direction:column;align-items:center;gap:14px}
+#start .st-byeol{position:relative;display:inline-block}
+#start .st-star{position:absolute;z-index:-1;left:-.5em;top:-.42em;width:.98em;height:.98em;transform:rotate(-12deg);filter:drop-shadow(0 0 4px #f5c84aaa) drop-shadow(0 1px 1px #0005);pointer-events:none;animation:st-breathe 5s ease-in-out infinite}
+@keyframes st-breathe{50%{filter:drop-shadow(0 0 9px #f5c84acc) drop-shadow(0 1px 1px #0005)}}
+@media (prefers-reduced-motion:reduce){#start .st-star{animation:none}}
+#start .st-bar{width:110px;height:3px;border-radius:2px;background:#f0cf7a;margin:18px auto 0}
+#start button.st-go{position:relative;overflow:hidden;width:240px;min-height:62px;border-radius:18px;font:700 22px/1.2 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 16px;touch-action:none;-webkit-touch-callout:none}
+#start button.st-read{background:#f0d58f;border-color:#f6e2ac;color:#3a2e18;box-shadow:0 0 0 1px #f6e2ac,0 0 14px 1px #f0d58f88}
+#start button.st-tong{font-size:19px;background:#ffffff1c;border-color:#ffffff55;color:#fbf6ea;box-shadow:0 2px 4px #0002}
+#start button.st-tong>span{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+/* 꾹 누르는 동안 왼쪽부터 3초 동안 채워짐(.hold). 떼면 빨리 비워짐 */
+#start .st-fill{position:absolute;inset:0;background:#f0d58f;opacity:.4;transform:scaleX(0);transform-origin:left center;transition:transform .25s ease}
+#start button.st-tong.hold .st-fill{transform:scaleX(1);transition:transform 3s linear}
+#start button.st-tong.hold{transform:none}
+</style>
+<div id="start" role="dialog" aria-label="시작 화면">
+  <canvas id="st-fx" aria-hidden="true"></canvas>
+  <div class="st-head">
+    <h1 class="st-title"><span class="st-byeol">별<svg class="st-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="st-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".45" stop-color="#f5c84a"/><stop offset="1" stop-color="#c8901c"/></linearGradient></defs><path d="M12 1.8l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9l7.1-.6z" fill="url(#st-gold)" stroke="#a8761a" stroke-width=".6"/></svg></span>성경</h1>
+    <p class="st-sub">늘 손이 가는,<br>나의 별난 성경</p>
+    <div class="st-bar"></div>
+  </div>
+  <div class="st-btns">
+    <button type="button" class="st-go st-read">성경읽기</button>
+    <button type="button" class="st-go st-tong" aria-label="통독모드(개발중)"><i class="st-fill"></i><span>통독모드(개발중)</span></button>
+  </div>
+  <canvas id="st-fx2" aria-hidden="true"></canvas>
+</div>
+<script>
+(()=>{
+  const box=document.getElementById("start");
+  if(window.__framed||window.__oldBrowser){box.remove();return}   // 컴퓨터 틀 바깥 창·옛 브라우저는 시작 화면 없음(틀 안쪽 창에 뜸)
+  const HOLD_MS=3000;   // 통독모드: 이만큼 꾹 눌러야 들어가요
+  const read=box.querySelector(".st-read"),tong=box.querySelector(".st-tong");
+  read.onclick=()=>{box.remove();
+    if(typeof hideHint==="function"){hideHint();showHint()}if(typeof topStart==="function")topStart()};   // 읽기 화면 안내(#hint)는 시작 화면이 걷힌 뒤 처음부터 다시 보여 줘요
+  let timer=0,who=null;
+  const start=k=>{if(timer)return;who=k;tong.classList.add("hold");timer=setTimeout(()=>{timer=0;
+    navigator.vibrate?.(30);location.href="tong.html"+location.search},HOLD_MS)};
+  const stop=()=>{clearTimeout(timer);timer=0;who=null;tong.classList.remove("hold")};
+  tong.addEventListener("pointerdown",e=>{tong.setPointerCapture?.(e.pointerId);start("p")});
+  ["pointerup","pointercancel","lostpointercapture"].forEach(t=>tong.addEventListener(t,()=>{if(who==="p")stop()}));
+  tong.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.repeat){e.preventDefault();start("k")}});   // 키보드도 Enter·스페이스 꾹
+  tong.addEventListener("keyup",e=>{if(who==="k"&&(e.key==="Enter"||e.key===" "))stop()});
+  tong.addEventListener("blur",()=>{if(who==="k")stop()});
+  box.addEventListener("contextmenu",e=>e.preventDefault());   // 길게 누를 때 폰 메뉴가 뜨지 않게
+  addEventListener("pageshow",e=>{if(e.persisted)stop()});   // 통독모드에서 ◁로 돌아왔을 때 채움이 남지 않게
+})();
+</script>
+<script src="js/start.js?v=2026121601" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
+
+<!-- (2026-12-26 제이쌤) 위는 얇은 손잡이 바 하나(js/setpanel.js, 끌어 내리면 설정창) + 왼쪽 위 진행 구슬(js/orb.js, 누르면 책 고르기).
+     예전 위 메뉴는 옛 코드가 찾기 때문에 숨겨만 둠. [한글|Eng]는 설정창 안으로 옮겨 가요(js/top.js) -->
+<header><div id="sp-bar"></div><div class="wrap old-hide">
+  <div class="row location-row">
+    <div class="location-control book-control">
+      <button id="book-prev" aria-label="이전 성경 책">‹</button>
+      <button id="where"><span id="title">창세기</span></button>
+      <button id="book-next" aria-label="다음 성경 책">›</button>
+    </div>
+    <div class="location-control chapter-control">
+      <button id="prev" aria-label="이전 장">‹</button>
+      <button id="chapter" aria-label="장 선택"><span id="chapter-title"><span id="chapter-number">1</span><span id="chapter-unit">장</span></span><span class="rib" id="ribbons"></span></button>
+      <button id="next" aria-label="다음 장">›</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="seg lang-row">
+      <div class="lang-split" role="group" aria-label="언어">
+        <button data-lang="ko" aria-pressed="false"><span class="mode-label"><span class="mode-han">한</span>글</span></button><button data-lang="en" aria-pressed="false">Eng</button>
+      </div>
+          </div>
+    <button id="aa" aria-label="화면 설정" title="화면 설정"><svg class="gear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.62-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.78a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.49.49 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.36.3.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.78c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.23.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg><span>Aa</span></button>
+  </div>
+  <button id="back" hidden>‹ 검색 결과로</button>
+</div></header>
+<main class="wrap" id="main"><p class="note">성경을 불러오는 중이에요…</p></main>
+<div id="bar" hidden><div class="wrap"><div><span id="count"></span>
+<button id="copy" aria-label="복사" title="복사"><svg viewBox="0 0 24 24" style="stroke-width:1.7"><path d="M15.5 5.5V5a2 2 0 0 0-2-2H6.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/><rect x="9" y="7.5" width="11" height="13.5" rx="2.2"/><path d="M12 12h5M12 15.5h3.5" opacity=".7"/></svg></button>
+<button id="keep" aria-label="마이노트에 담기" title="마이노트에 담기"><svg viewBox="0 0 24 24"><path d="M7 3h10a1.5 1.5 0 0 1 1.5 1.5V21L12 16.8 5.5 21V4.5A1.5 1.5 0 0 1 7 3z"/><path d="M8.8 13V7.2l3.2 3.6 3.2-3.6V13" stroke="var(--m-mark)" stroke-width="2"/></svg></button>
+<button id="memo" aria-label="메모" title="메모"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
+<button id="highlight" aria-label="형광펜 색 선택" title="형광펜 색 선택">
+<svg id="highlight-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="hl-band" x="2.5" y="12" width="19" height="8" rx="2" fill="#f5e61b" stroke="none"/><text x="12" y="18.2" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none" style="font-family:var(--ui)">가</text></svg><i id="highlight-color">가</i></button>
+<button id="clear" aria-label="선택 해제" title="선택 해제">✕</button></div></div></div>
+<!-- (2026-12-26 제이쌤 나안) [검색 | 카드 | M 메모 | 자동넘김 | 읽어주기] 다섯 칸, 카드·메모만 크게(2026-12-27). 유사시엔 [성경 계속 읽기][↩ …로] 두 개(js/nav.js) -->
+<nav><div class="wrap"><button id="find" class="nb" aria-label="검색" title="검색"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><b class="nm">검색</b></button><button data-tab="read" class="nb"></button><button data-tab="notes" class="nb" aria-label="마이노트"><b class="m-chip">M</b><b class="nm">메모</b></button><button id="read-auto" class="nb" aria-label="자동넘김" aria-pressed="false" title="자동넘김(길게 누르면 빠르기)"></button><button id="read-tts" class="nb" aria-label="읽어 주기" aria-pressed="false" title="읽어 주기(길게 누르면 목소리·빠르기)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><b class="nm">읽어주기</b></button></div></nav>
+<div id="search" class="over" hidden></div>
+<div id="cards" role="dialog" aria-label="카드성경" hidden></div>
+<div id="sheet" class="over" hidden></div>
+<div id="pop-backdrop" hidden></div>
+<div id="pop" hidden></div>
+<div id="hint" role="status" aria-live="polite">
+<div class="hint-row"><b>선택</b><span>짧게 누르기</span><i class="hint-ic g-tap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/></svg></i></div>
+<div class="hint-row"><b>여러 절 선택</b><span>길게 눌러 끌기</span><i class="hint-ic g-drag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="5.2" r="3"/><path d="M12 10.5v10M7.5 16.5 12 21l4.5-4.5"/></svg></i></div>
+<div class="hint-row"><b>장 이동</b><span>좌우로 쓸기</span><i class="hint-ic g-lr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 7.5 2.5 12 7 16.5M17 7.5l4.5 4.5-4.5 4.5"/></svg></i></div>
+<div class="hint-row"><b>책 고르기</b><span>구슬 누르기(길게 = 장)</span><i class="hint-ic g-tap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/></svg></i></div>
+<div class="hint-row"><b>설정</b><span>맨 위 손잡이 끌기</span><i class="hint-ic g-drag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="5.2" r="3"/><path d="M12 10.5v10M7.5 16.5 12 21l4.5-4.5"/></svg></i></div>
+<p class="hint-foot-note">화면을 누르면 사라져요</p>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="data/bible/counts.js?v=2026121601"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script>
+/* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
+if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));
+</script>
+
+<script>
+(()=>{
+  const addLink=(rel,href)=>{
+    const link=document.createElement("link");
+    link.rel=rel;
+    link.href=href;
+    document.head.append(link);
+  };
+  const addMeta=(name,content)=>{
+    const meta=document.createElement("meta");
+    meta.name=name;
+    meta.content=content;
+    document.head.append(meta);
+  };
+  // 테스트 앱은 이름·아이콘이 달라요(홈 화면에서 구분, 2026-12-18)
+  const T=IS_TEST?"-test":"";
+  addLink("manifest",`./manifest${T}.webmanifest`);
+  addLink("apple-touch-icon",`./apple-touch-icon${T}.png`);
+  addLink("icon",`./apple-touch-icon${T}.png`);
+  if(IS_TEST){document.title="별성경 테스트";addMeta("robots","noindex,nofollow")}   // 검색 엔진에 안 나오게   // 탭 아이콘: 없는 favicon.ico를 찾다가 나는 오류를 막아요
+  if(window.setThemeColor)setThemeColor(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());   // 띠 색(화면 색이 바뀌면 applyLook이 다시 맞춰요)
+  addMeta("mobile-web-app-capable","yes");
+  addMeta("apple-mobile-web-app-capable","yes");
+  addMeta("apple-mobile-web-app-status-bar-style","default");
+  addMeta("apple-mobile-web-app-title",IS_TEST?"성경 테스트":"별성경");
+  if("serviceWorker" in navigator&&window.isSecureContext){
+    // 앱이 다 열린 뒤(load)에 등록해요 → 처음 열 때 성경 66권 저장이 첫 화면 받기와 다투지 않게(2026-12-18)
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js")
+      .catch(error=>console.error("Service worker registration failed:",error)));
+    // 앱을 열고 4초 뒤 뒤에서 확인: 성경 본문(한글·영어 66권씩)이 저장돼 있지 않으면 받아 둬요
+    // ('지금 받기'로 저장소를 비운 뒤에도 인터넷 없이 두 언어가 다 보이게, 2026-12-17 / 책별 파일, 2026-12-18)
+    window.addEventListener("load",()=>setTimeout(()=>{
+      if(!("caches" in window)||!navigator.serviceWorker.controller||typeof bookUrl!=="function")return;   // bookUrl은 js/core.js(앱이 켜진 창에서만 있어요)
+      ["ko","en"].forEach(l=>KO.forEach((_,b)=>{const u=bookUrl(l,b);caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{})}));
+    },4000));
+  }
+})();
+</script>
+
+</body></html>

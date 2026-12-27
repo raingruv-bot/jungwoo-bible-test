@@ -1,0 +1,119 @@
+// 테스트 앱(주소 /jungwoo-bible-test/)은 저장 이름을 따로 써요 → 진짜 앱과 서로 지우지 않아요(2026-12-18)
+const CACHE_PREFIX = self.location.pathname.startsWith("/jungwoo-bible-test/") ? "jwb-test-" : "jeongwoo-bible-";
+const CACHE_NAME = CACHE_PREFIX + "v1";
+const APP_SHELL = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./apple-touch-icon.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./card-ribbon.webp?v=3",   // 카드 제목 리본(작아서 미리 저장). 그림을 바꾸면 v 숫자를 올려요(css/cards.css·js/cards.js 두 곳도 같이)
+  // 화면 모양(CSS) 파일 — 인터넷 없이도 열리게 미리 저장(2026-12-18). v 숫자 = APP_VERSION(tools/bump_version.py가 같이 올려요)
+  "./css/base.css?v=2026121601",
+  "./css/read.css?v=2026121601",
+  "./css/notes.css?v=2026121601",
+  "./css/marks.css?v=2026121601",
+  "./css/books.css?v=2026121601",
+  "./css/search.css?v=2026121601",
+  "./css/settings.css?v=2026121601",
+  "./css/cards.css?v=2026121601",
+  "./css/orb.css?v=2026121601",
+  "./css/setpanel.css?v=2026121601",
+  "./img/orb-glass.webp?v=1",   // 진행 구슬 유리덮개(js/orb.js와 같은 번호)
+  // 성경 장·절 수(작은 파일). 본문을 받기 전에도 장 넘기기·책 고르기를 해요(2026-12-18)
+  "./data/bible/counts.js?v=2026121601",
+  // 앱 코드(js) 파일 — 기능별로 나뉘어 있어요(2026-12-18). index.html의 목록과 같게
+  "./js/start.js?v=2026121601",
+  "./img/start/xmas.webp?v=1",   // 시작 화면 배경(계절 그림을 바꾸면 index.html --st-bg와 같이 고쳐요)
+  "./js/core.js?v=2026121601",
+  "./js/saved.js?v=2026121601",
+  "./js/voice.js?v=2026121601",
+  "./js/read.js?v=2026121601",
+  "./js/marks.js?v=2026121601",
+  "./js/books.js?v=2026121601",
+  "./js/search.js?v=2026121601",
+  "./js/notes.js?v=2026121601",
+  "./js/cards.js?v=2026121601",
+  "./img/card-dove.webp?v=1",
+  "./js/readauto.js?v=2026121601",
+  "./js/settings.js?v=2026121601",
+  "./js/orb.js?v=2026121601",
+  "./js/setpanel.js?v=2026121601",
+  "./js/nav.js?v=2026121601",
+  "./js/top.js?v=2026121601",
+  "./js/main.js?v=2026121601"
+];
+const APP_URL = new URL("./index.html", self.registration.scope).href;
+
+// 성경 본문(한글 4.4MB·영어 4.0MB)도 처음 설치할 때 뒤에서 미리 저장해요 → 인터넷 없이도 두 언어 다 보임(2026-12-17)
+// 2026-12-18부터 책 한 권씩 파일이 나뉘어 있어요: data/bible/ko/01.json(창세기) … 66.json(요한계시록), en도 같아요.
+// 앱은 지금 읽는 책만 먼저 받아서 빨리 열리고, 나머지 책은 여기서 천천히 모아 둬요
+// 카드 그림 66장(모두 88MB)은 너무 커서 미리 저장하지 않아요. 한 번 본 그림만 아래 cacheFirst가 보관해요
+const BIBLE_DATA = ["ko", "en"].flatMap(lang =>
+  Array.from({ length: 66 }, (_, b) => `./data/bible/${lang}/${String(b + 1).padStart(2, "0")}.json`));
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL).then(() =>
+        // 이미 저장된 건 건너뛰고, 실패해도 설치는 계속(다음에 열 때 다시 저장돼요)
+        Promise.allSettled(BIBLE_DATA.map(url => cache.match(url).then(hit => hit || cache.add(url))))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys
+        .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+        .map(key => caches.delete(key))))
+      // 예전 통째 본문 파일(ko.json·en.json, 8MB)은 이제 안 써요 → 폰 저장 공간에서 지워요(2026-12-18)
+      .then(() => caches.open(CACHE_NAME))
+      .then(cache => Promise.all(["./ko.json", "./en.json"].map(url => cache.delete(url))))
+      .catch(() => {})
+      .then(() => self.clients.claim())
+  );
+});
+
+async function saveResponse(request, response) {
+  if (!response.ok) return response;
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, response.clone());
+  } catch (error) {
+    console.error("Offline cache write failed:", error);
+  }
+  return response;
+}
+
+async function networkFirst(request) {
+  try {
+    return await saveResponse(request, await fetch(request));
+  } catch {
+    return (await caches.match(request)) ||
+      (await caches.match(APP_URL)) ||
+      Response.error();
+  }
+}
+
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  try {
+    return await saveResponse(request, await fetch(request));
+  } catch {
+    // 인터넷이 끊겼거나 없는 파일이면 오류를 남기지 않고 조용히 넘어가요
+    return Response.error();
+  }
+}
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // 버전 확인 파일은 보관하지 않고 항상 서버에서 새로 확인해요
+  if (url.pathname.endsWith("/version.json")) return;
+  event.respondWith(request.mode === "navigate" ? networkFirst(request) : cacheFirst(request));
+});
