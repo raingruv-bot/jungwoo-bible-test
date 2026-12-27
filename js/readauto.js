@@ -206,7 +206,9 @@ function raChapter(fromTop,fromMid=false){
       else if(vv===null&&t>=0){let k=0;while(k<n-1&&T[k+1]<=t)k++;speakAt(k)}
     }else if(vv!==null){vv=null;titling=0}   // 소리만 끔 → 자동넘김 빠르기로 계속
     if(raVoice&&titling)t=T[0];
-    else if(raVoice&&vv!==null&&vv<n){t+=dt/ttsRatio;t=Math.max(T[vv],Math.min(t,T[vv+1]-.05))}
+    else if(raVoice&&vv!==null&&vv<n){   // 실제로 나오는 소리의 위치 그대로(2026-12-27) → 화면이 잠깐 멈춰도 밀리지 않음. 모르면(기기 음성) 예상 시간으로
+      const p=ttsPos();t=p===null?t+dt/ttsRatio:T[vv]+p*secs[vv];t=Math.max(T[vv],Math.min(t,T[vv+1]-.05));
+    }
     else if(raVoice&&vv===null)t=Math.min(t+dt,Math.max(t,0));   // 목소리 시작 전(장 제목 1초)
     else t+=dt*raSpeed();
     raCur=raVoice&&vv!==null?Math.min(vv,n-1):Math.max(0,T.findIndex(x=>x>t)-1);if(raCur<0||t>=T[n])raCur=n-1;   // 카드로 넘겨줄 때 쓸 '지금 읽는 절'

@@ -50,10 +50,27 @@ const tfSecs=v=>autoSecsBase(tfText(v),"ko")*ttsRatioNow();   // 자동넘김도
 const tfTp=k=>tfChk.style.setProperty("--tp",Math.pow(Math.max(0,Math.min(1,k)),1.6).toFixed(3));   // 체크 꺾쇠 진하기
 /* 잠깐 멈춤(체크 동그라미를 누르는 동안): 흐름 시계 tfClock이 멈추고, 움직임(tfTween)은 그 자리에서 기다림
    tfOff = 멈춘 동안 동그라미를 옮겨서 글자를 따라 움직인 만큼(스크롤 px) — 움직임이 다시 갈 때 이만큼 더해서 이어 감 */
+let tfVoiceDone=-1;   // 방금 목소리가 끝난 절(줄이 아직 내려오는 중이면 짧게 마무리)
 let tfPauseAt=0,tfPausedMs=0,tfOff=0;
 const tfClock=()=>(tfPauseAt||performance.now())-tfPausedMs;
 const tfScroll=y=>raScroll(y+tfOff);
 function tfTween(ms,f,done){const id=++tfAnim,t0=tfClock();tfOff=0;const s=()=>{if(id!==tfAnim)return;if(tfPauseAt){requestAnimationFrame(s);return}const k=Math.min(1,(tfClock()-t0)/ms);f(k);if(k<1)requestAnimationFrame(s);else done&&done()};requestAnimationFrame(s)}
+// 한 절 읽는 동안의 움직임. 읽어주기면 실제로 나오는 소리의 위치(ttsPos)를 따라감(2026-12-27) — 화면이 잠깐 멈추거나 소리가 늦게 나와도 안 어긋남
+// f(k, p): k = 움직임 0~1(지금 자리에서 끝까지), p = 절을 읽은 만큼 0~1. 소리 위치를 모르면(기기 음성·자동넘김) 예상 시간으로
+function tfReadTween(v,f,done){
+  const me=tfVoice;
+  if(!me||me.v!==v||ttsPos()===null){tfTween(tfVoiceDone===v?350:tfDur(v),k=>f(k,k),done);return}
+  const id=++tfAnim,p0=Math.min(.98,ttsPos());let p=p0,last=performance.now();tfOff=0;
+  const s=()=>{
+    if(id!==tfAnim)return;
+    const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
+    if(tfVoice!==me)return;   // 소리가 끝남 → 남은 몇 px은 tfCatchUp이 마저
+    const q=tfPauseAt||me.held?null:ttsPos();
+    if(q!==null){p+=(Math.max(q,p)-p)*Math.min(1,dt/.2);f((p-p0)/(1-p0),p)}   // 어긋나도 0.2초에 걸쳐 부드럽게
+    requestAnimationFrame(s);
+  };
+  requestAnimationFrame(s);
+}
 function tfPause(){if(tfPauseAt)return;tfPauseAt=performance.now();tfVoiceHold();tfPaint()}
 function tfUnpause(){if(!tfPauseAt)return;tfPausedMs+=performance.now()-tfPauseAt;tfPauseAt=0;tfVoiceGo();tfPaint()}
 // 하던 흐름을 모두 멈춤(스크롤·타이머·목소리·깜빡임)
@@ -167,7 +184,7 @@ function tfTitlePlay(){
 }
 // 읽어주기 모드면 v절을 읽기 시작하고 true(끝나면 cb). 아니면(또는 "(본문 없음)" 같은 절) false — 이때 cb는 안 불러요
 function tfSpeak(v,g,cb){
-  tfVoiceStop();
+  tfVoiceStop();tfVoiceDone=-1;
   if(tfMode!=="tts"||ttsSkip(tfText(v)))return false;
   tfVoice={v,g,cb,base:autoSecsBase(tfText(v),"ko")};tfVoicePlay(0);
   return true;
@@ -175,9 +192,9 @@ function tfSpeak(v,g,cb){
 // from = 이 글자부터 읽기(잠깐 멈췄다 이어 읽을 때). 끝나면 cb
 function tfVoicePlay(from){
   const me=tfVoice;if(!me)return;me.from=from;me.t0=tfClock();me.held=false;
-  if(from>=tfText(me.v).length){tfVoice=null;me.cb();return}
+  if(from>=tfText(me.v).length){tfVoice=null;tfVoiceDone=me.v;me.cb();return}
   ttsPlay("ko",st.b,st.c,me.v,
-    d=>{if(tfVoice!==me||me.g!==tfGen)return;tfVoice=null;if(!from)ttsLearn(d,me.base);me.cb()},
+    d=>{if(tfVoice!==me||me.g!==tfGen)return;tfVoice=null;tfVoiceDone=me.v;if(!from)ttsLearn(d,me.base);me.cb()},
     e=>{if(tfVoice!==me||me.g!==tfGen)return;tfVoice=null;ttsFailToast(e);tfSetMode("auto")},from);
 }
 /* 잠깐 멈춤: 목소리를 끊고 '어디까지 읽었나'를 기억(읽은 시간 ÷ 예상 시간 → 그 낱말 처음) → 이어 갈 때 그 낱말부터.
@@ -186,7 +203,7 @@ function tfVoiceHold(){
   if(tfTitle){tfTitle.held=true;ttsStop();return}   // 제목은 짧으니 이어 갈 때 처음부터
   const me=tfVoice;if(!me||me.held)return;
   const t=tfText(me.v),full=Math.max(1,tfDur(me.v));
-  let i=Math.min(t.length,Math.floor(me.from+(tfClock()-me.t0)/full*t.length));
+  const p=ttsPos();let i=Math.min(t.length,Math.floor(p!==null?p*t.length:me.from+(tfClock()-me.t0)/full*t.length));
   i=Math.max(me.from,t.lastIndexOf(" ",Math.max(0,i-1))+1);   // 그 낱말 처음부터(조금 겹쳐 읽는 게 끊기는 것보다 자연스러움)
   if(i>=t.length-2)i=t.length;
   me.held=true;me.at=i;ttsStop();
@@ -216,12 +233,12 @@ function tfEarly(v,g){
   const am=tfAmenEl();tfMarkDone(v);tfAmenReady();
   if(tfReady&&am.getBoundingClientRect().bottom>tfNavTop()-8)tfToAmen();   // 동그라미를 아래로 옮겨 둬서 알약이 아직 화면 밖이면 바로 올라오게(목소리는 계속)
 }
-// 읽어주기: 스크롤이 아니라 목소리가 읽은 만큼으로 봐요(예상 시간 기준)
+// 읽어주기: 스크롤이 아니라 목소리가 읽은 만큼으로 봐요(소리 위치, 모르면 예상 시간)
 function tfVoiceWatch(at){
   const me=tfVoice;if(!me)return;
   const len=Math.max(1,tfText(me.v).length),full=Math.max(1,tfDur(me.v));
   const s=()=>{if(tfVoice!==me||me.g!==tfGen)return;
-    if(!tfPauseAt&&!me.held&&me.from/len+(tfClock()-me.t0)/full>=at){tfEarly(me.v,me.g);return}
+    if(!tfPauseAt&&!me.held&&(ttsPos()??me.from/len+(tfClock()-me.t0)/full)>=at){tfEarly(me.v,me.g);return}
     requestAnimationFrame(s)};
   requestAnimationFrame(s);
 }
@@ -259,7 +276,7 @@ function tfReadFrom(v,y1){
   const run=()=>{
     if(g!==tfGen)return;
     tfState="run";const s0=scrollY,ya=tfLineY,ex=tfEnd(row)-tfCY;   // ex = 끝줄이 동그라미 높이까지 갈 거리(지금 재요)
-    tfTween(tfDur(v),k=>{const y=ya-tfOff;tfSetLine(y+(tfCY-y)*k);tfScroll(s0+ex*k);if(!last)tfTp(k/(tfVoice?at:ak));if(k>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd);
+    tfReadTween(v,(k,p)=>{const y=ya-tfOff;tfSetLine(y+(tfCY-y)*k);tfScroll(s0+ex*k);if(!last)tfTp(p/(tfVoice?at:ak));if(k>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd);
   };
   if(y1==null){run();return}
   const y0=tfLineY;tfTween(TF.dropMs,k=>tfSetLine(y0+(y1-y0)*tfEase(k)-tfOff),run);
@@ -272,7 +289,7 @@ function tfRunVerse(){
   const scrolledEnd=tfVerseEnd(v,g,()=>last?tfToAmen():tfWaitHere(),at);   // 마지막 절은 체크 없이 바로 아멘 알약으로
   const s0=scrollY,d=tfEnd(row)-cy;
   if(d<=1){tfTween(d<-1?450:1,k=>tfScroll(s0+d*tfEase(k)),()=>{tfTp(1);scrolledEnd()});return}   // 이미 줄 위: 줄 높이로만 맞춤
-  tfTween(tfDur(v),k=>{tfScroll(s0+d*k);if(!last)tfTp(k/(tfVoice?at:ak));if(k>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd);
+  tfReadTween(v,(k,p)=>{tfScroll(s0+d*k);if(!last)tfTp(p/(tfVoice?at:ak));if(k>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd);
 }
 function tfWaitHere(){
   const g=tfGen;tfTp(1);tfCan=false;tfState="wait";tfChk.classList.add("wait");tfPaint();
