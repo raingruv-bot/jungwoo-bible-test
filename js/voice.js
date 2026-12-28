@@ -114,12 +114,16 @@ function aiBookVoice(b){
 const aiVoiceFor=b=>st.aiVm==="fixed"&&AI.VOICES.includes(st.aiV)?st.aiV:aiBookVoice(b);
 const aiSpeed=()=>{const s=+st.ttsSpd||1;return AI.SPEEDS.reduce((a,x)=>Math.abs(x-s)<Math.abs(a-s)?x:a)};
 const aiQ=()=>st.aiQ==="fast"||st.aiQ==="clear"?st.aiQ:"auto";
-let aiAutoSteps=0,aiRtf=0;   // 품질 '자동' = 기기가 넉넉히 따라오는 만큼(3~8). 빠르게 = 4, 또렷하게 = 10
+let aiAutoSteps=0,aiRtf=0;   // 품질 '자동' = 기기가 따라오는 만큼(4~8, 되도록 6 넘게). 빠르게 = 4, 또렷하게 = 10
 const aiSteps=()=>aiQ()==="fast"?4:aiQ()==="clear"?10:(aiAutoSteps||5);
-function aiTune(sec,ms){   // 소리 길이 ÷ 만든 시간(배)을 보고 '자동' 품질을 한 칸씩 올리거나 내림
+// 품질이 낮으면 목소리가 '삑' 뒤집힘(마 6·9장에서 의심 자리: 3단계 410곳 · 4단계 51 · 6단계 13, 2026-12-28 제이쌤) → 3단계는 안 쓰고,
+// 6단계 밑으로는 목소리가 정말 늦어질 때만. 여유가 생기면 다시 올림(up = 올리기만 봄)
+function aiTune(sec,ms,up){   // 소리 길이 ÷ 만든 시간(배)을 보고 '자동' 품질을 한 칸씩 올리거나 내림
   if(aiQ()!=="auto"||!(ms>0))return;
   const r=sec/(ms/1000);aiRtf=aiRtf?aiRtf*.6+r*.4:r;const k=aiRtf/Math.max(1,aiSpeed()/AI.speedMax);   // k = 빠르게 틀면 그만큼 빨리 닳는 것까지 친 여유
-  if(k<1.8&&aiAutoSteps>3)aiAutoSteps--;else if(k>3.5&&aiAutoSteps<8)aiAutoSteps++;
+  const s=aiAutoSteps;let n=s;
+  if(!up&&s>4&&k<(s>6?1.4:1.1))n--;else if(s<8&&k*s/(s+1)>(s<6?1.3:1.6))n++;
+  if(n!==s){aiRtf*=s/n;aiAutoSteps=n}   // 만드는 시간은 단계만큼 → 잰 값도 새 단계에 맞춤
 }
 const aiSupported=()=>{try{return "caches" in self&&isSecureContext&&typeof WebAssembly==="object"&&!!(window.AudioContext||window.webkitAudioContext)}catch{return false}};
 
@@ -276,7 +280,8 @@ async function aiMake(it){
   const calm=aiCalmFor(it,text),r=await aiAsk({do:"make",text,title:!!it.title,voice:it.voice,style:await aiStyle(it.voice),steps:aiSteps(),calm,left:aiLeft*1000,speed:it.speed,seed:it.title?1:aiSeedOf(it)});
   aiStyles[it.voice]=true;
   // 쉬엄쉬엄 만든 건 조금 느리게 재어져서(약 1.3배) 고쳐 보고, 폰이 정말 느려졌을 때만(뜨거울 때 등) 씀 — 느린 줄 알고 품질을 내리지 않게
-  if(!it.title&&(!calm||r.sec*1300/r.ms<aiRtf*.7))aiTune(calm?r.sec*1.3:r.sec,r.ms);
+  const slow=!calm||r.sec*1300/r.ms<Math.max(aiRtf*.7,1.1*Math.max(1,aiSpeed()/AI.speedMax));   // 뒤의 것 = 읽는 빠르기를 못 따라올 때
+  if(!it.title&&(slow||aiAutoSteps<8))aiTune(calm?r.sec*1.3:r.sec,r.ms,!slow);
   aiTouch();
   const wav=r.wav,sr=r.sr,rest=(it.title?AI.gap.title:/[,，、]["'”’)\]]*\s*$/.test(text)?AI.gap.comma:AI.gap.stop)/it.speed;
   const ab=new AudioBuffer({length:wav.length+Math.floor(rest*sr),numberOfChannels:1,sampleRate:sr});ab.copyToChannel(wav,0);
