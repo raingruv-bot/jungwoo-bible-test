@@ -57,16 +57,27 @@ const tfScroll=y=>raScroll(y+tfOff);
 function tfTween(ms,f,done){const id=++tfAnim,t0=tfClock();tfOff=0;const s=()=>{if(id!==tfAnim)return;if(tfPauseAt){requestAnimationFrame(s);return}const k=Math.min(1,(tfClock()-t0)/ms);f(k);if(k<1)requestAnimationFrame(s);else done&&done()};requestAnimationFrame(s)}
 // 한 절 읽는 동안의 움직임. 읽어주기면 실제로 나오는 소리의 위치(ttsPos)를 따라감(2026-12-27) — 화면이 잠깐 멈추거나 소리가 늦게 나와도 안 어긋남
 // f(k, p): k = 움직임 0~1(지금 자리에서 끝까지), p = 절을 읽은 만큼 0~1. 소리 위치를 모르면(기기 음성·자동넘김) 예상 시간으로
-function tfReadTween(v,f,done){
-  const me=tfVoice;
-  if(!me||me.v!==v||ttsPos()===null){tfTween(tfVoiceDone===v?350:tfDur(v),k=>f(k,k),done);return}
-  const id=++tfAnim,p0=Math.min(.98,ttsPos());let p=p0,last=performance.now();tfOff=0;
+// (2026-12-28) 늘 부드럽게: 서서히 출발 → 목소리와 차이가 나면 빠르기만 서서히 → 절 끝에서 서서히 섬(js/voice.js softPath·softClock)
+// px = 이 절에서 갈 거리. 체크를 미리 눌렀으면 가던 빠르기(tfCarry)를 그대로 이어받아 안 멈춤
+let tfVel=0,tfCarry=0;   // 지금 스크롤 빠르기(px/초), 다음 절로 이어 줄 빠르기
+function tfReadTween(v,f,done,px=0){
+  const carry=tfCarry;tfCarry=0;
+  if(tfVoiceDone===v){tfTween(350,k=>f(tfEase(k),k),done);return}   // 아주 짧은 절: 소리가 벌써 끝남
+  const me=tfVoice?.v===v?tfVoice:null,D=Math.max(.6,tfDur(v)/1000),len=Math.max(1,tfText(v).length);
+  const est=()=>Math.min(.98,me.from/len+(tfClock()-me.t0)/1000/D);   // 소리 위치를 모를 때(기기 음성)
+  const u0=me?Math.min(.98,ttsPos()??est())*D:0,h=Math.min(.5,(D-u0)/3),end=Math.max(u0+.05,D-h),path=softPath([[u0,0],[end,1]],h);
+  const id=++tfAnim;let t=u0,last=performance.now(),stopped=false,clk=softClock(u0,carry&&px>1?Math.min(1.5,carry*(end-u0)/px):0);tfOff=0;
   const s=()=>{
     if(id!==tfAnim)return;
     const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
-    if(tfVoice!==me)return;   // 소리가 끝남 → 남은 몇 px은 tfCatchUp이 마저
-    const q=tfPauseAt||me.held?null:ttsPos();
-    if(q!==null){p+=(Math.max(q,p)-p)*Math.min(1,dt/.2);f((p-p0)/(1-p0),p)}   // 어긋나도 0.2초에 걸쳐 부드럽게
+    if(tfPauseAt||me?.held){stopped=true;requestAnimationFrame(s);return}
+    if(stopped){stopped=false;clk=softClock(clk.u)}   // 잠깐 멈췄다 이어 갈 때도 서서히 출발
+    let want=1,hold=false;
+    if(me&&tfVoice===me){const p=ttsPos(),L=ttsLen();t=(p??est())*D;hold=p!==null&&!L;if(L)want=D/L}
+    else t=Math.max(t,Math.min(t+dt,D+1));   // 자동넘김, 또는 소리가 먼저 끝남 → 남은 만큼 마저
+    const u=clk.step(t,want,dt,hold);
+    if(u>=D-.02){tfVel=0;f(1,1);done&&done();return}
+    tfVel=px*clk.rate*(path(u+.05)-path(u-.05))/.1;f(path(u),u/D);
     requestAnimationFrame(s);
   };
   requestAnimationFrame(s);
@@ -74,7 +85,7 @@ function tfReadTween(v,f,done){
 function tfPause(){if(tfPauseAt)return;tfPauseAt=performance.now();tfVoiceHold();tfPaint()}
 function tfUnpause(){if(!tfPauseAt)return;tfPausedMs+=performance.now()-tfPauseAt;tfPauseAt=0;tfVoiceGo();tfPaint()}
 // 하던 흐름을 모두 멈춤(스크롤·타이머·목소리·깜빡임)
-function tfStop(){tfGen++;tfCan=false;tfAnim++;clearTimeout(tfWaitT);tfVoiceStop();if(tfPauseAt){tfPausedMs+=performance.now()-tfPauseAt;tfPauseAt=0}tfChk.classList.remove("wait","pop")}
+function tfStop(){tfGen++;tfVel=tfCarry=0;tfCan=false;tfAnim++;clearTimeout(tfWaitT);tfVoiceStop();if(tfPauseAt){tfPausedMs+=performance.now()-tfPauseAt;tfPauseAt=0}tfChk.classList.remove("wait","pop")}
 const TF_RUNNING=["drop","run","wait","end","done"];
 const tfAt=()=>tfMode!=="man"&&TF_RUNNING.includes(tfState)?Math.min(tfCur,tfRows().length-1)+1:null;   // 구슬 띠(tong/js/plan.js)가 봐요. 수동이면 null
 
@@ -242,20 +253,14 @@ function tfVoiceWatch(at){
     requestAnimationFrame(s)};
   requestAnimationFrame(s);
 }
-// 한 절이 끝나는 조건 = 스크롤 끝 + (읽어주기면) 목소리 끝. 목소리가 먼저 끝나면 남은 스크롤을 0.35초에 마저
+// 한 절이 끝나는 조건 = 스크롤 끝 + (읽어주기면) 목소리 끝. 목소리가 먼저 끝나면 남은 스크롤을 서서히 마저
 function tfVerseEnd(v,g,onDone,at){
   let scrolled=false,voiced=true;
   const fin=()=>{if(g===tfGen&&scrolled&&voiced){if(v===tfRows().length-1)tfMarkDone(v);onDone()}};   // 마지막 절은 체크가 없으니 다 읽었을 때 초록으로
-  voiced=!tfSpeak(v,g,()=>{voiced=true;tfEarly(v,g);if(g!==tfGen||!["drop","run"].includes(tfState))return;if(scrolled)fin();else if(tfState==="run")tfCatchUp(v,g,()=>{scrolled=true;fin()})});
+  voiced=!tfSpeak(v,g,()=>{voiced=true;tfEarly(v,g);if(g!==tfGen||!["drop","run"].includes(tfState))return;fin()});   // 스크롤이 남았으면 tfReadTween이 서서히 마저 가서 끝냄
   tfVoiceWatch(at);
   return ()=>{scrolled=true;fin()};   // 스크롤이 끝나면 부를 것
 }
-function tfCatchUp(v,g,done){
-  const row=tfRows()[v];if(!row){done();return}
-  const s0=scrollY,d=tfEnd(row)-tfCY,l0=tfLineY;   // 줄도 아직 내려오는 중이면 같이 마저
-  tfTween(350,k=>{const e=tfEase(k);tfScroll(s0+d*e);tfSetLine(l0+(tfCY-l0)*e);tfTp(.6+.4*k)},()=>{if(g===tfGen)done()});
-}
-
 // ① 장 시작: 줄이 헤더 밑에서 내려와 첫 절을 읽어 내려가며 동그라미 높이에 닿음
 function tfDropIn(title=true){
   const rows=tfRows();if(!rows.length)return;
@@ -276,7 +281,7 @@ function tfReadFrom(v,y1){
   const run=()=>{
     if(g!==tfGen)return;
     tfState="run";const s0=scrollY,ya=tfLineY,ex=tfEnd(row)-tfCY;   // ex = 끝줄이 동그라미 높이까지 갈 거리(지금 재요)
-    tfReadTween(v,(k,p)=>{const y=ya-tfOff;tfSetLine(y+(tfCY-y)*k);tfScroll(s0+ex*k);if(!last)tfTp(p/(tfVoice?at:ak));if(k>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd);
+    tfReadTween(v,(k,p)=>{const y=ya-tfOff;tfSetLine(y+(tfCY-y)*k);tfScroll(s0+ex*k);if(!last)tfTp(p/(tfVoice?at:ak));if(p>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd,ex);
   };
   if(y1==null){run();return}
   const y0=tfLineY;tfTween(TF.dropMs,k=>tfSetLine(y0+(y1-y0)*tfEase(k)-tfOff),run);
@@ -289,7 +294,7 @@ function tfRunVerse(){
   const scrolledEnd=tfVerseEnd(v,g,()=>last?tfToAmen():tfWaitHere(),at);   // 마지막 절은 체크 없이 바로 아멘 알약으로
   const s0=scrollY,d=tfEnd(row)-cy;
   if(d<=1){tfTween(d<-1?450:1,k=>tfScroll(s0+d*tfEase(k)),()=>{tfTp(1);scrolledEnd()});return}   // 이미 줄 위: 줄 높이로만 맞춤
-  tfReadTween(v,(k,p)=>{tfScroll(s0+d*k);if(!last)tfTp(p/(tfVoice?at:ak));if(k>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd);
+  tfReadTween(v,(k,p)=>{tfScroll(s0+d*k);if(!last)tfTp(p/(tfVoice?at:ak));if(p>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd,d);
 }
 function tfWaitHere(){
   const g=tfGen;tfTp(1);tfCan=false;tfState="wait";tfChk.classList.add("wait");tfPaint();
@@ -297,9 +302,11 @@ function tfWaitHere(){
 }
 function tfCheck(){
   if(tfState!=="wait"&&!tfCan)return;
-  tfStop();const g=tfGen;   // 미리 눌렀으면 남은 스크롤·목소리는 그만
+  const v0=tfState==="run"?Math.max(0,tfVel):0;
+  tfStop();const g=tfGen;   // 미리 눌렀으면 남은 목소리는 그만. 스크롤은 가던 빠르기 그대로 다음 절로 이어짐(2026-12-28)
   tfState="run";tfPaint();
-  if(tfLineY!==tfCY){const y0=tfLineY;tfTween(300,k=>tfSetLine(y0+(tfCY-y0)*tfEase(k)))}   // 첫 절에서 미리 누르면 줄이 아직 내려오는 중 → 부드럽게 제자리로
+  tfCarry=v0;const y0=tfLineY,s0=scrollY;
+  if(y0!==tfCY||v0>1)tfTween(500,k=>{if(y0!==tfCY)tfSetLine(y0+(tfCY-y0)*tfEase(k));if(v0>1)tfScroll(s0+v0*.5*k)});   // 첫 절에서 미리 누르면 줄이 아직 내려오는 중 → 부드럽게 제자리로
   tfChk.classList.add("pop");navigator.vibrate?.(15);
   tfMarkDone(tfCur);
   setTimeout(()=>{if(g!==tfGen)return;tfChk.classList.remove("pop");tfTp(0);tfCur++;

@@ -108,8 +108,8 @@ function raResume(v){
 // 한 장 읽기. fromTop = 다음 장으로 막 넘어옴(장 제목 1초 보고 첫 절부터), 아니면 지금 보이는 첫 절부터
 const RA_TITLE=1,RA_MID=.42;   // RA_MID = 🔊로 시작할 때 '화면 중간 조금 위'(헤더 밑~아래 탭 위 중 위에서 42%)
 // (2026-12-26 제이쌤) 금빛 줄 자리 = 안 보이는 체크 동그라미가 있는 것처럼: 헤더 밑~아래 탭 위 중 위에서 1/3. 줄 높이는 RA_LINE만 고치면 돼요.
-// RA_END = 마지막 절 다음, [다음 장으로 ›] 버튼 한가운데가 줄에 걸릴 때까지 가는 시간(ms). 그 뒤 AUTO_READ.hold까지 잠깐 쉬고 눌림
-const RA_LINE=1/3,RA_END=1300;
+// RA_END = 마지막 절 다음, [다음 장으로 ›] 버튼 한가운데가 줄에 걸릴 때까지 가는 시간(ms, 앞뒤로 고르게 펴져 실제로는 2초 남짓). 다 닿으면 눌림
+const RA_LINE=1/3,RA_END=800;
 // 장 끝 버튼이 줄 높이까지 올라올 수 있게 자동넘김 동안만 맨 아래 빈자리를 늘려요. 멈추면 치우되, 맨 아래를 보는 중이면 화면이 튀지 않게 위로 올라간 뒤에
 let raPad=0;
 function raPadSet(px){raPad=px;$("#main").style.paddingBottom=px?`calc(180px + ${px}px)`:""}
@@ -168,26 +168,37 @@ function raChapter(fromTop,fromMid=false){
   const btnMid=()=>{const r=($("#main .next-ch")||rows[n-1]).getBoundingClientRect();return (r.top+r.bottom)/2+scrollY};
   const nxt=$("#main .next-ch");nxt?.classList.add("ra-on");   // 줄이 버튼 뒤로 지나가게
   raPadSet(Math.max(0,Math.ceil(btnMid()-cyOf(view())-(document.documentElement.scrollHeight-innerHeight-raPad))));
-  let ly=null,ya=null,endFrom=0;raPart=0;
-  const follow=(dt,now)=>{
-    if(raRefit){raRefit=false;ly=null;ya=null;y=0;raPadSet(Math.max(0,Math.ceil(btnMid()-cyOf(view())-(document.documentElement.scrollHeight-innerHeight-raPad))))}
-    const vw=view(),cy=cyOf(vw);let to,at=cy;   // at = 줄이 있어야 할 화면 높이
-    if(raVoice&&titling||t<0){ly=vw.top+2+y;raLineAt(vw.top+2);raLineOn(true);return}
-    if(doneAt!==null){   // 다 읽음: 버튼 한가운데로
-      const k=Math.min(1,(now-doneAt)/RA_END),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-      ly=endFrom+(btnMid()-endFrom)*e;raPart=1;
-    }else{
-      let v=0;while(v<n-1&&T[v+1]<=t)v++;
-      const k=Math.max(0,Math.min(1,(t-T[v])/secs[v])),r=box(v),from=v===s?r.top:box(v-1).end;raPart=(v+k)/n;
-      to=from+(r.end-from)*k;
-      if(ya===null)ya=box(s).top-y;
-      if(v===s)at=ya+(cy-ya)*k;
-      ly=ly===null||calm.matches?to:ly+(to-ly)*Math.min(1,dt/.4);
+  // (2026-12-28) 장 전체의 길을 미리 재 둬요: 절마다 '이때 이 자리'(절 사이 빈 줄·메모 높이도 들어감) → softPath가 경계를 고르게 폄.
+  // 목소리와의 차이는 softClock이 빠르기만 서서히 바꿔 맞춤(js/voice.js SOFT)
+  let clk=null,pS=null,pL=null,ya=0,endS=0,key=null,sOff=0,sVel=0,lOff=0,lx=null;raPart=0;
+  const maxY=()=>document.documentElement.scrollHeight-innerHeight;
+  const keyOf=cy=>[box(n-1).end,btnMid(),cy];   // 글이 다시 놓였나(메모·글꼴·화면 크기)
+  const plan=(S0,cy)=>{
+    const L=[[T[s],box(s).top]],S=[[T[s],S0]],m=maxY();
+    const add=(u,y)=>{L.push([u,Math.max(L.at(-1)[1],y)]);S.push([u,Math.max(S.at(-1)[1],Math.min(m,y-cy))])};
+    for(let v=s;v<n;v++)add(T[v+1],box(v).end);
+    add(T[n]+RA_END/1000,btnMid());
+    pL=softPath(L);pS=softPath(S);endS=S.at(-1)[1];key=keyOf(cy);
+  };
+  const follow=(dt,want,hold)=>{
+    const vw=view(),cy=cyOf(vw);
+    if(raVoice&&titling||t<0){lx=vw.top+2;raLineAt(lx);raLineOn(true);return}
+    if(!clk){clk=softClock(t);ya=box(s).top-y;plan(y,cy);if(lx!==null)lOff=lx-(pL(t)-pS(t))}
+    else if(raRefit){   // 글자 크기가 바뀜: 읽던 줄로 바로
+      raPadSet(Math.max(0,Math.ceil(btnMid()-cy-(maxY()-raPad))));
+      plan(Math.max(0,box(s).top-ya),cy);y=0;sOff=sVel=lOff=0;
+    }else if(keyOf(cy).some((x,i)=>Math.abs(x-key[i])>1)){   // 메모가 붙는 등: 보던 자리에서 부드럽게 새 길로
+      plan(Math.max(0,box(s).top-ya),cy);sOff=y-pS(clk.u);lOff=lx-(pL(clk.u)-pS(clk.u));
     }
-    // 위로는 안 감. 장 맨 위라 아직 올릴 게 없으면(첫 절이 짧음) 줄이 마저 내려와요
-    y=Math.max(y,Math.min(document.documentElement.scrollHeight-innerHeight,ly-at));
+    raRefit=false;
+    if(t-clk.u>3){clk=softClock(t,clk.rate);sOff=y-pS(t);sVel=0;lOff=lx-(pL(t)-pS(t))}   // 멀리 건너뜀(중간에 🔊를 켬)
+    const u=clk.step(t,want,dt,hold);
+    sVel+=(-16*sOff-8*sVel)*dt;sOff+=sVel*dt;lOff*=Math.exp(-dt/.35);
+    let v=0;while(v<n-1&&T[v+1]<=u)v++;
+    raPart=doneAt!==null?1:(v+Math.max(0,Math.min(1,(u-T[v])/secs[v])))/n;
+    y=Math.max(y,Math.min(maxY(),pS(u)+sOff));   // 위로는 안 감
     raScroll(y);
-    raLineAt(Math.abs(ly-y-cy)<.5?cy:ly-scrollY);raLineOn(true);
+    lx=pL(u)-pS(u)+lOff;raLineAt(lx);raLineOn(true);
   };
   const frame=now=>{
     if(id!==raRun||!raOn)return;
@@ -205,18 +216,21 @@ function raChapter(fromTop,fromMid=false){
       if(raJoin){raJoin=null;const j=midV();speakAt(j);if(t<T[j])t=T[j]}   // 자동넘김 중에 🔊: 화면 중간 조금 위 절부터
       else if(vv===null&&t>=0){let k=0;while(k<n-1&&T[k+1]<=t)k++;speakAt(k)}
     }else if(vv!==null){vv=null;titling=0}   // 소리만 끔 → 자동넘김 빠르기로 계속
+    let want=1,hold=false;   // want = 지금 흘러야 할 빠르기(읽기 시간/초), hold = 소리를 준비하는 중
     if(raVoice&&titling)t=T[0];
     else if(raVoice&&vv!==null&&vv<n){   // 실제로 나오는 소리의 위치 그대로(2026-12-27) → 화면이 잠깐 멈춰도 밀리지 않음. 모르면(기기 음성) 예상 시간으로
-      const p=ttsPos();t=p===null?t+dt/ttsRatio:T[vv]+p*secs[vv];t=Math.max(T[vv],Math.min(t,T[vv+1]-.05));
+      const p=ttsPos(),L=ttsLen();want=L?secs[vv]/L:1/ttsRatio;
+      t=p===null?t+dt/ttsRatio:T[vv]+p*secs[vv];hold=p===null?t>=T[vv+1]-.05:!L;
+      t=Math.max(T[vv],Math.min(t,T[vv+1]-.05));
     }
     else if(raVoice&&vv===null)t=Math.min(t+dt,Math.max(t,0));   // 목소리 시작 전(장 제목 1초)
-    else t+=dt*raSpeed();
+    else{want=raSpeed();t+=dt*want}
     raCur=raVoice&&vv!==null?Math.min(vv,n-1):Math.max(0,T.findIndex(x=>x>t)-1);if(raCur<0||t>=T[n])raCur=n-1;   // 카드로 넘겨줄 때 쓸 '지금 읽는 절'
     if(t>=T[n]){
-      if(doneAt===null){doneAt=now;endFrom=ly??box(n-1).end}
-      if(now-doneAt>=Math.max(RA_END+200,AUTO_READ.hold)){raPressNext(id);return}
+      if(doneAt===null)doneAt=now;
+      if(now-doneAt>=AUTO_READ.hold&&(y>=endS-1||now-doneAt>4500)){raPressNext(id);return}
     }
-    follow(dt,now);
+    follow(dt,want,hold);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

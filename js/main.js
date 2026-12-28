@@ -53,8 +53,11 @@ window.addEventListener("popstate",event=>{
   const state=event.state&&typeof event.state==="object"?event.state:{};
   const keep=()=>history.pushState({...state,[EXIT_HISTORY_KEY]:exitHistoryMarker},"");
   if(closeTopLayer()){keep();return}   // 열린 창이 있으면 그것만 닫고 앱은 그대로
-  if(window.confirm("앱을 종료할까요?")){exitApp();return}
-  keep();
+  if($("#start")||!window.showStart){   // 시작 화면에서 ◁ = 앱 끝내기
+    if(window.confirm("앱을 종료할까요?")){exitApp();return}
+    keep();return;
+  }
+  keep();raStop();hideHint();window.showStart();   // 읽기 화면에서 닫을 창이 없으면 시작 화면으로(2026-12-28 제이쌤)
 });
 document.addEventListener("keydown",e=>{
   // Esc = 맨 위 창 하나 닫기(폰 ◁와 같은 closeTopLayer, 2026-12-21 키보드). 카드 화면은 아래 예전 방식

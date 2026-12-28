@@ -432,7 +432,9 @@ VOICE_ENGINES.ai={
     if(!aiJob)return null;   // 영어 등 기기 음성으로 읽는 중
     if(!aiSrc||aiAt?.job!==aiJob)return aiJob.frac||0;
     return Math.max(0,Math.min(1,(aiAc.currentTime-aiAt.t0)/aiAt.len));
-  }
+  },
+  // 지금 나오는 소리의 길이(초). 0 = 아직 소리를 준비하는 중, null = 모름
+  len(){return !aiJob?null:aiSrc&&aiAt?.job===aiJob?aiAt.len:0}
 };
 // AI 엔진 받기·지우기(설정창 속도 상자가 씀, 2026-12-26). known = 다 받아 둠, busy = 받는 중, pct = 받은 만큼(%)
 const ttsPack={
@@ -509,6 +511,32 @@ const ttsOnVoices=fn=>{try{voiceEngine().onVoices?.(fn)}catch{}};
 const ttsOpt=lang=>({rate:TTS_RATE*(st.ttsSpd||1),pitch:st.ttsPitch||1,voice:(lang==="en"?st.ttsVe:st.ttsVk)||""});
 // 지금 절을 얼마나 읽었나(0~1, 절 전체 기준). null = 모름(기기 음성) → 부르는 쪽이 예상 시간으로
 const ttsPos=()=>{try{return ttsNow?voiceEngine().pos?.()??null:null}catch{return null}};
+// 지금 절 소리의 길이(초). 0 = 소리를 준비하는 중, null = 모름(기기 음성)
+const ttsLen=()=>{try{return ttsNow?voiceEngine().len?.()??null:null}catch{return null}};
+/* ── 스크롤을 부드럽게(2026-12-28 제이쌤, 성경읽기·통독모드 같이) ──
+   softPath = 길: [[때(초), 자리(px)],…]을 미리 다 알고, 앞뒤 h초의 평균 자리로 → 절마다 빠르기가 달라도(빈 줄·메모 포함) 경계에서 서서히 바뀜
+   softClock = 시계: 목소리 위치(target)를 따라가되 자리를 옮기지 않고 '빠르기'만 서서히 올리고 내려서 맞춤. 뒤로는 안 감.
+     hold = 다음 절 소리를 준비하는 중 → 0.8초까지는 가던 대로 흐르고, 더 길어지면 서서히 섬 */
+const SOFT={h:1.5,pull:1.2,acc:1.2,coast:.8};   // h = 경계를 고르게 펴는 시간(초), pull = 맞추는 힘, acc = 빠르기가 1초에 바뀔 수 있는 만큼(배), coast = 소리를 기다리며 흐르는 시간(초)
+function softPath(pts,h=SOFT.h){
+  const n=pts.length,A=[0];for(let i=1;i<n;i++)A.push(A[i-1]+(pts[i][0]-pts[i-1][0])*(pts[i][1]+pts[i-1][1])/2);
+  const seg=u=>{let i=1;while(i<n-1&&pts[i][0]<u)i++;return i};
+  const at=u=>{if(u<=pts[0][0])return pts[0][1];if(u>=pts[n-1][0])return pts[n-1][1];const i=seg(u),[a,p]=pts[i-1],[b,q]=pts[i];return p+(q-p)*(u-a)/(b-a)};
+  const sum=u=>u<=pts[0][0]?(u-pts[0][0])*pts[0][1]:u>=pts[n-1][0]?A[n-1]+(u-pts[n-1][0])*pts[n-1][1]:(i=>A[i-1]+(u-pts[i-1][0])*(pts[i-1][1]+at(u))/2)(seg(u));
+  return u=>{const k=Math.min(h,u-pts[0][0]);return k<.02?at(u):(sum(u+k)-sum(u-k))/(2*k)};
+}
+function softClock(u,rate=0){
+  let tg=u,wait=0;
+  return {get u(){return u},get rate(){return rate},
+    step(target,want,dt,hold=false){
+      if(!hold){wait=0;tg=target}
+      else if(wait<SOFT.coast&&rate>.05){wait+=dt;tg+=want*dt}
+      else want=0;
+      const lim=SOFT.acc*Math.max(1,want),a=SOFT.pull*SOFT.pull*(tg-u)+2*SOFT.pull*(want-rate);
+      rate=Math.max(0,Math.min(Math.max(rate,want*1.6),rate+Math.max(-lim,Math.min(lim,a))*dt));
+      return u+=rate*dt;
+    }};
+}
 let ttsNow=null;   // {lang,b,c,v,done,fail}
 let ttsRatio=1/(st.ttsSpd||1);   // 목소리 걸린 시간 ÷ 1배 읽는 시간(autoSecsBase)
 /* 목소리 빠르기 기억(2026-12-24, 엔진마다): st.ttsR[엔진] = 빠르기 1배일 때의 ttsRatio. 빠르기·엔진을 바꾸면 거기에 맞춰 다시 계산
