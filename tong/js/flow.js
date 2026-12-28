@@ -8,14 +8,16 @@
      글자·목소리는 끝까지 그대로 가고, 누르거나 밀면 기다리지 않고 바로 다음으로
    ■ 읽어주기: 장이 시작될 때 제목 한 번("데살로니가전서, 제 삼장.") → 0.6초 쉬고 → 첫 절(2026-12-23 제이쌤). 장 중간에서 켜면 제목 없이 그 절부터
    ■ 마지막 절은 체크 없이: 다 읽으면 줄은 제자리, 아멘 알약의 세로 가운데가 줄에 걸릴 때까지 스크롤 → 밀어서 마무리
-   ■ 음성인식: 듀로와 정할 때까지 흉내만(절 끝에서 2초 뒤 저절로 체크). '아멘'이라고 말하면 = 알약을 민 것(tfAmenSaid)
+   ■ 음성인식(2026-12-29): 읽는 소리를 듣고(js/voice.js '듣기') 어디까지 읽었는지 맞춰(js/voice-follow.js) 그만큼 스크롤 → 다 읽으면 저절로 체크.
+     건너뛴 절은 초록 없이 넘어감 · 못 알아들으면 언제든 동그라미를 눌러 체크 · 마지막 절 뒤 '아멘'이라고 말하면 = 알약을 민 것(tfAmenSaid)
+     1분 조용하거나 화면이 꺼지면 마이크를 끄고 쉼(버튼 깜빡) → [음성인식]을 누르면 그 자리부터 다시
    ■ 체크 동그라미 1초 꾹 → 위아래로 옮기기(위 메뉴 밑 두 줄 ~ 아래 탭 위 두 줄), 놓으면 저장(st.tfChkY → tong:pos)
      읽는 중·스크롤 중에 누르면 = 옮기려는 것 → 그 자리에서 잠깐 멈춤(자동넘김 버튼 깜빡) · 옮기는 동안 글자가 줄을 따라옴 · 놓으면 멈춘 자리부터 이어서
    ■ 체크 기다림(동그라미 깜빡) 동안엔 자동넘김 버튼도 같이 깜빡
    ■ 화면을 손으로 밀면(스크롤) 수동넘김. 짧게 누르기는 아무 일 없음, 길게 누르기 = 형광펜 숨은 창(자동은 그대로 계속)
    ■ 설정 = 위 손잡이 바를 끌어 내리는 설정창(js/setpanel.js), 진행 = 왼쪽 위 구슬(js/orb.js, tong/js/plan.js) — 2026-12-26
    바꿔 볼 숫자는 TF·TF_ZAP */
-const TF={earDelay:2000,dropMs:1400,endMs:1300,hold:1000,lines:2,lineH:35,mid:.4,early:2/3,titleGap:600};   // mid = 체크 동그라미 처음 자리(헤더 밑 ~ 아래 탭 위 사이 40%), early = 마지막 줄을 이만큼 읽으면 체크·아멘 준비
+const TF={earSoft:2.4,dropMs:1400,endMs:1300,hold:1000,lines:2,lineH:35,mid:.4,early:2/3,titleGap:600};   // mid = 체크 동그라미 처음 자리(헤더 밑 ~ 아래 탭 위 사이 40%), early = 마지막 줄을 이만큼 읽으면 체크·아멘 준비, earSoft = 음성인식 스크롤이 읽은 자리를 따라가는 빠르기(크면 빠릿, 작으면 느긋)
 const TF_ZAP={min:900,max:3000,len:[45,130],amp:4.5};   // 번개: 다음 번개까지(ms), 길이(px), 위아래 흔들림(px)
 var flowOn=false;   // 자동넘김 계열이 켜져 있나(화면 꺼짐 막기 — tong/js/cards.js autoWake가 봐요)
 
@@ -52,6 +54,7 @@ const tfSecs=v=>autoSecsBase(tfText(v),"ko")*ttsRatioNow();   // 자동넘김도
 const tfTp=k=>tfChk.style.setProperty("--tp",Math.pow(Math.max(0,Math.min(1,k)),1.6).toFixed(3));   // 체크 꺾쇠 진하기
 /* 잠깐 멈춤(체크 동그라미를 누르는 동안): 흐름 시계 tfClock이 멈추고, 움직임(tfTween)은 그 자리에서 기다림
    tfOff = 멈춘 동안 동그라미를 옮겨서 글자를 따라 움직인 만큼(스크롤 px) — 움직임이 다시 갈 때 이만큼 더해서 이어 감 */
+let tfPop=false;   // 체크하고 다음 절로 넘어가는 0.45초
 let tfVoiceDone=-1;   // 방금 목소리가 끝난 절(줄이 아직 내려오는 중이면 짧게 마무리)
 let tfPauseAt=0,tfPausedMs=0,tfOff=0;
 const tfClock=()=>(tfPauseAt||performance.now())-tfPausedMs;
@@ -65,6 +68,7 @@ let tfVel=0,tfCarry=0;   // 지금 스크롤 빠르기(px/초), 다음 절로 �
 // lead = 장 처음에 줄이 내려오던 빠르기(1초에 이 절 길의 몇 배) — 그대로 이어서 출발
 function tfReadTween(v,f,done,px=0,lead=0){
   const carry=tfCarry;tfCarry=0;
+  if(tfMode==="ear"){tfEarTween(v,f,px,carry);return}   // 음성인식: 시간이 아니라 들은 만큼
   if(tfVoiceDone===v){tfTween(350,k=>f(tfEase(k),k),done);return}   // 아주 짧은 절: 소리가 벌써 끝남
   const me=tfVoice?.v===v?tfVoice:null,D=Math.max(.6,tfDur(v)/1000),len=Math.max(1,tfText(v).length);
   const est=()=>Math.min(.98,me.from/len+(tfClock()-me.t0)/1000/D);   // 소리 위치를 모를 때(기기 음성)
@@ -88,7 +92,7 @@ function tfReadTween(v,f,done,px=0,lead=0){
 function tfPause(){if(tfPauseAt)return;tfPauseAt=performance.now();tfVoiceHold();tfPaint()}
 function tfUnpause(){if(!tfPauseAt)return;tfPausedMs+=performance.now()-tfPauseAt;tfPauseAt=0;tfVoiceGo();tfPaint()}
 // 하던 흐름을 모두 멈춤(스크롤·타이머·목소리·깜빡임)
-function tfStop(){tfGen++;tfVel=tfCarry=0;tfCan=false;tfAnim++;clearTimeout(tfWaitT);tfVoiceStop();if(tfPauseAt){tfPausedMs+=performance.now()-tfPauseAt;tfPauseAt=0}tfChk.classList.remove("wait","pop")}
+function tfStop(){tfGen++;tfPop=false;tfVel=tfCarry=0;tfCan=false;tfAnim++;clearTimeout(tfWaitT);tfVoiceStop();if(tfPauseAt){tfPausedMs+=performance.now()-tfPauseAt;tfPauseAt=0}tfChk.classList.remove("wait","pop")}
 const TF_RUNNING=["drop","run","wait","end","done"];
 const tfAt=()=>tfMode!=="man"&&TF_RUNNING.includes(tfState)?Math.min(tfCur,tfRows().length-1)+1:null;   // 구슬 띠(tong/js/plan.js)가 봐요. 수동이면 null
 
@@ -97,31 +101,88 @@ $("#tf-tts").innerHTML=tfIc(TF_IC.tts,18)+"<b>읽어주기</b>";
 $("#tf-auto").innerHTML=tfIc(TF_IC.auto,18)+"<b>자동넘김</b>";
 $("#tf-ear").innerHTML=tfIc(TF_IC.ear("#3c72ae"),18)+"<b>음성인식</b>";
 function tfPaint(){
-  const [t,led,icon]=TF_MODES[tfMode],lcd=$("#tf-lcd");
+  let [t,led,icon]=TF_MODES[tfMode];const lcd=$("#tf-lcd");
+  if(tfMode==="ear"&&tfEarOff)t="음성인식 쉼";
   lcd.style.setProperty("--led",led);lcd.querySelector(".i").innerHTML=tfIc(icon,17);lcd.querySelector("b").textContent=t;
   for(const [id,on] of [["tf-auto",tfMode!=="man"],["tf-tts",tfMode==="tts"],["tf-ear",tfMode==="ear"]]){const b=$("#"+id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))}
   const run=tfMode!=="man",n=tfRows().length;
   tfChk.classList.toggle("show",run&&["drop","run","wait"].includes(tfState)&&tfCur<n-1);   // 마지막 절엔 체크 동그라미 없음(알약으로 마무리)
   tfLine.classList.toggle("on",run&&tfState!=="idle");
   if(!run||!["end","done"].includes(tfState))tfLine.classList.remove("wide");
-  $("#tf-auto").classList.toggle("blink",run&&(tfState==="wait"||tfCan||!!tfPauseAt));   // 체크 기다림·잠깐 멈춤 = 자동넘김 버튼도 깜빡
+  $("#tf-auto").classList.toggle("blink",run&&(tfState==="wait"||tfCan||!!tfPauseAt));$("#tf-ear").classList.toggle("blink",tfMode==="ear"&&tfEarOff);   // 체크 기다림·잠깐 멈춤 = 자동넘김 버튼도 깜빡
   tongSoon();
 }
 function tfSetMode(m){
   if(m===tfMode)return;
+  if(tfMode==="ear")tfEarEnd();
   const fromMan=tfMode==="man";tfMode=m;tfStop();
   flowOn=m!=="man";autoWake(flowOn);
-  if(flowOn){   // 자동넘김을 켜면 AI 엔진을 미리 메모리에 + 읽기 시작할 절부터 1~2절 소리도 미리(읽어주기로 바꿀 때 덜 버벅이게)
+  if(flowOn&&m!=="ear"){   // 자동넘김을 켜면 AI 엔진을 미리 메모리에 + 읽기 시작할 절부터 1~2절 소리도 미리(읽어주기로 바꿀 때 덜 버벅이게)
     const v=fromMan?tfPick():Math.min(tfCur,tfRows().length-1);
     if(v<0)ttsWarm();else ttsWarm([st.b,st.c,v],v===0&&(fromMan||scrollY<4));
   }
   if(m==="man"){tfState="idle";tfPaint();tfManualCheck();return}
-  if(m==="ear"&&!st.tfEarHint){st.tfEarHint=1;stash("pos",st);toast("음성인식은 준비 중이에요 — 지금은 흉내만 내요(절 끝에서 2초 뒤 저절로 체크)",4000)}
   tfResume(fromMan);   // 수동에서 켜든, 자동↔읽어주기↔음성인식으로 바꾸든: 지금 화면 자리에서 다시
+  if(m==="ear"){tfEarFrom(["end","done"].includes(tfState)?tfRows().length:tfCur);tfEarOpen()}
 }
 $("#tf-auto").onclick=()=>tfSetMode(tfMode==="man"?"auto":"man");
 $("#tf-tts").onclick=()=>{if(tfMode!=="tts"&&!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}tfSetMode(tfMode==="tts"?"auto":"tts")};
-$("#tf-ear").onclick=()=>tfSetMode(tfMode==="ear"?"auto":"ear");
+$("#tf-ear").onclick=()=>{
+  if(tfMode==="ear"){tfEarOff?tfEarOpen():tfSetMode("auto");return}   // 쉬는 중이면 다시 듣기
+  if(!listenReady()){toast("이 브라우저는 목소리를 못 알아들어요. 크롬에서 열어 주세요",4000);return}
+  if(st.tfEarHint===2){tfSetMode("ear");return}
+  const d=aiDlg("음성인식",null);   // 처음 한 번: 소리가 어디로 가는지 알리고 시작
+  d.set(el("p",{textContent:"소리 내어 읽으면 알아듣고 따라가요. 다 읽은 절은 저절로 체크되고, 장 끝에서 “아멘” 하면 다음 장으로 넘어가요."}),
+    el("p",{className:"ai-why",textContent:"읽는 소리는 구글 음성인식으로 보내져 글로 바뀌어요. 인터넷이 필요하고, 별성경은 소리를 저장하지 않아요."}),
+    aiBtns(["시작하기",()=>{d.close();st.tfEarHint=2;stash("pos",st);tfSetMode("ear")},true]));
+};
+
+// ── 음성인식: 듣기(js/voice.js) → 맞추기(js/voice-follow.js) → 여기서 화면을 움직임 ──
+let tfEarOff=false,tfEarAmen=false,tfEarWhy="";   // 쉬는 중(마이크 꺼짐) · 알약이 또렷해지기 전에 들은 '아멘' · 왜 쉬나
+const tfEarV=()=>tfMode==="ear"?vfInfo()?.v??0:0;   // 맞추기가 알아낸 '지금 읽는 절'
+function tfEarAt(v){const i=vfInfo();if(!i||i.v<v)return 0;if(i.v>v)return 1;return Math.max(0,Math.min(1,(i.pos-i.at[v])/Math.max(1,i.at[v+1]-i.at[v])))}   // v절을 읽은 만큼 0~1
+function tfEarFrom(v){   // 이 장 v절부터 맞추기 시작(장이 바뀌어도 마이크는 그대로 — '띵' 소리가 안 나게)
+  const soon=()=>queueMicrotask(tfEarMove);tfEarAmen=false;
+  vfStart(tfRows().map((_,i)=>tfText(i)||""),{onVerseDone:v=>{tfMarkDone(v);soon()},onSkip:soon,onAmen:()=>{tfEarAmen=true;tfEarAmenGo()}},v);
+}
+function tfEarOpen(){
+  tfEarOff=false;flowOn=true;autoWake(true);tfPaint();
+  const WHY={mic:"마이크를 쓸 수 없어요. 크롬 주소창 왼쪽 설정에서 마이크를 허용해 주세요",nomic:"마이크를 찾지 못했어요",net:"인터넷이 끊겨서 음성인식을 멈췄어요",no:"지금은 음성인식을 쓸 수 없어요"};
+  listenStart("ko",{
+    text:(t,fin,alts,ses)=>vfFeed(t,fin,alts,ses),
+    state:(s,why)=>{if(s!=="멈춤"||tfMode!=="ear")return;tfEarOff=true;tfEarWhy=why;flowOn=false;autoWake(false);tfPaint();if(why!=="hidden")tfEarNote()},
+    error:why=>{if(tfMode!=="ear")return;tfSetMode("auto");toast((WHY[why]||WHY.no)+" — 자동넘김으로 바꿨어요",5000)}});
+}
+function tfEarEnd(){listenStop();vfStop();tfEarOff=tfEarAmen=false}
+const tfEarNote=()=>toast((tfEarWhy==="hidden"?"화면이 꺼져서":"1분 동안 조용해서")+" 마이크를 껐어요. [음성인식]을 누르면 이어서 들어요",5000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&tfMode==="ear"&&tfEarOff&&tfEarWhy==="hidden")tfEarNote()});
+// 맞추기가 다음 절로 넘어갔으면 화면도(체크 동그라미를 누르고 있거나 넘어가는 중이면 그 일이 끝난 뒤)
+function tfEarMove(){
+  const v=tfEarV();if(tfMode!=="ear"||v<=tfCur||tfPauseAt||tfPop||!["drop","run","wait"].includes(tfState))return;
+  if(tfCur>=tfRows().length-1){tfStop();tfToAmen()}else tfCheck(true);
+}
+// '아멘': 알약이 또렷하면 손잡이가 저절로 밀리고 다음 장
+function tfEarAmenGo(){
+  const am=tfAmenEl();if(!tfEarAmen||!tfReady||tfMode!=="ear"||!am)return;
+  tfEarAmen=false;const g=tfGen,knob=am.querySelector(".knob"),x=am.clientWidth-knob.offsetWidth-6;
+  knob.style.transition="translate .35s";knob.style.translate=x+"px";am.querySelector(".fill").style.width=(x+40)+"px";
+  setTimeout(()=>{if(g===tfGen)tfAmenSaid()},400);
+}
+// 읽은 만큼 움직임: 들은 글은 한 번에 몇 낱말씩 띄엄띄엄 오니까 서서히 따라감(뒤로는 안 감). 넘어가기는 tfEarMove가
+function tfEarTween(v,f,px,carry){
+  const id=++tfAnim,p0=Math.min(.95,tfEarAt(v)),w=TF.earSoft;let x=0,vel=carry&&px>1?Math.min(1,carry/px):0,last=performance.now();tfOff=0;
+  const s=()=>{
+    if(id!==tfAnim)return;
+    const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
+    if(!tfPauseAt){
+      const goal=Math.max(0,(tfEarAt(v)-p0)/(1-p0));
+      vel=Math.max(0,vel+(w*w*(goal-x)-2*w*vel)*dt);x=Math.min(1,x+vel*dt);
+      tfVel=px*vel;f(x,p0+x*(1-p0));
+    }
+    requestAnimationFrame(s);
+  };
+  requestAnimationFrame(s);tfEarMove();   // 벌써 다음 절을 읽는 중이면 바로
+}
 
 /* 어디서부터 읽나(2026-12-25 제이쌤)
    · 수동넘김에서 켬 = 첫 줄이 화면에 보이는 절 중 맨 위 절부터(1절이면 장 처음 = 읽어주기는 장 제목부터).
@@ -287,7 +348,7 @@ function tfDropIn(title=true){
 // v절 읽기: (y1이 있으면) 줄이 첫 줄 밑(y1)까지 내려온 뒤 → 읽는 동안 줄과 끝줄이 함께 동그라미 높이(tfCY)로
 // 줄은 읽는 글자와 함께 — 동그라미를 옮겨 글자가 따라 움직이면(tfOff) 줄도 같이
 function tfReadFrom(v,y1,vel=0){
-  const g=tfGen,row=tfRows()[v],last=v===tfRows().length-1,at=tfEarlyAt(v),ak=at*tfReadPart(v);
+  const g=tfGen,row=tfRows()[v],last=v===tfRows().length-1,at=tfEarlyAt(v),ak=tfMode==="ear"?at:at*tfReadPart(v);
   const scrolledEnd=tfVerseEnd(v,g,()=>last?tfToAmen():tfWaitHere(),at);
   const run=()=>{
     if(g!==tfGen)return;
@@ -300,27 +361,28 @@ function tfReadFrom(v,y1,vel=0){
 // ② 체크한 뒤: 줄은 제자리, 다음 절이 올라와 끝줄이 줄에 닿음
 function tfRunVerse(){
   const rows=tfRows(),v=tfCur,row=rows[v];if(!row)return;
-  const g=tfGen,cy=tfCY,last=v===rows.length-1,at=tfEarlyAt(v),ak=at*tfReadPart(v);   // at = 목소리 기준, ak = 자동넘김 시간 기준
+  const g=tfGen,cy=tfCY,last=v===rows.length-1,at=tfEarlyAt(v),ak=tfMode==="ear"?at:at*tfReadPart(v);   // at = 목소리 기준, ak = 자동넘김 시간 기준
   tfState="run";tfSetLine(cy);tfPaint();
   const scrolledEnd=tfVerseEnd(v,g,()=>last?tfToAmen():tfWaitHere(),at);   // 마지막 절은 체크 없이 바로 아멘 알약으로
   const s0=scrollY,d=tfRest(row)-cy;
-  if(d<=1){tfTween(d<-1?450:1,k=>tfScroll(s0+d*tfEase(k)),()=>{tfTp(1);scrolledEnd()});return}   // 이미 줄 위: 줄 높이로만 맞춤
+  if(d<=1&&tfMode!=="ear"){tfTween(d<-1?450:1,k=>tfScroll(s0+d*tfEase(k)),()=>{tfTp(1);scrolledEnd()});return}   // 이미 줄 위: 줄 높이로만 맞춤
   tfReadTween(v,(k,p)=>{tfScroll(s0+d*k);if(!last)tfTp(p/(tfVoice?at:ak));if(p>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd,d);
 }
 function tfWaitHere(){
-  const g=tfGen;tfTp(1);tfCan=false;tfState="wait";tfChk.classList.add("wait");tfPaint();
-  if(tfMode==="ear")tfWaitT=setTimeout(()=>{if(g===tfGen)tfCheck()},TF.earDelay);   // 음성인식(흉내): 다 알아들으면 저절로
+  tfTp(1);tfCan=false;tfState="wait";tfChk.classList.add("wait");tfPaint();
 }
-function tfCheck(){
-  if(tfState!=="wait"&&!tfCan)return;
+// heard = 음성인식이 알아듣고 넘어감(초록은 tfEarFrom이 이미 칠함, 건너뛴 절이면 안 칠함). 손으로 누르면 음성인식 중엔 언제든 됨
+function tfCheck(heard=false){
+  if(tfPop||tfState!=="wait"&&!tfCan&&!(tfMode==="ear"&&["drop","run"].includes(tfState)&&tfCur<tfRows().length-1))return;
   const v0=tfState==="run"?Math.max(0,tfVel):0;
-  tfStop();const g=tfGen;   // 미리 눌렀으면 남은 목소리는 그만. 스크롤은 가던 빠르기 그대로 다음 절로 이어짐(2026-12-28)
+  if(!heard&&tfMode==="ear"&&tfEarV()<=tfCur)vfGoto(tfCur+1);   // 맞추기도 다음 절로
+  tfStop();const g=tfGen;tfPop=true;   // 미리 눌렀으면 남은 목소리는 그만. 스크롤은 가던 빠르기 그대로 다음 절로 이어짐(2026-12-28)
   tfState="run";tfPaint();
   tfCarry=v0;const y0=tfLineY,s0=scrollY;
   if(y0!==tfCY||v0>1)tfTween(500,k=>{if(y0!==tfCY)tfSetLine(y0+(tfCY-y0)*tfEase(k));if(v0>1)tfScroll(s0+v0*.5*k)});   // 첫 절에서 미리 누르면 줄이 아직 내려오는 중 → 부드럽게 제자리로
-  tfChk.classList.add("pop");navigator.vibrate?.(15);
-  tfMarkDone(tfCur);
-  setTimeout(()=>{if(g!==tfGen)return;tfChk.classList.remove("pop");tfTp(0);tfCur++;
+  if(!heard)tfMarkDone(tfCur);
+  if(tfDone.has(tfCur)){tfChk.classList.add("pop");navigator.vibrate?.(15)}
+  setTimeout(()=>{if(g!==tfGen)return;tfPop=false;tfChk.classList.remove("pop");tfTp(0);tfCur=Math.max(tfCur+1,tfEarV());
     if(tfCur>=tfRows().length)tfToAmen();else tfRunVerse()},450);
 }
 // ③ 마지막 절 다음: 줄은 제자리, 알약 세로 가운데가 줄에 걸릴 때까지 스크롤 → 알약 또렷
@@ -333,9 +395,9 @@ function tfToAmen(){
 }
 function tfAmenReady(){
   const am=tfAmenEl();if(!am||am.classList.contains("last"))return;
-  tfReady=true;am.classList.add("ready");tfPaint();
+  tfReady=true;am.classList.add("ready");tfPaint();tfEarAmenGo();
 }
-// 밀어서 다음 장(= '아멘'이라고 말한 것과 같아요). 음성인식에서 '아멘'을 알아들으면 tfAmenSaid()를 부르면 돼요
+// 밀어서 다음 장(= '아멘'이라고 말한 것과 같아요). 음성인식에서 '아멘'을 알아들으면 tfEarAmenGo가 불러요
 function tfAmenSaid(){
   if(!tfReady)return false;
   const nx=nextPlace(1),end=tongDayEnd();if(!nx&&!end)return false;
@@ -383,6 +445,7 @@ function tfChapter(){
   }
   tfStop();tfReady=false;tfDone.clear();tfCur=0;tfState="idle";tfTp(0);tfPaint();
   tongLast=false;tongOrb.chapter(st.b,st.c,tongLevel(),tongSoon);   // 구슬이 커지며 띠가 안으로 부어지고 새 장 숫자로
+  if(tfMode==="ear")tfEarFrom(0);
   if(tfMode!=="man"){const g=tfGen;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(g===tfGen)tfDropIn()}))}
 }
 // 알약 가운데가 줄까지 올라올 만큼 아래 여백
@@ -417,8 +480,8 @@ addEventListener("resize",()=>{tfPlaceChk(st.tfChkY||tfHB()+(tfNavTop()-tfHB())*
    if(!p)return;const q=p;p=null;clearTimeout(q.t);tfChk.classList.remove("hold","move");tfTip.classList.remove("on");
    if(q.move){st.tfChkY=Math.round(tfCY);stash("pos",st);tfBottom()}
    if(q.waiting){if(tfState==="wait"){if(q.move||q.cancel)tfWaitHere();else tfCheck()}return}   // 기다리던 절: 짧게 누름 = 체크
-   if(tfCan&&!q.move&&!q.cancel){tfCheck();return}   // 미리 준비된 절: 짧게 누름 = 체크
-   tfUnpause();   // 멈춘 그 자리부터 이어서(절을 처음부터 다시 읽지 않음)
+   if((tfCan||tfMode==="ear")&&!q.move&&!q.cancel){tfCheck();if(tfPauseAt)tfUnpause();return}   // 미리 준비된 절: 짧게 누름 = 체크
+   tfUnpause();tfEarMove();   // 멈춘 그 자리부터 이어서(절을 처음부터 다시 읽지 않음)
  };
  tfChk.addEventListener("pointerup",up);
  tfChk.addEventListener("pointercancel",()=>{if(p){p.cancel=true;up()}});

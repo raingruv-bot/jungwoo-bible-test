@@ -7,6 +7,7 @@
    자리는 앞으로만 감(다시 읽어도 체크는 안 풀림). 느낌은 아래 VF 숫자만 고치면 돼요 */
 const VF={
   need:.7,        // 체크 기준 '보통': 그 절 글자의 이만큼이 들리고
+  cut:.5,         // 읽는 도중 듣기가 끊겼다 다시 켜진 절은 이만큼만 들려도 됨(그 사이 말은 못 들으니까 — 2026-12-29 제이쌤 폰 마 5:31이 69%)
   tail:.5,        // 끝 낱말(뒤 2~4글자)의 이만큼이 들리면 읽은 것
   near:2.6,       // 읽던 자리 바로 다음이면 이 점수부터 믿음(똑같은 글자 하나 = 1점)
   jump:5.5,       // 건너뛴 자리는 더 또렷해야 믿음
@@ -38,7 +39,7 @@ function vfStart(texts,on,v=0){
   for(const t of texts){at.push(S.length);const skip=/^\s*\(.*\)\s*$/.test(t||""),n=skip?[]:vfNorm(t),w=skip?[]:vfNorm(String(t).trim().split(/\s+/).pop());
     S.push(...n);tail.push(Math.min(n.length,Math.max(2,Math.min(4,w.length))))}
   at.push(S.length);
-  vf={S,at,tail,n:texts.length,hit:new Uint8Array(S.length),done:new Set(),v:0,pos:0,on:on||{},ses:null,amen:0,text:"",score:0,end:false,ownAmen:vfAmens(String(texts[texts.length-1]).replace(/\s/g,"").slice(-4))>0};
+  vf={S,at,tail,n:texts.length,hit:new Uint8Array(S.length),done:new Set(),v:0,pos:0,on:on||{},ses:null,cut:-1,amen:0,text:"",score:0,end:false,ownAmen:vfAmens(String(texts[texts.length-1]).replace(/\s/g,"").slice(-4))>0};
   vfGoto(v);
 }
 function vfGoto(v){if(!vf)return;vf.v=v;vf.pos=Math.max(vf.pos,vf.at[Math.min(v,vf.n)]);vf.pos=Math.max(vf.at[Math.min(v,vf.n)],Math.min(vf.pos,vf.S.length));vfBlank();if(vf.v>=vf.n)vfEnd()}
@@ -68,7 +69,7 @@ function vfAlign(H,lo,hi){
 }
 function vfFeed(text,final=false,alts=[],ses=0){
   if(!vf)return;
-  if(ses!==vf.ses){vf.ses=ses;vf.amen=0}   // 듣기가 다시 켜짐 = 글도 처음부터
+  if(ses!==vf.ses){if(vf.ses!==null)vf.cut=vf.v;vf.ses=ses;vf.amen=0}   // 듣기가 다시 켜짐 = 글도 처음부터
   vf.text=text;
   if(vf.end){if([text,...alts].some(t=>vfAmens(t)>vf.amen)){vf.amen=99;vf.on.onAmen?.()}return}
   // 뒤로는 들은 글이 다 들어갈 만큼(후렴이 되풀이되는 시 136편에서 한 절씩 밀리지 않게), 앞으로는 다다음 절까지
@@ -86,7 +87,7 @@ function vfFeed(text,final=false,alts=[],ses=0){
   while(vf&&vf.v<vf.n){
     const v=vf.v,cov=vfCov(v),e=vf.at[v+1],past=vfCount(e,Math.min(vf.S.length,e+40))>=Math.min(VF.next,Math.max(3,vf.S.length-e));
     const last=e>=vf.S.length;
-    if(cov>=VF.need&&(vfTail(v)>=VF.tail||(!last&&past)))vf.done.add(v);
+    if(cov>=(v===vf.cut?VF.cut:VF.need)&&(vfTail(v)>=VF.tail||(!last&&past)))vf.done.add(v);
     else if(last||!past)break;
     vf.v++;vf.pos=Math.max(vf.pos,e);
     vf.done.has(v)?vf.on.onVerseDone?.(v):vf.on.onSkip?.(v);
