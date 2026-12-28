@@ -244,7 +244,7 @@ const aiKey=it=>[it.voice,it.speed,aiQ(),it.id].join("|");
 function aiGet(it,urgent){
   const k=aiKey(it);let e=aiBufs.get(k);
   if(urgent)for(let i=aiQueue.length-1;i>=0;i--){const q=aiQueue[i];if(q.k!==k){aiQueue.splice(i,1);aiBufs.delete(q.k);q.res(null)}}   // 다른 곳으로 옮겼으면 옛 미리 만들기는 버림
-  if(e){e.t=performance.now();if(urgent&&e.q){const i=aiQueue.indexOf(e.q);if(i>0){aiQueue.splice(i,1);aiQueue.unshift(e.q)}}return e.p}
+  if(e){e.t=performance.now();if(urgent&&e.q){const i=aiQueue.indexOf(e.q);if(i>0){aiQueue.splice(i,1);aiQueue.unshift(e.q)}}if(urgent&&!e.d)aiW?.postMessage({do:"hurry"});return e.p}
   e={t:performance.now(),q:null};
   e.p=new Promise((res,rej)=>{e.q={k,it,res,rej}});e.p.catch(()=>{});
   urgent?aiQueue.unshift(e.q):aiQueue.push(e.q);
@@ -254,16 +254,25 @@ function aiGet(it,urgent){
 }
 async function aiPump(){
   if(aiBusy)return;aiBusy=true;
-  try{while(aiQueue.length){const q=aiQueue.shift(),e=aiBufs.get(q.k);if(e)e.q=null;try{q.res(await aiMake(q.it))}catch(err){aiBufs.delete(q.k);q.rej(err)}}}
+  try{while(aiQueue.length){const q=aiQueue.shift(),e=aiBufs.get(q.k);if(e)e.q=null;try{const b=await aiMake(q.it);if(e)e.d=b?.duration||.01;q.res(b)}catch(err){aiBufs.delete(q.k);q.rej(err)}}}
   finally{aiBusy=false}
+}
+// 살살 만들기(js/voice-worker.js aiCalm): 이 절을 읽을 차례까지 남은 시간의 60% 안에 끝나게 쉬어 가며. 빠듯하면 조금(.2)만 쉼 — 읽을 차례가 되면 hurry로 바로 서두름
+function aiCalmFor(it,text){
+  if(!aiSrc||!aiAt||!aiRtf||!it.ref)return 0;
+  let left=aiAt.len-(aiAc.currentTime-aiAt.t0);
+  if(aiLast&&aiLast[0]===it.ref[0]&&aiLast[1]===it.ref[1])for(let v=aiLast[2]+1;v<it.ref[2];v++)left+=aiBufs.get(aiKey(aiItem({ref:[it.ref[0],it.ref[1],v]},"")))?.d||0;
+  const need=autoSecsBase(text,"ko")/Math.max(1,it.speed)/aiRtf,c=Math.min(2.5,.6*left/need-1);
+  return c>=.2?c:left>need?.2:0;   // 어차피 모자라면(장 처음의 긴 절) 쉬지 않고 — 기다리는 시간이 더 길어지지 않게
 }
 async function aiMake(it){
   const text=await it.text();
   if(!text||ttsSkip(text))return null;
   await aiLoad();
-  const r=await aiAsk({do:"make",text,title:!!it.title,voice:it.voice,style:await aiStyle(it.voice),steps:aiSteps(),rest:aiSrc&&!(aiRtf<1.5)?25:0,speed:it.speed,seed:it.title?1:aiSeedOf(it)});
+  const calm=aiCalmFor(it,text),r=await aiAsk({do:"make",text,title:!!it.title,voice:it.voice,style:await aiStyle(it.voice),steps:aiSteps(),calm,speed:it.speed,seed:it.title?1:aiSeedOf(it)});
   aiStyles[it.voice]=true;
-  if(!it.title)aiTune(r.sec,r.ms);
+  // 쉬엄쉬엄 만든 건 조금 느리게 재어져서(약 1.3배) 고쳐 보고, 폰이 정말 느려졌을 때만(뜨거울 때 등) 씀 — 느린 줄 알고 품질을 내리지 않게
+  if(!it.title&&(!calm||r.sec*1300/r.ms<aiRtf*.7))aiTune(calm?r.sec*1.3:r.sec,r.ms);
   aiTouch();
   const wav=r.wav,sr=r.sr,rest=(it.title?AI.gap.title:/[,，、]["'”’)\]]*\s*$/.test(text)?AI.gap.comma:AI.gap.stop)/it.speed;
   const ab=new AudioBuffer({length:wav.length+Math.floor(rest*sr),numberOfChannels:1,sampleRate:sr});ab.copyToChannel(wav,0);
@@ -312,10 +321,7 @@ async function aiRun(job){
     const buf=await aiGet(job.it,true);
     if(job.dead)return;
     if(!buf){aiJob=null;job.on.end?.();return}   // 읽을 글이 없는 절
-    const run=performance.now()-aiLastEnd<2500;   // 이어 읽는 중
-    aiPlay(job,buf);
-    // 이어 읽을 땐 미리 만들기를 1초 뒤에: 절이 막 바뀌는 순간에 폰이 바빠지지 않게(다음 절은 보통 벌써 만들어져 있음)
-    if(run)setTimeout(()=>{if(aiJob===job)aiAhead(job.it)},1000);else aiAhead(job.it);
+    aiPlay(job,buf);aiAhead(job.it);
   }catch(e){if(!job.dead){console.warn("AI 목소리",e);aiFail(job,e)}}
 }
 // 이 절 다시 읽기(제이쌤용, 2026-12-25): 다음 번호로 다시 만들어 들려주고 기억. 읽는 중이면 그 뒤 읽던 절을 처음부터 이어 읽음

@@ -22,9 +22,37 @@ function aiPrep(text){   // 공식 web 예제 helper.js의 preprocessText를 한
 const aiReseed=n=>{aiRndA=(n||1)*7919+1};
 const aiRnd=()=>{aiRndA=(aiRndA+0x6D2B79F5)|0;let t=Math.imul(aiRndA^aiRndA>>>15,1|aiRndA);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function aiGauss(n){const a=new Float32Array(n);for(let i=0;i<n;i+=2){const u1=Math.max(1e-4,aiRnd()),u2=aiRnd(),r=Math.sqrt(-2*Math.log(u1));a[i]=r*Math.cos(2*Math.PI*u2);if(i+1<n)a[i+1]=r*Math.sin(2*Math.PI*u2)}return a}
-// 읽는 도중에 미리 만들 땐 계산 사이사이 잠깐(aiRest ms) 쉬어요 → 그래픽 칩이 그 틈에 화면을 그림(2026-12-28). 소리는 똑같음
-let aiRest=0,aiRested=0;
-const aiBreath=async()=>{if(!aiRest)return;const t=performance.now();await new Promise(r=>setTimeout(r,aiRest));aiRested+=performance.now()-t};
+/* ── 살살 만들기(2026-12-28 제이쌤: 새 절 첫 줄~셋째 줄 동안 파도치듯 버벅임) ──
+   폰은 화면도 소리 계산도 같은 그래픽 칩이 해요. 엔진이 계산을 한꺼번에 던지면 그 뒤에 줄 선 화면이 늦게 그려짐
+   → 읽는 도중 미리 만들 땐, 엔진이 그래픽 칩에 보내는 것(submit)을 여기서 붙잡아 차례 그대로 조금씩(PIECE ms쯤) 보내고,
+     다 끝나면 그 시간 × aiCalm만큼 쉬었다가 다음 조각. 하는 계산과 순서는 같아서 소리는 똑같음. aiCalm=0(급할 때) = 예전처럼 바로 */
+const PIECE=5;
+let aiCalm=0,aiRested=0;
+{const Q=[];let going=false,per=PIECE;
+  const pump=async()=>{
+    going=true;
+    try{while(Q.length){
+      let q=null;const t=performance.now(),max=Math.max(1,Math.min(16,Math.round(PIECE/per)));let k=0;
+      while(Q.length&&k<max){const o=Q.shift();o.f();if(o.q){q=o.q;k++}else if(o.stop)break}
+      if(!q||!aiCalm)continue;
+      await q.onSubmittedWorkDone();
+      const ms=performance.now()-t;per=per*.7+ms/k*.3;
+      const r=performance.now();await new Promise(res=>setTimeout(res,Math.max(1,Math.min(40,ms*aiCalm))));aiRested+=performance.now()-r;
+    }}finally{going=false}
+  };
+  const hold=()=>going||aiCalm>0,put=o=>{Q.push(o);if(!going)pump()};
+  if(self.GPUQueue){
+    const qp=GPUQueue.prototype,bp=GPUBuffer.prototype,submit=qp.submit,write=qp.writeBuffer,map=bp.mapAsync,destroy=bp.destroy;
+    qp.submit=function(c){if(!hold())return submit.call(this,c);const l=[...c];put({q:this,f:()=>submit.call(this,l)})};
+    qp.writeBuffer=function(b,at,d,off=0,n){
+      if(!hold())return n===undefined?write.call(this,b,at,d,off):write.call(this,b,at,d,off,n);
+      const e=ArrayBuffer.isView(d)?d.BYTES_PER_ELEMENT||1:1,buf=ArrayBuffer.isView(d)?d.buffer:d,s=(ArrayBuffer.isView(d)?d.byteOffset:0)+off*e;   // 보낼 때까지 바뀌지 않게 복사
+      const c=new Uint8Array(buf,s,n===undefined?d.byteLength-off*e:n*e).slice();put({f:()=>write.call(this,b,at,c)});
+    };
+    bp.mapAsync=function(...a){if(!hold())return map.apply(this,a);return new Promise((res,rej)=>put({stop:true,f:()=>{try{map.apply(this,a).then(res,rej)}catch(e){rej(e)}}}))};
+    bp.destroy=function(){if(!hold())return destroy.call(this);put({f:()=>destroy.call(this)})};
+  }
+}
 async function aiSynthOne(text,sty,steps,speed){   // 글 한 조각 → 소리(Float32Array, 44.1kHz)
   const T_=aiOrt.Tensor,t=aiPrep(text),L=t.length,ids=new BigInt64Array(L);
   // 일꾼(proxy) 모드는 넣은 값을 일꾼에게 넘겨 버려서(다시 못 씀) 돌릴 때마다 복사본을 넣어요
@@ -39,7 +67,7 @@ async function aiSynthOne(text,sty,steps,speed){   // 글 한 조각 → 소리(
   const lMask=new T_("float32",new Float32Array(T).fill(1),[1,1,T]),total=new T_("float32",new Float32Array([steps]),[1]);
   for(let s=0;s<steps;s++){
     const o=await run(aiSes.ve,{noisy_latent:new T_("float32",xt,[1,D,T]),text_emb:te.text_emb,style_ttl:sty.ttl,latent_mask:lMask,text_mask:tMask,current_step:new T_("float32",new Float32Array([s]),[1]),total_step:total});
-    xt=new Float32Array(o.denoised_latent.data);await aiBreath();
+    xt=new Float32Array(o.denoised_latent.data);
   }
   const v=await run(aiSes.voc,{latent:new T_("float32",xt,[1,D,T])});
   return v.wav_tts.data.slice(0,wavLen);
@@ -198,7 +226,7 @@ const DO={
   async model(d){aiSes[d.k]=await aiOrt.InferenceSession.create(d.bytes,{executionProviders:[aiEp],graphOptimizationLevel:"all"})},
   async warm(d){await aiSynthOne("안녕하세요.",aiStyle(d.voice,d.style),2,1)},
   async make(d){
-    aiRest=d.rest||0;aiRested=0;
+    aiCalm=d.calm||0;aiRested=0;
     const slow=d.speed<1,sp=slow?1:d.speed;   // 느리게 = 1배로 만들어서 천천히 틀기(aiStretch)
     const t0=performance.now(),sty=aiStyle(d.voice,d.style),sr=aiCfg.ae.sample_rate;let wav,sec=0,ms=0;
     if(d.title)wav=await aiTitleWav(d.text,sty,sp,sr,d.steps);
@@ -208,12 +236,13 @@ const DO={
     }
     if(slow)wav=await aiStretch(wav,1/d.speed,sr);
     if(wav.byteLength!==wav.buffer.byteLength)wav=wav.slice();
-    return {wav,sr,sec,ms};
+    aiCalm=0;return {wav,sr,sec,ms};
   }
 };
 // 부탁은 온 차례대로 하나씩
 let line=Promise.resolve();
-self.onmessage=({data:d})=>{line=line.then(async()=>{
+self.onmessage=({data:d})=>{if(d.do==="hurry"){aiCalm=0;return}   // 만들던 것이 급해짐 → 쉬지 말고
+  line=line.then(async()=>{
   try{const r=await DO[d.do](d)||{};self.postMessage({...r,id:d.id},r.wav?[r.wav.buffer]:[])}
-  catch(e){self.postMessage({id:d.id,err:String(e?.message||e)})}
+  catch(e){aiCalm=0;self.postMessage({id:d.id,err:String(e?.message||e)})}
 })};
