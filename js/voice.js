@@ -261,7 +261,7 @@ async function aiMake(it){
   const text=await it.text();
   if(!text||ttsSkip(text))return null;
   await aiLoad();
-  const r=await aiAsk({do:"make",text,title:!!it.title,voice:it.voice,style:await aiStyle(it.voice),steps:aiSteps(),speed:it.speed,seed:it.title?1:aiSeedOf(it)});
+  const r=await aiAsk({do:"make",text,title:!!it.title,voice:it.voice,style:await aiStyle(it.voice),steps:aiSteps(),rest:aiSrc&&!(aiRtf<1.5)?25:0,speed:it.speed,seed:it.title?1:aiSeedOf(it)});
   aiStyles[it.voice]=true;
   if(!it.title)aiTune(r.sec,r.ms);
   aiTouch();
@@ -312,7 +312,10 @@ async function aiRun(job){
     const buf=await aiGet(job.it,true);
     if(job.dead)return;
     if(!buf){aiJob=null;job.on.end?.();return}   // 읽을 글이 없는 절
-    aiPlay(job,buf);aiAhead(job.it);
+    const run=performance.now()-aiLastEnd<2500;   // 이어 읽는 중
+    aiPlay(job,buf);
+    // 이어 읽을 땐 미리 만들기를 1초 뒤에: 절이 막 바뀌는 순간에 폰이 바빠지지 않게(다음 절은 보통 벌써 만들어져 있음)
+    if(run)setTimeout(()=>{if(aiJob===job)aiAhead(job.it)},1000);else aiAhead(job.it);
   }catch(e){if(!job.dead){console.warn("AI 목소리",e);aiFail(job,e)}}
 }
 // 이 절 다시 읽기(제이쌤용, 2026-12-25): 다음 번호로 다시 만들어 들려주고 기억. 읽는 중이면 그 뒤 읽던 절을 처음부터 이어 읽음

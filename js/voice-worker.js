@@ -22,6 +22,9 @@ function aiPrep(text){   // 공식 web 예제 helper.js의 preprocessText를 한
 const aiReseed=n=>{aiRndA=(n||1)*7919+1};
 const aiRnd=()=>{aiRndA=(aiRndA+0x6D2B79F5)|0;let t=Math.imul(aiRndA^aiRndA>>>15,1|aiRndA);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function aiGauss(n){const a=new Float32Array(n);for(let i=0;i<n;i+=2){const u1=Math.max(1e-4,aiRnd()),u2=aiRnd(),r=Math.sqrt(-2*Math.log(u1));a[i]=r*Math.cos(2*Math.PI*u2);if(i+1<n)a[i+1]=r*Math.sin(2*Math.PI*u2)}return a}
+// 읽는 도중에 미리 만들 땐 계산 사이사이 잠깐(aiRest ms) 쉬어요 → 그래픽 칩이 그 틈에 화면을 그림(2026-12-28). 소리는 똑같음
+let aiRest=0,aiRested=0;
+const aiBreath=async()=>{if(!aiRest)return;const t=performance.now();await new Promise(r=>setTimeout(r,aiRest));aiRested+=performance.now()-t};
 async function aiSynthOne(text,sty,steps,speed){   // 글 한 조각 → 소리(Float32Array, 44.1kHz)
   const T_=aiOrt.Tensor,t=aiPrep(text),L=t.length,ids=new BigInt64Array(L);
   // 일꾼(proxy) 모드는 넣은 값을 일꾼에게 넘겨 버려서(다시 못 씀) 돌릴 때마다 복사본을 넣어요
@@ -36,7 +39,7 @@ async function aiSynthOne(text,sty,steps,speed){   // 글 한 조각 → 소리(
   const lMask=new T_("float32",new Float32Array(T).fill(1),[1,1,T]),total=new T_("float32",new Float32Array([steps]),[1]);
   for(let s=0;s<steps;s++){
     const o=await run(aiSes.ve,{noisy_latent:new T_("float32",xt,[1,D,T]),text_emb:te.text_emb,style_ttl:sty.ttl,latent_mask:lMask,text_mask:tMask,current_step:new T_("float32",new Float32Array([s]),[1]),total_step:total});
-    xt=new Float32Array(o.denoised_latent.data);
+    xt=new Float32Array(o.denoised_latent.data);await aiBreath();
   }
   const v=await run(aiSes.voc,{latent:new T_("float32",xt,[1,D,T])});
   return v.wav_tts.data.slice(0,wavLen);
@@ -195,11 +198,12 @@ const DO={
   async model(d){aiSes[d.k]=await aiOrt.InferenceSession.create(d.bytes,{executionProviders:[aiEp],graphOptimizationLevel:"all"})},
   async warm(d){await aiSynthOne("안녕하세요.",aiStyle(d.voice,d.style),2,1)},
   async make(d){
+    aiRest=d.rest||0;aiRested=0;
     const slow=d.speed<1,sp=slow?1:d.speed;   // 느리게 = 1배로 만들어서 천천히 틀기(aiStretch)
     const t0=performance.now(),sty=aiStyle(d.voice,d.style),sr=aiCfg.ae.sample_rate;let wav,sec=0,ms=0;
     if(d.title)wav=await aiTitleWav(d.text,sty,sp,sr,d.steps);
     else{
-      const raw=await aiSynth(d.text,sty,d.steps,sp,d.seed);sec=raw.length/sr;ms=performance.now()-t0;
+      const raw=await aiSynth(d.text,sty,d.steps,sp,d.seed);sec=raw.length/sr;ms=performance.now()-t0-aiRested;
       wav=aiStopPause(aiTrimEnds(aiClean(raw,sr),sr),d.text,sr,AI.stopIn/sp);
     }
     if(slow)wav=await aiStretch(wav,1/d.speed,sr);

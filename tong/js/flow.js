@@ -43,6 +43,8 @@ const tfAmenEl=()=>$("#main .tf-amen");
 const tfHB=()=>$("header").getBoundingClientRect().bottom;
 const tfNavTop=()=>$("nav").getBoundingClientRect().top;
 const tfEnd=row=>(row.querySelector("p.ko")||row).getBoundingClientRect().bottom-3;   // 절 끝줄 밑(글자 바로 아래)
+// 체크를 기다리는 자리 = 이 절과 다음 절의 한가운데(2026-12-28 제이쌤 — 예전엔 윗절 끝줄에 붙어 있었음). 메모가 있으면 메모 밑. 마지막 절은 끝줄 밑
+const tfRest=row=>{const r=row.getBoundingClientRect(),nx=tfRows()[tfRows().indexOf(row)+1];return nx?(r.bottom+nx.getBoundingClientRect().top)/2:tfEnd(row)};
 const tfSetLine=y=>{tfLineY=y;tfLine.style.transform=`translateY(${y}px)`;tongSoon()};   // 구슬 띠도 줄을 따라
 const tfEase=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 const tfText=v=>verse("ko",st.b,st.c,v);
@@ -174,7 +176,7 @@ function tfStartAt2(v,here){
 }
 // 끝줄을 동그라미 높이까지 '내려야' 하는데 위에 내릴 자리가 모자라면: 띄움 칸을 늘리고 그만큼 스크롤(보이는 자리는 그대로)
 function tfPadFor(row){
-  const pad=$("#tf-pad"),s0=scrollY,need=Math.ceil(tfCY-tfEnd(row)-s0);if(!pad||need<=0)return;
+  const pad=$("#tf-pad"),s0=scrollY,need=Math.ceil(tfCY-tfRest(row)-s0);if(!pad||need<=0)return;
   const root=document.documentElement;root.style.overflowAnchor="none";   // 브라우저가 스스로 또 맞추지 않게
   pad.style.height=(pad.offsetHeight+need)+"px";window.scrollTo(0,s0+need);
   requestAnimationFrame(()=>requestAnimationFrame(()=>root.style.overflowAnchor=""));
@@ -266,8 +268,8 @@ function tfDropIn(title=true){
   const rows=tfRows();if(!rows.length)return;
   const g=tfGen;tfState="drop";tfCur=0;tfTp(0);window.scrollTo(0,0);
   const pad=$("#tf-pad");if(pad)pad.style.height="0px";
-  const v0=rows[0],p0=v0.querySelector("p.ko")||v0,cy=tfCY;let e0=tfEnd(v0);
-  if(e0<cy&&pad){pad.style.height=(cy-e0)+"px";e0=tfEnd(v0)}   // 첫 절이 짧으면 끝줄이 동그라미 높이에 오게 위를 띄움
+  const v0=rows[0],p0=v0.querySelector("p.ko")||v0,cy=tfCY;let e0=tfRest(v0);
+  if(e0<cy&&pad){pad.style.height=(cy-e0)+"px";e0=tfRest(v0)}   // 첫 절이 짧으면 끝줄이 동그라미 높이에 오게 위를 띄움
   const y1=Math.min(cy,p0.getBoundingClientRect().top+(parseFloat(getComputedStyle(p0).lineHeight)||30)),yTop=tfHB()+2;
   tfSetLine(yTop);tfPaint();
   if(title&&tfMode==="tts"){tfSayTitle(g,()=>tfDropIn(false));return}   // 읽어주기: 제목 먼저(줄은 헤더 밑에서 기다림)
@@ -280,7 +282,7 @@ function tfReadFrom(v,y1){
   const scrolledEnd=tfVerseEnd(v,g,()=>last?tfToAmen():tfWaitHere(),at);
   const run=()=>{
     if(g!==tfGen)return;
-    tfState="run";const s0=scrollY,ya=tfLineY,ex=tfEnd(row)-tfCY;   // ex = 끝줄이 동그라미 높이까지 갈 거리(지금 재요)
+    tfState="run";const s0=scrollY,ya=tfLineY,ex=tfRest(row)-tfCY;   // ex = 끝줄이 동그라미 높이까지 갈 거리(지금 재요)
     tfReadTween(v,(k,p)=>{const y=ya-tfOff;tfSetLine(y+(tfCY-y)*k);tfScroll(s0+ex*k);if(!last)tfTp(p/(tfVoice?at:ak));if(p>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd,ex);
   };
   if(y1==null){run();return}
@@ -292,7 +294,7 @@ function tfRunVerse(){
   const g=tfGen,cy=tfCY,last=v===rows.length-1,at=tfEarlyAt(v),ak=at*tfReadPart(v);   // at = 목소리 기준, ak = 자동넘김 시간 기준
   tfState="run";tfSetLine(cy);tfPaint();
   const scrolledEnd=tfVerseEnd(v,g,()=>last?tfToAmen():tfWaitHere(),at);   // 마지막 절은 체크 없이 바로 아멘 알약으로
-  const s0=scrollY,d=tfEnd(row)-cy;
+  const s0=scrollY,d=tfRest(row)-cy;
   if(d<=1){tfTween(d<-1?450:1,k=>tfScroll(s0+d*tfEase(k)),()=>{tfTp(1);scrolledEnd()});return}   // 이미 줄 위: 줄 높이로만 맞춤
   tfReadTween(v,(k,p)=>{tfScroll(s0+d*k);if(!last)tfTp(p/(tfVoice?at:ak));if(p>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd,d);
 }
@@ -418,7 +420,7 @@ function tfRealign(){
   if(tfMode==="man"||!TF_RUNNING.includes(tfState))return;
   const s=tfState;tfStop();tfSetLine(tfCY);
   if(s==="end"||s==="done"){tfToAmen();return}
-  if(s==="wait"){const row=tfRows()[tfCur];if(!row)return;const g=tfGen,s0=scrollY,d=tfEnd(row)-tfCY;tfTween(400,k=>raScroll(s0+d*tfEase(k)),()=>{if(g===tfGen)tfWaitHere()});return}
+  if(s==="wait"){const row=tfRows()[tfCur];if(!row)return;const g=tfGen,s0=scrollY,d=tfRest(row)-tfCY;tfTween(400,k=>raScroll(s0+d*tfEase(k)),()=>{if(g===tfGen)tfWaitHere()});return}
   tfRunVerse();
 }
 
