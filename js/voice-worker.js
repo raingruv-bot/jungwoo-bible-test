@@ -32,12 +32,12 @@ let aiCalm=0,aiRested=0;
   const pump=async()=>{
     going=true;
     try{while(Q.length){
-      let q=null;const t=performance.now(),max=Math.max(1,Math.min(16,Math.round(PIECE/per)));let k=0;
+      let q=null;const t=performance.now(),max=Math.max(1,Math.min(16,Math.round((aiCalm>.1?PIECE:PIECE*1.6)/per)));let k=0;
       while(Q.length&&k<max){const o=Q.shift();o.f();if(o.q){q=o.q;k++}else if(o.stop)break}
       if(!q||!aiCalm)continue;
       await q.onSubmittedWorkDone();
       const ms=performance.now()-t;per=per*.7+ms/k*.3;
-      const r=performance.now();await new Promise(res=>setTimeout(res,Math.max(1,Math.min(40,ms*aiCalm))));aiRested+=performance.now()-r;
+      const r=performance.now();if(ms*aiCalm>=1)await new Promise(res=>setTimeout(res,Math.min(40,ms*aiCalm)));aiRested+=performance.now()-r;
     }}finally{going=false}
   };
   const hold=()=>going||aiCalm>0,put=o=>{Q.push(o);if(!going)pump()};

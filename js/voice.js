@@ -66,6 +66,7 @@ const AI={
   VOICES:["M2","M3","M5","F1","F3","F5"],   // M1·M4는 뺌(제이쌤, M4는 억양)
   SPEEDS:[.8,1,1.2,1.4,1.6],                 // 빠르기 0.8~1.6, 0.2씩
   ahead:2,               // 미리 만들 절 수
+  calmMin:.05,           // 빠듯할 때 조각 사이에 쉬는 만큼(만드는 시간의 배)
   idleMs:5*60*1000,      // 이만큼 안 쓰면 엔진을 메모리에서 내림
   fade:.3,               // 켤 때 페이드인(초)
 // 절 뒤에 쉬는 시간(초, 빠르기 1배) — AI가 앞뒤에 붙인 조용한 부분(합쳐 약 1.1초)은 잘라 내고 이만큼만 쉼(2026-12-25 제이쌤: 절 끝마다 뚝 끊기는 느낌)
@@ -194,7 +195,7 @@ function aiLoad(){
       try{
         if(ep==="webgpu"&&!(navigator.gpu&&await navigator.gpu.requestAdapter()))throw new Error("WebGPU 없음");
         aiRelease();aiWorkerOn();
-        await aiAsk({do:"init",ep,urls:aiUrls,cfg,idx,AI:{comma:AI.comma,maxLen:AI.maxLen,stopIn:AI.stopIn,titleIn:AI.titleIn,titleNum:AI.titleNum,titleSoft:AI.titleSoft}});
+        await aiAsk({do:"init",ep,urls:aiUrls,cfg,idx,AI:{comma:AI.comma,maxLen:AI.maxLen,stopIn:AI.stopIn,titleIn:AI.titleIn,titleNum:AI.titleNum,calmMin:AI.calmMin,titleSoft:AI.titleSoft}});
         for(const k of ["dp","te","ve","voc"]){const b=await aiBytes(k);await aiAsk({do:"model",k,bytes:b},[b.buffer])}
         await aiAsk({do:"warm",voice:"M2",style:await aiStyle("M2")});   // 첫 준비 운동(한 번만)
         aiStyles.M2=true;aiSes=true;aiEp=ep;
@@ -260,11 +261,11 @@ async function aiPump(){
 }
 // 살살 만들기(js/voice-worker.js aiCalm): 이 절을 읽을 차례까지 남은 시간의 60% 안에 끝나게 쉬어 가며. 빠듯하면 조금(.2)만 쉼 — 읽을 차례가 되면 hurry로 바로 서두름
 function aiCalmFor(it,text){
-  if(!aiSrc||!aiAt||!aiRtf||!it.ref)return 0;
-  let left=aiAt.len-(aiAc.currentTime-aiAt.t0);
-  if(aiLast&&aiLast[0]===it.ref[0]&&aiLast[1]===it.ref[1])for(let v=aiLast[2]+1;v<it.ref[2];v++)left+=aiBufs.get(aiKey(aiItem({ref:[it.ref[0],it.ref[1],v]},"")))?.d||0;
-  const need=autoSecsBase(text,"ko")/Math.max(1,it.speed)/aiRtf,c=Math.min(2.5,.6*left/need-1);
-  return c>=.2?c:left>need?.2:0;   // 어차피 모자라면(장 처음의 긴 절) 쉬지 않고 — 기다리는 시간이 더 길어지지 않게
+  if(!aiAt||!aiRtf||!it.ref||!aiSrc&&performance.now()-aiLastEnd>5000)return 0;   // 소리 사이의 쉼에서 시작해도 살살
+  let left=Math.max(0,aiAt.len-(aiAc.currentTime-aiAt.t0)),n=0;
+  for(const x of aiNext(aiAt.job.it)){left+=.6;if(x.id===it.id)break;if(++n>5)return AI.calmMin;left+=aiBufs.get(aiKey(x))?.d||0}   // 그 사이에 읽을 것(장 제목 포함)과 쉼도 남은 시간(2026-12-28)
+  const need=autoSecsBase(text,"ko")/Math.max(1,it.speed)/aiRtf;
+  return left<need?0:Math.max(AI.calmMin,Math.min(2.5,.6*left/need-1));   // 빠듯해도 조각 사이에 화면 그릴 틈은 줌. 아예 모자라면(아주 느린 폰) 바로 — 목소리가 더 늦어지지 않게
 }
 async function aiMake(it){
   const text=await it.text();
@@ -280,15 +281,16 @@ async function aiMake(it){
   return ab;
 }
 let aiTitles=false;   // 장 제목도 읽는 화면(통독)이면 다음 장 제목도 미리
-function aiAhead(it){   // 지금 읽는 것 다음 1~2절(장 끝이면 다음 장 제목·첫 절)을 미리
+function* aiNext(it){   // 이것 다음에 읽을 것들을 차례로(장 끝이면 다음 장 제목·첫 절)
   let b,c,v;
   if(it.ref)[b,c,v]=it.ref;else if(it.title){[b,c]=it.title;v=-1}else return;
-  for(let n=0;n<AI.ahead;){
-    v++;
-    if(v>=vCount("ko",b,c)){c++;v=-2;if(c>=chCount(b)){b++;c=0;if(b>=KO.length)return}if(aiTitles){aiGet(aiItem({title:[b,c]}),false);n++}continue}
-    if(v<0)continue;
-    aiGet(aiItem({ref:[b,c,v]}),false);n++;
+  for(;;){
+    if(++v>=vCount("ko",b,c)){v=-1;if(++c>=chCount(b)){c=0;if(++b>=KO.length)return}if(aiTitles)yield aiItem({title:[b,c]},"");continue}
+    yield aiItem({ref:[b,c,v]},"");
   }
+}
+function aiAhead(it){   // 지금 읽는 것 다음 1~2절을 미리. 장 제목은 짧아서 절 수에 안 넣음 → 장이 넘어갈 때 2절까지 준비됨(2026-12-28)
+  let n=0;for(const x of aiNext(it)){aiGet(x,false);if(x.ref&&++n>=AI.ahead)return}
 }
 
 // ── 틀기 ──
