@@ -483,8 +483,6 @@ function ttsWarm(ref,title){
   })}).catch(()=>{});
 }
 const ttsAI=()=>voiceEngineId()==="ai";
-// 빠르기 범위: AI 목소리 = 0.8~1.6(0.2씩), 기기 음성 = 0.5~2(0.1씩)
-const ttsSpdRange=()=>ttsAI()?{min:.8,max:1.6,step:.2}:{min:.5,max:2,step:.1};
 // 읽어 주기 창의 AI 부분(성경읽기·카드·통독이 같이 씀). mark = 바뀌었다고 [적용]에 알림
 const aiSeg=(items,cur,pick)=>el("div",{className:"ai-seg",style:"--n:"+Math.min(3,items.length)},...items.map(([v,t])=>el("button",{type:"button",className:"opt"+(cur===v?" on":""),textContent:t,onclick:()=>pick(v)})));
 function ttsEngSeg(onSwitch){   // [AI 목소리 | 기기 음성]
@@ -511,7 +509,7 @@ function ttsAiPart(mark){
   const draw=()=>{
     box.textContent="";
     const fixed=st.aiVm==="fixed";
-    box.append(el("b",{className:"spd-hd",textContent:"목소리"}),
+    box.append(el("b",{className:"spd-hd",textContent:"읽는 사람"}),
       aiSeg([["auto","자동 (책마다)"],["fixed","고정"]],fixed?"fixed":"auto",v=>{if(v==="fixed"&&!AI.VOICES.includes(st.aiV))st.aiV=aiBookVoice(st.b);set("aiVm",v)}));
     if(fixed)box.append(aiSeg(AI.VOICES.map(v=>[v,aiVoiceName(v)]),st.aiV,v=>set("aiV",v)));
     else box.append(el("p",{className:"spd-note",textContent:`지금 ${KO[st.b]}: ${aiVoiceName(aiBookVoice(st.b))}`}));
@@ -520,6 +518,54 @@ function ttsAiPart(mark){
       el("p",{className:"spd-note",textContent:aiQ()==="fast"?"소리를 빨리 만들어요. 느린 기기에 좋아요.":aiQ()==="clear"?"더 또렷하지만 만드는 데 오래 걸려요.":"기기에 맞춰 무겁지 않게, 되도록 좋게."}),redo());
   };
   draw();return box;
+}
+// 목소리 높낮이 줄(2026-12-20): [−] 보통 [+] — 0.1씩, 0.5~1.5. 삼성 폰은 남자 목소리를 골라도 브라우저가 기본(여자) 목소리로 읽어서, 낮게 하면 차분하게
+function pitchRow(onChange){
+  const val=el("b",{className:"spd-val pitch-val"}),show=()=>{const p=st.ttsPitch||1,n=Math.round((p-1)*10);val.textContent=n?(n<0?"낮게 ":"높게 ")+Math.abs(n):"보통"};
+  const set=x=>{st.ttsPitch=Math.round(Math.min(1.5,Math.max(.5,x))*10)/10;stash("pos",st);show();onChange?.()};
+  const b=(txt,d,label)=>{const x=el("button",{type:"button",className:"spd-btn",textContent:txt,onclick:()=>set((st.ttsPitch||1)+d)});x.setAttribute("aria-label",label);return x};
+  show();
+  return el("div",{className:"spd-row"},b("−",-.1,"목소리 낮게"),val,b("+",.1,"목소리 높게"));
+}
+// 설정창 톱니 '속도·목소리' 상자의 목소리 부분(js/setpanel.js가 씀, 2026-12-28): [AI 목소리 | 기기 음성] → AI면 읽는 사람·품질, 기기 음성이면 높낮이·목록
+// playing() = 지금 읽어 주는 중인가, onSwitch = 목소리 종류를 바꾼 뒤
+function ttsVoicePart({lang,playing,onSwitch}){
+  const key=lang==="en"?"ttsVe":"ttsVk",list=el("div",{className:"voice-list"});
+  const sample=el("button",{type:"button",className:"vo-try",textContent:"▶ 미리 듣기",onclick:()=>{
+    if(playing()){toast("읽는 중이에요 — 바꾼 것은 다음 절부터 들려요");return}
+    ttsSample(lang);
+  }});
+  const draw=()=>{
+    const vs=ttsVoices(lang),cur=st[key]||"";list.textContent="";
+    const opt=(label,name)=>el("button",{type:"button",className:"opt"+(cur===name?" on":""),textContent:label,onclick:()=>{st[key]=name;stash("pos",st);draw()}});
+    // 폰이 알려 주는 목소리가 1개 이하면(삼성 폰에 흔해요) '폰 기본'과 같은 목소리라 골라도 안 바뀌어요 → 버튼 대신 폰 설정에서 바꾸는 법(2026-12-20)
+    if(vs.length<=1){
+      if(st[key]){st[key]="";stash("pos",st)}
+      list.append(el("div",{className:"voice-one"},
+        el("p",{textContent:`이 폰이 앱에 알려 주는 ${lang==="en"?"영어":"한국어"} 목소리는 ${vs.length?"1개":"없어요"}${vs.length?"뿐이라, 여기서는 고를 수 없어요.":"."}`}),
+        el("p",{},"폰의 음성 엔진을 ",el("b",{textContent:"구글"}),"로 바꾸면 남자 목소리 등 다른 목소리로 읽어요(한 번만 하면 돼요). 삼성 엔진은 폰 설정에서 골라도 앱에서는 기본 목소리로만 읽어요."),
+        // 순서는 눌러야 펼쳐져요(창이 길어지지 않게). 2026-12-20 제이쌤 폰(삼성)에서 이 순서로 남자 목소리 성공
+        el("details",{className:"voice-how"},el("summary",{textContent:"목소리 바꾸는 순서 보기"}),
+          el("ol",{},...[
+            "폰 설정 → 일반 → 글자 읽어주기",
+            "맨 위 '기본 엔진' 글자 부분(⚙ 말고 왼쪽)을 눌러요",
+            "'음성 인식 및 합성'(Google)을 골라요",
+            "그 줄 오른쪽 ⚙ → 음성 데이터 설치 → 한국어(대한민국)",
+            "목소리를 하나씩 들어 보고 마음에 드는 것을 골라요",
+            "이 앱을 완전히 껐다가 다시 켜요"].map(t=>el("li",{textContent:t}))),
+          el("p",{className:"spd-note",textContent:"엔진 목록에 구글이 없으면 Play 스토어에서 '음성 인식 및 합성'(Google LLC)을 설치해요. 위 목소리 높낮이를 낮게 해도 차분하게 들려요."}))));
+      return;
+    }
+    list.append(opt("폰 기본 목소리",""),...vs.map(v=>opt(v.name,v.name)));
+    list.append(el("p",{className:"spd-note",textContent:"고른 목소리로 안 바뀌면, 폰 설정 → 일반 → 글자 읽어주기에서 바꿔 보세요."}));
+  };
+  draw();
+  if(!ttsVoices(lang).length)ttsOnVoices(draw);
+  const webPart=el("div",{},el("b",{className:"spd-hd",textContent:"목소리 높낮이"}),pitchRow(),el("b",{className:"spd-hd",textContent:"읽는 사람"}),list),aiPart=ttsAiPart();
+  const show=()=>{const ai=lang==="ko"&&ttsAI();aiPart.hidden=!ai;webPart.hidden=ai};
+  show();
+  return el("div",{},el("div",{className:"lab vo-hd"},el("span",{textContent:lang==="en"?"목소리 (영어)":"목소리"}),sample),
+    ...(lang==="ko"&&aiSupported()?[ttsEngSeg(()=>{show();onSwitch?.()})]:[]),aiPart,webPart);
 }
 
 // ── 세 화면이 쓰는 이름 ──

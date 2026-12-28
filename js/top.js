@@ -36,4 +36,5 @@ const topExtra=el("div",{},el("div",{className:"sp-lang"},el("b",{textContent:"�
 const setPanel=createSetPanel({bar:$("#sp-bar"),orb:topOrb,isAuto:()=>raOn,extra:topExtra,
   onOpen:()=>topExtra.lastChild.replaceChildren(verRow()),
   onResize:()=>{if(raOn)raRefit=true;else if(topSpot)readRestore(topSpot);topSoon()},   // 글자 크기·글꼴이 바뀌면 읽던 절이 제자리에
-  beforeDelete:()=>{if(raOn&&raVoice)$("#read-tts").onclick()}});   // AI 엔진을 지우기 전에 읽어주기만 멈춤
+  lang:()=>(cardV!==null?cardMode:st.mode)==="en"?"en":"ko",isVoice:()=>(raOn&&raVoice)||(autoOn&&autoVoice),
+  beforeDelete:()=>{if(raOn&&raVoice)$("#read-tts").onclick();if(autoOn&&autoVoice)cardTtsTap()}});   // AI 엔진을 지우기 전에 읽어주기만 멈춤

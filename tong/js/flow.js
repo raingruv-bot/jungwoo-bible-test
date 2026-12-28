@@ -479,6 +479,7 @@ function tfMarks(v){
 // ── 위 손잡이 바 → 설정창(js/setpanel.js, 일반읽기와 같이 쓰는 파일) ──
 const tfPanel=createSetPanel({bar:$("#sp-bar"),orb:tongOrb,isAuto:()=>flowOn,
   onResize:()=>tfRealign(),                                         // 글자 크기·글꼴이 바뀌면 읽던 줄을 다시 맞춤
+  isVoice:()=>tfMode==="tts",
   beforeDelete:()=>{if(tfMode==="tts")tfSetMode("auto")}});         // AI 엔진을 지우기 전에 읽어주기만 멈춤
 
 // ── 번개: 가끔 아주 가는 번개가 줄을 감싸며 반짝 ──
