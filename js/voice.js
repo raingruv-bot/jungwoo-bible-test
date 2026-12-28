@@ -65,6 +65,7 @@ const AI={
   NB:"낭독본/결과/개역한글/",
   VOICES:["M2","M3","M5","F1","F3","F5"],   // M1·M4는 뺌(제이쌤, M4는 억양)
   SPEEDS:[.8,1,1.2,1.4,1.6],                 // 빠르기 0.8~1.6, 0.2씩
+  speedMax:1,            // AI에게 시키는 가장 빠른 말하기. 더 빠르게 시키면 음절을 빼먹고 전자음이 남(2026-12-29 제이쌤) → 1배로 만들어 높이 그대로 빠르게 틀기
   ahead:2,               // 미리 만들 절 수
   calmMin:.05,           // 빠듯할 때 조각 사이에 쉬는 만큼(만드는 시간의 배)
   idleMs:5*60*1000,      // 이만큼 안 쓰면 엔진을 메모리에서 내림
@@ -117,8 +118,8 @@ let aiAutoSteps=0,aiRtf=0;   // 품질 '자동' = 기기가 넉넉히 따라오�
 const aiSteps=()=>aiQ()==="fast"?4:aiQ()==="clear"?10:(aiAutoSteps||5);
 function aiTune(sec,ms){   // 소리 길이 ÷ 만든 시간(배)을 보고 '자동' 품질을 한 칸씩 올리거나 내림
   if(aiQ()!=="auto"||!(ms>0))return;
-  const r=sec/(ms/1000);aiRtf=aiRtf?aiRtf*.6+r*.4:r;
-  if(aiRtf<1.8&&aiAutoSteps>3)aiAutoSteps--;else if(aiRtf>3.5&&aiAutoSteps<8)aiAutoSteps++;
+  const r=sec/(ms/1000);aiRtf=aiRtf?aiRtf*.6+r*.4:r;const k=aiRtf/Math.max(1,aiSpeed()/AI.speedMax);   // k = 빠르게 틀면 그만큼 빨리 닳는 것까지 친 여유
+  if(k<1.8&&aiAutoSteps>3)aiAutoSteps--;else if(k>3.5&&aiAutoSteps<8)aiAutoSteps++;
 }
 const aiSupported=()=>{try{return "caches" in self&&isSecureContext&&typeof WebAssembly==="object"&&!!(window.AudioContext||window.webkitAudioContext)}catch{return false}};
 
@@ -195,7 +196,7 @@ function aiLoad(){
       try{
         if(ep==="webgpu"&&!(navigator.gpu&&await navigator.gpu.requestAdapter()))throw new Error("WebGPU 없음");
         aiRelease();aiWorkerOn();
-        await aiAsk({do:"init",ep,urls:aiUrls,cfg,idx,AI:{comma:AI.comma,maxLen:AI.maxLen,stopIn:AI.stopIn,titleIn:AI.titleIn,titleNum:AI.titleNum,calmMin:AI.calmMin,titleSoft:AI.titleSoft}});
+        await aiAsk({do:"init",ep,urls:aiUrls,cfg,idx,AI:{comma:AI.comma,maxLen:AI.maxLen,stopIn:AI.stopIn,titleIn:AI.titleIn,titleNum:AI.titleNum,calmMin:AI.calmMin,speedMax:AI.speedMax,titleSoft:AI.titleSoft}});
         for(const k of ["dp","te","ve","voc"]){const b=await aiBytes(k);await aiAsk({do:"model",k,bytes:b},[b.buffer])}
         await aiAsk({do:"warm",voice:"M2",style:await aiStyle("M2")});   // 첫 준비 운동(한 번만)
         aiStyles.M2=true;aiSes=true;aiEp=ep;
@@ -260,18 +261,19 @@ async function aiPump(){
   finally{aiBusy=false}
 }
 // 살살 만들기(js/voice-worker.js aiCalm): 이 절을 읽을 차례까지 남은 시간의 60% 안에 끝나게 쉬어 가며. 빠듯하면 조금(.2)만 쉼 — 읽을 차례가 되면 hurry로 바로 서두름
+let aiLeft=0;   // 읽을 차례까지 남은 시간(초) = 일꾼의 마감
 function aiCalmFor(it,text){
   if(!aiAt||!aiRtf||!it.ref||!aiSrc&&performance.now()-aiLastEnd>5000)return 0;   // 소리 사이의 쉼에서 시작해도 살살
   let left=Math.max(0,aiAt.len-(aiAc.currentTime-aiAt.t0)),n=0;
   for(const x of aiNext(aiAt.job.it)){left+=.6;if(x.id===it.id)break;if(++n>5)return AI.calmMin;left+=aiBufs.get(aiKey(x))?.d||0}   // 그 사이에 읽을 것(장 제목 포함)과 쉼도 남은 시간(2026-12-28)
-  const need=autoSecsBase(text,"ko")/Math.max(1,it.speed)/aiRtf;
+  aiLeft=left;const need=autoSecsBase(text,"ko")/Math.max(1,Math.min(AI.speedMax,it.speed))/aiRtf;
   return left<need?0:Math.max(AI.calmMin,Math.min(2.5,.6*left/need-1));   // 빠듯해도 조각 사이에 화면 그릴 틈은 줌. 아예 모자라면(아주 느린 폰) 바로 — 목소리가 더 늦어지지 않게
 }
 async function aiMake(it){
   const text=await it.text();
   if(!text||ttsSkip(text))return null;
   await aiLoad();
-  const calm=aiCalmFor(it,text),r=await aiAsk({do:"make",text,title:!!it.title,voice:it.voice,style:await aiStyle(it.voice),steps:aiSteps(),calm,speed:it.speed,seed:it.title?1:aiSeedOf(it)});
+  const calm=aiCalmFor(it,text),r=await aiAsk({do:"make",text,title:!!it.title,voice:it.voice,style:await aiStyle(it.voice),steps:aiSteps(),calm,left:aiLeft*1000,speed:it.speed,seed:it.title?1:aiSeedOf(it)});
   aiStyles[it.voice]=true;
   // 쉬엄쉬엄 만든 건 조금 느리게 재어져서(약 1.3배) 고쳐 보고, 폰이 정말 느려졌을 때만(뜨거울 때 등) 씀 — 느린 줄 알고 품질을 내리지 않게
   if(!it.title&&(!calm||r.sec*1300/r.ms<aiRtf*.7))aiTune(calm?r.sec*1.3:r.sec,r.ms);

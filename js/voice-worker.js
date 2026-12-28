@@ -27,13 +27,14 @@ function aiGauss(n){const a=new Float32Array(n);for(let i=0;i<n;i+=2){const u1=M
    → 읽는 도중 미리 만들 땐, 엔진이 그래픽 칩에 보내는 것(submit)을 여기서 붙잡아 차례 그대로 조금씩(PIECE ms쯤) 보내고,
      다 끝나면 그 시간 × aiCalm만큼 쉬었다가 다음 조각. 하는 계산과 순서는 같아서 소리는 똑같음. aiCalm=0(급할 때) = 예전처럼 바로 */
 const PIECE=5;
-let aiCalm=0,aiRested=0;
+let aiCalm=0,aiRested=0,aiDue=0,aiDue2=0;   // aiDue·aiDue2 = 마감의 절반·8할이 지난 때: 덜 쉬고 → 안 쉼(생각보다 오래 걸려도 목소리가 안 늦게)
 {const Q=[];let going=false,per=PIECE;
   const pump=async()=>{
     going=true;
     try{while(Q.length){
       let q=null;const t=performance.now(),max=Math.max(1,Math.min(16,Math.round((aiCalm>.1?PIECE:PIECE*1.6)/per)));let k=0;
       while(Q.length&&k<max){const o=Q.shift();o.f();if(o.q){q=o.q;k++}else if(o.stop)break}
+      if(aiCalm){const n=performance.now();if(n>aiDue2)aiCalm=0;else if(n>aiDue)aiCalm=Math.min(aiCalm,AI.calmMin)}
       if(!q||!aiCalm)continue;
       await q.onSubmittedWorkDone();
       const ms=performance.now()-t;per=per*.7+ms/k*.3;
@@ -235,15 +236,15 @@ const DO={
   async model(d){aiSes[d.k]=await aiOrt.InferenceSession.create(d.bytes,{executionProviders:[aiEp],graphOptimizationLevel:"all"})},
   async warm(d){await aiSynthOne("안녕하세요.",aiStyle(d.voice,d.style),2,1)},
   async make(d){
-    aiCalm=d.calm||0;aiRested=0;
-    const slow=d.speed<1,sp=slow?1:d.speed;   // 느리게 = 1배로 만들어서 천천히 틀기(aiStretch)
+    aiCalm=d.calm||0;aiRested=0;aiDue=performance.now()+(d.left||1e9)*.5;aiDue2=performance.now()+(d.left||1e9)*.8;
+    const sp=Math.max(1,Math.min(d.max||AI.speedMax,d.speed));   // AI에게는 1~speedMax배로만 시키고, 나머지는 높이 그대로 천천히/빠르게 틀기(aiStretch)
     const t0=performance.now(),sty=aiStyle(d.voice,d.style),sr=aiCfg.ae.sample_rate;let wav,sec=0,ms=0;
     if(d.title)wav=await aiTitleWav(d.text,sty,sp,sr,d.steps);
     else{
       const raw=await aiSynth(d.text,sty,d.steps,sp,d.seed);sec=raw.length/sr;ms=performance.now()-t0-aiRested;
       wav=aiStopPause(aiTrimEnds(aiClean(raw,sr),sr),d.text,sr,AI.stopIn/sp);
     }
-    if(slow)wav=await aiStretch(wav,1/d.speed,sr);
+    if(sp!==d.speed)wav=await aiStretch(wav,sp/d.speed,sr);
     if(wav.byteLength!==wav.buffer.byteLength)wav=wav.slice();
     aiCalm=0;return {wav,sr,sec,ms,...(d.title?{n:aiTitleWav.n,clear:aiTitleWav.clear}:{})};
   }
