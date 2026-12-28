@@ -72,6 +72,7 @@ const AI={
   gap:{comma:.15,stop:.5,title:.1},   // 쉼표로 이어지는 절 · 문장이 끝나는 절(. ? !) · 장 제목(뒤에 0.6초가 더 붙음). 귀에는 글자 여운까지 약 0.3~0.4초 더 길게 들림(재기: 시안/20261225-1615_realgap.mjs)
   stopIn:.3,             // 절 가운데 마침표 뒤에 더 쉬는 시간(초, 빠르기 1배) — 모두 합쳐 약 0.75초(2026-12-25 제이쌤이 들어 보고 고른 '3번')
   titleIn:.4,            // 장 제목에서 책 이름과 '제 N장' 사이 쉼(초)
+  titleNum:.25,          // 장 제목 '제' 뒤 쉼(초) — "제, 구장"(2026-12-28 제이쌤)
   titleSoft:45,          // 끝소리가 이만큼(ms) 걸려 스르르 사라지면 부드러운 것으로 봄
   comma:.3,              // 쉼표 하나 더할 때마다 쉼(초)
   maxLen:120,            // 한 번에 만드는 최대 글자 수(공식 예제와 같음)
@@ -193,7 +194,7 @@ function aiLoad(){
       try{
         if(ep==="webgpu"&&!(navigator.gpu&&await navigator.gpu.requestAdapter()))throw new Error("WebGPU 없음");
         aiRelease();aiWorkerOn();
-        await aiAsk({do:"init",ep,urls:aiUrls,cfg,idx,AI:{comma:AI.comma,maxLen:AI.maxLen,stopIn:AI.stopIn,titleIn:AI.titleIn,titleSoft:AI.titleSoft}});
+        await aiAsk({do:"init",ep,urls:aiUrls,cfg,idx,AI:{comma:AI.comma,maxLen:AI.maxLen,stopIn:AI.stopIn,titleIn:AI.titleIn,titleNum:AI.titleNum,titleSoft:AI.titleSoft}});
         for(const k of ["dp","te","ve","voc"]){const b=await aiBytes(k);await aiAsk({do:"model",k,bytes:b},[b.buffer])}
         await aiAsk({do:"warm",voice:"M2",style:await aiStyle("M2")});   // 첫 준비 운동(한 번만)
         aiStyles.M2=true;aiSes=true;aiEp=ep;
@@ -546,6 +547,18 @@ function softClock(u,rate=0){
       return u+=rate*dt;
     }};
 }
+/* 장 처음(2026-12-28 제이쌤): 제목을 읽는 동안 금빛 줄이 위에서 멈춰 있다가 휙 내려오지 않게 —
+   softDrop = 줄을 to까지, 남은 시간(left초)에 맞춰 서서히 내림. v = 지금 빠르기(px/초, 1절 읽기로 그대로 이어 줌)
+   titleTimer = 제목 소리 + 쉼(gap초)이 앞으로 몇 초 남았나. 소리를 준비하는 중이면 예상 길이 그대로(줄은 천천히 가며 기다림) */
+function softDrop(){let v=0;return {get v(){return v},step(y,to,left,dt){v+=((to-y)/Math.max(.4,left)-v)*(1-Math.exp(-dt/.3));return y+v*dt}}}
+function titleTimer(text,gap){
+  const t0=performance.now(),est=(.6+text.replace(/\s/g,"").length*AUTO_READ.ko)*ttsRatioNow();let end=0;
+  return {end(){end=performance.now()},left(){
+    const now=performance.now();if(end)return gap-(now-end)/1000;
+    let L=null,p=0;try{const e=voiceEngine();L=e.len?.()??null;p=e.pos?.()??0}catch{}
+    return gap+(L?L*(1-p):L===0?est:Math.max(0,est-(now-t0)/1000));
+  }};
+}
 let ttsNow=null;   // {lang,b,c,v,done,fail}
 let ttsRatio=1/(st.ttsSpd||1);   // 목소리 걸린 시간 ÷ 1배 읽는 시간(autoSecsBase)
 /* 목소리 빠르기 기억(2026-12-24, 엔진마다): st.ttsR[엔진] = 빠르기 1배일 때의 ttsRatio. 빠르기·엔진을 바꾸면 거기에 맞춰 다시 계산
@@ -571,7 +584,7 @@ function ttsPlay(lang,b,c,v,done,fail,from=0){
 }
 // 장 제목 읽기(성경읽기 🔊, 2026-12-25): AI 목소리는 낭독본의 제목("요한복음,,, 제 일장."), 기기 음성은 아래 글. 멈추기는 ttsStop
 const ttsNumKo=n=>{const D="일이삼사오육칠팔구";let o="";for(const [x,u] of [[100,"백"],[10,"십"],[1,""]]){const d=Math.floor(n/x)%10;if(d)o+=(d===1&&u?"":D[d-1])+u}return o};
-const ttsTitleText=(lang,b,c)=>lang==="en"?(b===18?`Psalm ${c+1}.`:`${EN[b]}, chapter ${c+1}.`):`${KO[b]}, 제 ${ttsNumKo(c+1)}${b===18?"편":"장"}.`;
+const ttsTitleText=(lang,b,c)=>lang==="en"?(b===18?`Psalm ${c+1}.`:`${EN[b]}, chapter ${c+1}.`):`${KO[b]}, 제, ${ttsNumKo(c+1)}${b===18?"편":"장"}.`;
 function ttsTitle(lang,b,c,done,fail){
   ttsStop();
   try{voiceEngine().speak(ttsTitleText(lang,b,c),lang,{...ttsOpt(lang),title:[b,c]},{end:()=>done?.(),error:e=>fail?.(e)})}catch{fail?.("speak")}

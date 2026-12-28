@@ -105,8 +105,8 @@ function raResume(v){
   raOn=true;raVoice=true;raJoin=null;raSpinT0=document.timeline.currentTime;
   paintLang();autoWake(true);raChapter(false,{at:v,adopt:true});
 }
-// 한 장 읽기. fromTop = 다음 장으로 막 넘어옴(장 제목 1초 보고 첫 절부터), 아니면 지금 보이는 첫 절부터
-const RA_TITLE=1,RA_MID=.42;   // RA_MID = 🔊로 시작할 때 '화면 중간 조금 위'(헤더 밑~아래 탭 위 중 위에서 42%)
+// 한 장 읽기. fromTop = 다음 장으로 막 넘어옴(장 제목 1.8초 보고 첫 절부터), 아니면 지금 보이는 첫 절부터
+const RA_TITLE=1.8,RA_MID=.42;   // RA_MID = 🔊로 시작할 때 '화면 중간 조금 위'(헤더 밑~아래 탭 위 중 위에서 42%)
 // (2026-12-26 제이쌤) 금빛 줄 자리 = 안 보이는 체크 동그라미가 있는 것처럼: 헤더 밑~아래 탭 위의 가운데(2026-12-28, 예전 1/3). 줄 높이는 RA_LINE만 고치면 돼요.
 // RA_END = 마지막 절 다음, [다음 장으로 ›] 버튼 한가운데가 줄에 걸릴 때까지 가는 시간(ms, 앞뒤로 고르게 펴져 실제로는 2초 남짓). 다 닿으면 눌림
 const RA_LINE=1/2,RA_END=800;
@@ -151,12 +151,12 @@ function raChapter(fromTop,fromMid=false){
   const play=k=>{next=null;ttsPlay(lang,b,c,k,d=>{ttsLearn(d,secs[k]);say(k+1)},ttsFail)};
   const ttsFail=e=>{raVoice=false;vv=next=null;titling=0;paintLang();ttsFailToast(e)};
   // 1절부터면 장 제목 먼저 → 0.6초 쉬고 1절(2026-12-25 제이쌤, 통독모드와 같게). titling = 제목을 읽는 중(그동안 읽기 시간은 안 감)
-  let titling=0,titleN=0;
+  let titling=0,titleN=0,titleT=null;const drop=softDrop();   // drop = 제목 동안 줄이 1절 첫 줄로 내려오는 움직임
   const speakAt=v=>{
     ttsStop();titling=0;next=null;
     if(v>0||fromMid?.adopt){say(v,true);return}   // 카드에서 돌아와 이어 읽을 때는 제목 없이
-    const me=titling=++titleN,ok=()=>id===raRun&&raOn&&raVoice&&titling===me;vv=0;
-    ttsTitle(lang,b,c,()=>{if(ok())setTimeout(()=>{if(ok()){titling=0;say(0,true)}},600)},e=>{if(ok())ttsFail(e)});
+    const me=titling=++titleN,ok=()=>id===raRun&&raOn&&raVoice&&titling===me;vv=0;titleT=titleTimer(ttsTitleText(lang,b,c),.6);
+    ttsTitle(lang,b,c,()=>{if(ok())titleT.end();if(ok())setTimeout(()=>{if(ok()){titling=0;say(0,true)}},600)},e=>{if(ok())ttsFail(e)});
   };
   // 카드에서 돌아옴: 그 절을 읽던 목소리를 끊지 않고 이어받아요
   if(fromMid?.adopt&&raVoice&&ttsNow&&ttsNow.lang===lang&&ttsNow.b===b&&ttsNow.c===c&&ttsNow.v===s){vv=s;ttsNow.done=d=>{ttsLearn(d,secs[s]);say(s+1)};ttsNow.fail=ttsFail}
@@ -172,7 +172,7 @@ function raChapter(fromTop,fromMid=false){
   }
   // 금빛 줄(통독모드와 같은 움직임, 체크에서 멈추지만 않음): 시작 절은 줄이 첫 줄에서 내려오며 그 절 끝줄과 함께 줄 높이(cy)에 닿고,
   // 그 뒤로는 줄은 제자리·구절이 올라와 절마다 다 읽는 순간 끝줄이 줄에 닿아요. ly = 줄의 문서 안 자리(절 글자만 재요, 메모는 뺌)
-  // 장 처음(제목 읽는 동안·1초 보기)엔 위 메뉴 바로 밑에서 기다렸다가 내려옴
+  // 장 처음(제목 읽는 동안·1초 보기)엔 위 메뉴 밑에서 1절 첫 줄까지 천천히 내려오고, 그 빠르기 그대로 1절로 이어짐(2026-12-28)
   const cyOf=vw=>vw.top+(vw.bot-vw.top)*RA_LINE;
   const btnMid=()=>{const r=($("#main .next-ch")||rows[n-1]).getBoundingClientRect();return (r.top+r.bottom)/2+scrollY};
   const nxt=$("#main .next-ch");nxt?.classList.add("ra-on");   // 줄이 버튼 뒤로 지나가게
@@ -191,8 +191,12 @@ function raChapter(fromTop,fromMid=false){
   };
   const follow=(dt,want,hold)=>{
     const vw=view(),cy=cyOf(vw);
-    if(raVoice&&titling||t<0){lx=vw.top+2;raLineAt(lx);raLineOn(true);return}
-    if(!clk){clk=softClock(t);ya=box(s).top-y;plan(y,cy);if(lx!==null)lOff=lx-(pL(t)-pS(t))}
+    if(!clk&&(raVoice&&titling||t<0)){lx=drop.step(lx??vw.top+2,box(s).top-y,t<0?-t:titleT.left(),dt);raLineAt(lx);raLineOn(true);return}
+    if(!clk){clk=softClock(t);ya=box(s).top-y;plan(y,cy);
+      if(lx!==null){   // 내려오던 빠르기로 이어서 출발(글은 서서히)
+        lOff=lx-(pL(t)-pS(t));const vs=(pS(t+.1)-pS(t))/.1,vl=(pL(t+.1)-pL(t))/.1-vs,k=vl>1?Math.max(0,Math.min(1.2,drop.v/vl)):0;
+        clk=softClock(t,k);sVel=-k*vs;
+      }}
     else if(raRefit){   // 글자 크기가 바뀜: 읽던 줄로 바로
       raPadSet(Math.max(0,Math.ceil(btnMid()-cy-(maxY()-raPad))));
       plan(Math.max(0,box(s).top-ya),cy);y=0;sOff=sVel=lOff=0;
@@ -227,7 +231,7 @@ function raChapter(fromTop,fromMid=false){
     }else if(vv!==null){vv=next=null;titling=0}   // 소리만 끔 → 자동넘김 빠르기로 계속
     let want=1,hold=false;   // want = 지금 흘러야 할 빠르기(읽기 시간/초), hold = 소리를 준비하는 중
     if(raVoice&&next!==null&&clk&&clk.u>=T[next]-.02){t=T[next];play(next)}   // 줄이 다음 절에 닿음 → 목소리 시작
-    if(raVoice&&titling)t=T[0];
+    if(raVoice&&titling){t=T[0];want=0}
     else if(raVoice&&next!==null){want=flow;t+=dt*want}   // 절 사이 쉼: 스크롤은 가던 대로
     else if(raVoice&&vv!==null&&vv<n){   // 실제로 나오는 소리의 위치 그대로(2026-12-27) → 화면이 잠깐 멈춰도 밀리지 않음. 모르면(기기 음성) 예상 시간으로
       const p=ttsPos(),L=ttsLen();want=L?secs[vv]/L:p===null?1/ttsRatio:flow;flow=want;

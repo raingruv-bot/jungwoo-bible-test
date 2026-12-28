@@ -62,13 +62,14 @@ function tfTween(ms,f,done){const id=++tfAnim,t0=tfClock();tfOff=0;const s=()=>{
 // (2026-12-28) 늘 부드럽게: 서서히 출발 → 목소리와 차이가 나면 빠르기만 서서히 → 절 끝에서 서서히 섬(js/voice.js softPath·softClock)
 // px = 이 절에서 갈 거리. 체크를 미리 눌렀으면 가던 빠르기(tfCarry)를 그대로 이어받아 안 멈춤
 let tfVel=0,tfCarry=0;   // 지금 스크롤 빠르기(px/초), 다음 절로 이어 줄 빠르기
-function tfReadTween(v,f,done,px=0){
+// lead = 장 처음에 줄이 내려오던 빠르기(1초에 이 절 길의 몇 배) — 그대로 이어서 출발
+function tfReadTween(v,f,done,px=0,lead=0){
   const carry=tfCarry;tfCarry=0;
   if(tfVoiceDone===v){tfTween(350,k=>f(tfEase(k),k),done);return}   // 아주 짧은 절: 소리가 벌써 끝남
   const me=tfVoice?.v===v?tfVoice:null,D=Math.max(.6,tfDur(v)/1000),len=Math.max(1,tfText(v).length);
   const est=()=>Math.min(.98,me.from/len+(tfClock()-me.t0)/1000/D);   // 소리 위치를 모를 때(기기 음성)
   const u0=me?Math.min(.98,ttsPos()??est())*D:0,h=Math.min(.5,(D-u0)/3),end=Math.max(u0+.05,D-h),path=softPath([[u0,0],[end,1]],h);
-  const id=++tfAnim;let t=u0,last=performance.now(),stopped=false,clk=softClock(u0,carry&&px>1?Math.min(1.5,carry*(end-u0)/px):0);tfOff=0;
+  const id=++tfAnim;let t=u0,last=performance.now(),stopped=false,clk=softClock(u0,lead?Math.min(1.2,lead*(end-u0)):carry&&px>1?Math.min(1.5,carry*(end-u0)/px):0);tfOff=0;
   const s=()=>{
     if(id!==tfAnim)return;
     const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
@@ -185,15 +186,16 @@ function tfPadFor(row){
 // ── 읽어주기: 목소리 모듈(js/voice.js) 하나로 ──
 function tfVoiceStop(){if(tfVoice||tfTitle){tfVoice=tfTitle=null;ttsStop()}}
 // 장 제목: "데살로니가전서, 제 삼장." / "시편, 제 이십삼편." — 낭독본 규칙(낭독본/역본/개역한글 '장_제목_틀')과 같은 말
+let tfTitleT=null;   // 제목이 얼마나 남았나(js/voice.js titleTimer)
 let tfTitle=null;   // 지금 읽는 제목 {g,cb,held,n}
 const tfNum=n=>{const D="일이삼사오육칠팔구";let o="";for(const [x,u] of [[100,"백"],[10,"십"],[1,""]]){const d=Math.floor(n/x)%10;if(d)o+=(d===1&&u?"":D[d-1])+u}return o};
-const tfTitleText=()=>`${KO[st.b]}, 제 ${tfNum(st.c+1)}${st.b===18?"편":"장"}.`;
+const tfTitleText=()=>`${KO[st.b]}, 제, ${tfNum(st.c+1)}${st.b===18?"편":"장"}.`;
 function tfSayTitle(g,cb){tfVoiceStop();tfTitle={g,cb,held:false,n:0};tfTitlePlay()}
 function tfTitlePlay(){
   const me=tfTitle;if(!me)return;me.held=false;const n=++me.n,ok=()=>tfTitle===me&&me.n===n&&!me.held&&me.g===tfGen;   // 끊은 목소리의 늦은 신호는 무시
   const fail=e=>{if(!ok())return;tfTitle=null;ttsFailToast(e);tfSetMode("auto")};
-  ttsStop();
-  try{voiceEngine().speak(tfTitleText(),"ko",{...ttsOpt("ko"),title:[st.b,st.c]},{end:()=>{if(!ok())return;tfTitle=null;tfTween(TF.titleGap,()=>{},()=>{if(me.g===tfGen)me.cb()})},error:fail})}catch{fail("speak")}
+  ttsStop();tfTitleT=titleTimer(tfTitleText(),TF.titleGap/1000);
+  try{voiceEngine().speak(tfTitleText(),"ko",{...ttsOpt("ko"),title:[st.b,st.c]},{end:()=>{if(!ok())return;tfTitle=null;tfTitleT.end();tfTween(TF.titleGap,()=>{},()=>{if(me.g===tfGen)me.cb()})},error:fail})}catch{fail("speak")}
 }
 // 읽어주기 모드면 v절을 읽기 시작하고 true(끝나면 cb). 아니면(또는 "(본문 없음)" 같은 절) false — 이때 cb는 안 불러요
 function tfSpeak(v,g,cb){
@@ -272,18 +274,25 @@ function tfDropIn(title=true){
   if(e0<cy&&pad){pad.style.height=(cy-e0)+"px";e0=tfRest(v0)}   // 첫 절이 짧으면 끝줄이 동그라미 높이에 오게 위를 띄움
   const y1=Math.min(cy,p0.getBoundingClientRect().top+(parseFloat(getComputedStyle(p0).lineHeight)||30)),yTop=tfHB()+2;
   tfSetLine(yTop);tfPaint();
-  if(title&&tfMode==="tts"){tfSayTitle(g,()=>tfDropIn(false));return}   // 읽어주기: 제목 먼저(줄은 헤더 밑에서 기다림)
+  if(title&&tfMode==="tts"){   // 읽어주기: 제목 먼저. 그동안 줄은 1절 첫 줄까지 천천히 내려오고, 그 빠르기 그대로 1절로(2026-12-28)
+    const drop=softDrop();let on=true,last=performance.now();
+    tfSayTitle(g,()=>{on=false;tfPadFor(v0);tfReadFrom(0,null,drop.v)});
+    const s=now=>{if(!on||g!==tfGen)return;const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
+      if(!tfPauseAt)tfSetLine(drop.step(tfLineY,p0.getBoundingClientRect().top,tfTitleT.left(),dt));
+      requestAnimationFrame(s)};
+    requestAnimationFrame(s);return;
+  }
   tfReadFrom(0,y1);
 }
 // v절 읽기: (y1이 있으면) 줄이 첫 줄 밑(y1)까지 내려온 뒤 → 읽는 동안 줄과 끝줄이 함께 동그라미 높이(tfCY)로
 // 줄은 읽는 글자와 함께 — 동그라미를 옮겨 글자가 따라 움직이면(tfOff) 줄도 같이
-function tfReadFrom(v,y1){
+function tfReadFrom(v,y1,vel=0){
   const g=tfGen,row=tfRows()[v],last=v===tfRows().length-1,at=tfEarlyAt(v),ak=at*tfReadPart(v);
   const scrolledEnd=tfVerseEnd(v,g,()=>last?tfToAmen():tfWaitHere(),at);
   const run=()=>{
     if(g!==tfGen)return;
     tfState="run";const s0=scrollY,ya=tfLineY,ex=tfRest(row)-tfCY;   // ex = 끝줄이 동그라미 높이까지 갈 거리(지금 재요)
-    tfReadTween(v,(k,p)=>{const y=ya-tfOff;tfSetLine(y+(tfCY-y)*k);tfScroll(s0+ex*k);if(!last)tfTp(p/(tfVoice?at:ak));if(p>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd,ex);
+    tfReadTween(v,(k,p)=>{const y=ya-tfOff;tfSetLine(y+(tfCY-y)*k);tfScroll(s0+ex*k);if(!last)tfTp(p/(tfVoice?at:ak));if(p>=ak&&!tfVoice)tfEarly(v,g)},scrolledEnd,ex,vel>0?vel/Math.max(20,tfCY-ya):0);
   };
   if(y1==null){run();return}
   const y0=tfLineY;tfTween(TF.dropMs,k=>tfSetLine(y0+(y1-y0)*tfEase(k)-tfOff),run);
