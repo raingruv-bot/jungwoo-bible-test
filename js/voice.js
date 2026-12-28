@@ -20,7 +20,7 @@
        ttsRatio 목소리 시간 ÷ 1배 읽는 시간 · ttsLearn(걸린초,1배초) · ttsSkip(글) 안 읽는 절 · ttsVoices(lang) · ttsOnVoices(fn)
        TTS_RATE 1배 빠르기 · ttsFailToast(이유)
      설정 값: st.ttsSpd(빠르기) · st.ttsPitch(높낮이) · st.ttsVk/st.ttsVe(한글/영어 목소리 이름)
-   ■ 음성인식(👂, 통독모드)은 듀로와 정한 뒤 이 파일 끝 '듣기' 자리에 같은 방식으로 넣어요. */
+   ■ 음성인식(👂, 통독모드)은 이 파일 끝 '듣기'(LISTEN_ENGINES)에 같은 방식으로. */
 
 const TTS_RATE=.83;   // 목소리 1배 = 폰 빠르기 .83(2026-12-20 제이쌤: 폰 기본은 자동넘김보다 약 1.2배 빠름 → 1÷1.2)
 
@@ -653,4 +653,63 @@ function ttsSample(lang){
 const ttsLearn=(d,base)=>{if(d!=null&&base>0){ttsRatioNow();ttsRatio=Math.min(3,Math.max(.33,ttsRatio*.6+.4*d/base));(st.ttsR||={})[ttsRatioEng]=+(ttsRatio*ttsRatioSpd).toFixed(3);stash("pos",st)}};
 const ttsFailToast=e=>e==="cancel"||toast("읽어 주기가 안 돼요("+e+") — 폰 설정의 '텍스트 음성 변환'을 확인해 주세요");
 
-// ── 듣기(음성인식, 통독모드 👂) 자리 — 듀로와 엔진·방식을 정한 뒤 여기에 ──
+/* ── 듣기(음성인식, 통독모드 👂) — 2026-12-28 제이쌤 ──
+   엔진은 '들은 글'만 넘겨요. 몇 절인지 맞추는 건 js/voice-follow.js. 엔진 바꾸기 = LISTEN_ENGINES에 하나 더하고 LISTEN_ENGINE_ID만 바꿈
+   (스토어 앱으로 감싸면 폰 음성인식 플러그인 'capacitor', 인터넷 없이는 폰 안 모델 'local' 예정)
+   밖에서 쓰는 이름: listenReady() · listenStart(lang,on) · listenStop() · listenOn()
+     on.text(글, 확정여부, 다른 후보들, 듣기 번호)  글 = 이번 듣기가 시작된 뒤 지금까지 들은 것 전체. 듣기가 다시 켜지면 번호가 바뀌고 글은 처음부터
+     on.state("듣는 중"|"다시 켜는 중"|"멈춤", 이유)   이유 = quiet(오래 조용함) · hidden(화면 꺼짐·가려짐)
+     on.error(이유)   mic(마이크 허락 안 함) · net(인터넷) · nomic(마이크 없음) · no(이 브라우저는 못 함) — 부르고 나면 멈춰 있음 */
+const LISTEN={quiet:60,rest:250,cont:true};   // quiet = 이만큼(초) 아무 말 없으면 끔, rest = 저절로 끊겼을 때 다시 켜기 전 쉼(ms), cont = 계속 듣기
+const LISTEN_ENGINES={
+  web:{   // 크롬 음성인식(Web Speech) — 소리는 구글로 보내져 글로 바뀜, 인터넷 필요
+    ready:()=>!!(self.SpeechRecognition||self.webkitSpeechRecognition),
+    start(lang,h){   // h = {text,end,error,begin}. 한 번 듣기. 돌려주는 것 = 끊기 함수
+      const R=new (self.SpeechRecognition||self.webkitSpeechRecognition)();let dead=false;
+      R.lang=lang==="en"?"en-US":"ko-KR";R.continuous=LISTEN.cont;R.interimResults=true;R.maxAlternatives=3;
+      R.onstart=()=>{if(!dead)h.begin()};
+      R.onresult=e=>{if(dead)return;
+        // 안드로이드 크롬은 같은 말을 점점 길게 되풀이해 줄 때가 있음 → 앞 것을 품은 글이면 갈아 끼움
+        const parts=[];let last=null;const flat=t=>t.replace(/\s/g,"");
+        for(const r of e.results){const t=r[0]?.transcript||"";if(!t.trim())continue;
+          const p=parts[parts.length-1];if(p!==undefined&&flat(t).startsWith(flat(p)))parts.pop();
+          parts.push(t);last=r}
+        if(!last)return;
+        const head=parts.slice(0,-1).join(" "),join=t=>(head+" "+t).trim();
+        h.text(join(parts[parts.length-1]),last.isFinal,[...last].slice(1).map(a=>join(a.transcript)));
+      };
+      R.onerror=e=>{if(!dead)h.error(e.error)};
+      R.onend=()=>{if(!dead){dead=true;h.end()}};
+      R.start();
+      return ()=>{dead=true;try{R.abort()}catch{}};
+    }
+  }
+};
+let LISTEN_ENGINE_ID="web";
+let liNow=null,liSes=0;   // 지금 듣기 {on,lang,cut,…}
+const listenReady=()=>!!LISTEN_ENGINES[LISTEN_ENGINE_ID]?.ready();
+const listenOn=()=>!!liNow;
+function listenStart(lang,on){
+  listenStop();
+  if(!listenReady()){on.error?.("no");return false}
+  const me=liNow={on,lang,cut:null,t:0,quietT:0,fails:0};
+  const quiet=()=>{clearTimeout(me.quietT);me.quietT=setTimeout(()=>{if(liNow===me)liHalt("quiet")},LISTEN.quiet*1000)};
+  const fail=why=>{if(liNow!==me)return;listenStop();on.error?.(why)};
+  const once=()=>{
+    if(liNow!==me)return;
+    const ses=++liSes,t0=performance.now();let heard=false;
+    const again=()=>{if(liNow!==me)return;me.cut=null;
+      me.fails=heard||performance.now()-t0>1500?0:me.fails+1;   // 켜자마자 끊기기를 되풀이하면 점점 천천히, 8번이면 그만
+      if(me.fails>8){fail(navigator.onLine===false?"net":"no");return}
+      on.state?.("다시 켜는 중");me.t=setTimeout(once,LISTEN.rest*(1+me.fails*2))};
+    try{me.cut=LISTEN_ENGINES[LISTEN_ENGINE_ID].start(lang,{
+      begin:()=>{if(liNow===me)on.state?.("듣는 중")},
+      text:(t,fin,alts)=>{if(liNow!==me)return;heard=true;quiet();on.text?.(t,fin,alts,ses)},
+      error:e=>{if(e==="not-allowed"||e==="service-not-allowed")fail("mic");else if(e==="network")fail("net");else if(e==="audio-capture")fail("nomic");else if(e==="language-not-supported")fail("no")},   // no-speech·aborted = 곧 end가 와서 다시 켬
+      end:again})}catch(e){console.warn("듣기",e);again()}
+  };
+  quiet();once();return true;
+}
+function liHalt(why){const on=liNow?.on;listenStop();on?.state?.("멈춤",why)}
+function listenStop(){const me=liNow;if(!me)return;liNow=null;clearTimeout(me.t);clearTimeout(me.quietT);me.cut?.()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&liNow)liHalt("hidden")});   // 화면이 꺼지거나 가려지면 마이크도 끔
