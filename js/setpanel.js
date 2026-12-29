@@ -128,6 +128,7 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
   mask.onclick=closeDet;
   const on=c=>c?" on":"";
   const opt=(t,c,a)=>`<button type="button" class="opt${on(c)}" aria-pressed="${!!c}" ${a}>${t}</button>`;
+  const autoT=()=>st.skin==="auto"?"수동 설정":"↻ 자동<small>-폰설정</small>";   // 버튼 글자 = 누르면 될 것(2026-12-29 제이쌤). 지금 자동인지는 해 토글 구석의 금색 ↻로
   const sw=([k,n,bg,ink])=>`<button type="button" class="sw${on((LIGHTS.includes(k)?st.light:st.dark)===k)}" data-skin="${k}" style="--sb:${bg};--si:${ink}" aria-label="${n} 화면 색"><b>가나다</b><small>${n}</small></button>`;
   const rng=(id,name,lo,hi,v,s,l)=>`<div class="rg"><span>${s}</span><input type="range" data-r="${id}" min="${lo}" max="${hi}" step="1" value="${v}" aria-label="${name}"><span>${l}</span></div>`;
   const size=(k,name,ch,a,b,fam)=>`<div class="lab c">${name} 크기</div>`+rng(k,name+" 크기",SIZES[k][0],SIZES[k][1],st[k],...[a,b].map(p=>`<span style="font:400 ${p}px/1 ${fam}">${ch}</span>`));
@@ -142,7 +143,7 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
   }
   function paintDet(){
     const name={color:"색상",size:"글꼴 설정",speed:"자동설정"}[dk];let h="";const eng=voLang==="ko"&&(ttsAI()||!ttsPack.ok);
-    if(dk==="color")h=`<div class="seg2 sk"><div class="skt"><div class="togs"></div><small>(길게 누르면 자동설정)</small></div>${opt(`↻ 자동<small>-폰설정</small>`,st.skin==="auto",'data-a="auto"')}</div>
+    if(dk==="color")h=`<div class="seg2 sk"><div class="skt"><div class="togs"></div><small>(길게 누르면 자동설정)</small></div><button type="button" class="opt" data-a="auto">${autoT()}</button></div>
 <div class="lab">밝은 화면</div><div class="sws">${SKINS.slice(0,3).map(sw).join("")}</div><div class="lab">어두운 화면</div><div class="sws">${SKINS.slice(3).map(sw).join("")}</div>
 <div class="lab">장넘김 효과</div><div class="seg2">${FX.map(k=>opt(`<span class="fxv ${k}" aria-hidden="true"><i>1</i><i>2</i><i>1</i></span>${FXN[k]}`,st.fx===k,`data-fx="${k}"`)).join("")}</div>`;
     else if(dk==="size"){
@@ -163,7 +164,7 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
   // 색상 상자는 다시 안 만들고 표시만 바꿈(다시 만들면 사선이 미끄러지는 움직임이 안 보임)
   function paintColor(){
     const mark=(b,c)=>{b.classList.toggle("on",c);if(b.hasAttribute("aria-pressed"))b.setAttribute("aria-pressed",String(c))};
-    mark(det.querySelector("[data-a=auto]"),st.skin==="auto");
+    det.querySelector("[data-a=auto]").innerHTML=autoT();
     det.querySelectorAll("[data-skin]").forEach(b=>mark(b,b.dataset.skin===st.light||b.dataset.skin===st.dark));
     det.querySelectorAll("[data-fx]").forEach(b=>mark(b,b.dataset.fx===st.fx));
   }
@@ -180,7 +181,7 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
     if(font&&!e.target.closest(".fpop,.fb")){font=null;paintDet();return}   // 글꼴 목록 밖을 누르면 목록만 닫힘
     if(!b)return;const a=b.dataset;
     if(a.a==="x")return closeDet();
-    if(a.a==="auto"){st.skin="auto";return look()}
+    if(a.a==="auto"){st.skin=st.skin!=="auto"?"auto":isDark()?"dark":"light";return look()}   // 자동을 풀면 지금 보이는 색 그대로 수동
     if(a.skin){if(LIGHTS.includes(a.skin)){st.light=a.skin;if(st.skin==="dark")st.skin="light"}else{st.dark=a.skin;if(st.skin==="light")st.skin="dark"}return look()}
     if(a.fx){st.fx=a.fx;look();fxPlay(a.fx);return toast(a.fx==="slide"?"장이 바뀔 때 옆으로 밀려요":"새 장이 위로 덮여요")}
     if(a.font){font=font===a.font?null:a.font;return paintDet()}
