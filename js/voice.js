@@ -660,7 +660,7 @@ const ttsFailToast=e=>e==="cancel"||toast("읽어 주기가 안 돼요("+e+") �
      on.text(글, 확정여부, 다른 후보들, 듣기 번호)  글 = 이번 듣기가 시작된 뒤 지금까지 들은 것 전체. 듣기가 다시 켜지면 번호가 바뀌고 글은 처음부터
      on.state("듣는 중"|"다시 켜는 중"|"멈춤", 이유)   이유 = quiet(오래 조용함) · hidden(화면 꺼짐·가려짐)
      on.error(이유)   mic(마이크 허락 안 함) · net(인터넷) · nomic(마이크 없음) · no(이 브라우저는 못 함) — 부르고 나면 멈춰 있음 */
-const LISTEN={quiet:60,rest:250,cont:true};   // quiet = 이만큼(초) 아무 말 없으면 끔, rest = 저절로 끊겼을 때 다시 켜기 전 쉼(ms), cont = 계속 듣기
+const LISTEN={idle:10,quiet:90,rest:250,cont:true};   // idle = 이만큼(초) 아무 말 없으면 '대기'(마이크는 켠 채 on.idle(true), 말이 들리면 on.idle(false)), quiet = 이만큼이면 끔(2026-12-29 제이쌤), rest = 저절로 끊겼을 때 다시 켜기 전 쉼(ms), cont = 계속 듣기
 const LISTEN_ENGINES={
   web:{   // 크롬 음성인식(Web Speech) — 소리는 구글로 보내져 글로 바뀜, 인터넷 필요
     ready:()=>!!(self.SpeechRecognition||self.webkitSpeechRecognition),
@@ -692,8 +692,9 @@ const listenOn=()=>!!liNow;
 function listenStart(lang,on){
   listenStop();
   if(!listenReady()){on.error?.("no");return false}
-  const me=liNow={on,lang,cut:null,t:0,quietT:0,fails:0};
-  const quiet=()=>{clearTimeout(me.quietT);me.quietT=setTimeout(()=>{if(liNow===me)liHalt("quiet")},LISTEN.quiet*1000)};
+  const me=liNow={on,lang,cut:null,t:0,quietT:0,idleT:0,idle:false,fails:0};
+  const idle=x=>{if(me.idle!==x){me.idle=x;on.idle?.(x)}};
+  const quiet=()=>{clearTimeout(me.idleT);idle(false);me.idleT=setTimeout(()=>{if(liNow===me)idle(true)},LISTEN.idle*1000);clearTimeout(me.quietT);me.quietT=setTimeout(()=>{if(liNow===me)liHalt("quiet")},LISTEN.quiet*1000)};
   const fail=why=>{if(liNow!==me)return;listenStop();on.error?.(why)};
   const once=()=>{
     if(liNow!==me)return;
@@ -711,5 +712,5 @@ function listenStart(lang,on){
   quiet();once();return true;
 }
 function liHalt(why){const on=liNow?.on;listenStop();on?.state?.("멈춤",why)}
-function listenStop(){const me=liNow;if(!me)return;liNow=null;clearTimeout(me.t);clearTimeout(me.quietT);me.cut?.()}
+function listenStop(){const me=liNow;if(!me)return;liNow=null;clearTimeout(me.t);clearTimeout(me.quietT);clearTimeout(me.idleT);me.cut?.()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&liNow)liHalt("hidden")});   // 화면이 꺼지거나 가려지면 마이크도 끔

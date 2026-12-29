@@ -90,3 +90,5 @@ nav .wrap button.tf-bt.blink{animation:tfBtBlink 1.1s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){#tf-line,.tf-amen.ready .knob,#tf-chk.wait .tick,#tf-chk.wait .ring,nav .wrap button.tf-bt.blink{animation:none}}
 /* 음성인식: 알아들은 글자 = 초록(tong/js/flow.js tfHeard, 2026-12-29) */
 ::highlight(tf-heard){color:light-dark(#1f7a4a,#7fd3a4)}
+/* 음성인식이 저절로 끝났을 때 안내(만질 때까지) — 두 줄이라 조금 덜 둥글게 */
+#toast.tf-stay{white-space:pre-line;text-wrap:balance;word-break:keep-all;width:calc(100% - 40px);max-width:340px;box-sizing:border-box;padding:12px 14px;border-radius:14px;line-height:1.5}

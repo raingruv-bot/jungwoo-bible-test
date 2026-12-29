@@ -86,7 +86,7 @@ function start(){
   vfStart(data[C],H,cur);say("시작",BOOKS[B],C+1,cur+1+"절부터",LISTEN.cont?"계속듣기":"끊어듣기");let lastT="",lastS=0;
   const ok=listenStart("ko",{
     text(t,fin,alts,ses){if(ses!==lastS){lastS=ses;lastT=""}$("#heard span").textContent=t.slice(-60);if(fin&&t!==lastT)say("들음:",t.slice(-70));lastT=t;vfFeed(t,fin,alts,ses);if(vfInfo())paint()},
-    state(s,why){$("#state").textContent=s;if(s==="듣는 중"){starts++;say("켜짐")}if(s==="멈춤"){say("멈춤",why);stop();$("#msg").textContent=why==="quiet"?"1분 동안 조용해서 마이크를 껐어요.":"화면이 가려져서 마이크를 껐어요."}paint()},
+    state(s,why){$("#state").textContent=s;if(s==="듣는 중"){starts++;say("켜짐")}if(s==="멈춤"){say("멈춤",why);stop();$("#msg").textContent=why==="quiet"?"한참 조용해서 마이크를 껐어요.":"화면이 가려져서 마이크를 껐어요."}paint()},
     error(e){say("오류",e);stop();$("#msg").textContent=ERR[e]||e}});
   if(!ok)return;
   $("#go").classList.add("on");$("#go").textContent="멈추기";$("#state").textContent="켜는 중";
