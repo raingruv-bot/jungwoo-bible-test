@@ -7,11 +7,15 @@
    createSetPanel({bar, orb, isAuto, onResize, beforeDelete}) → {open, close, back, paint, isOpen}
      onResize = 글자 크기·글꼴이 바뀐 뒤(읽던 줄 다시 맞추기), beforeDelete = AI 엔진을 지우기 직전(읽어주기 멈추기)
      extra = 세 칸 밑에 더 넣을 것, onOpen = 열릴 때마다, lang() = 읽어 줄 언어, isVoice() = 읽어 주는 중인가
-   · box("speed", "low"|"card") = 자동넘김·읽어주기 버튼을 길게 눌렀을 때 상자만 바로(설정창 없이, 아래 메뉴 바로 위 | 카드 위) — 2026-12-28 두 창을 하나로 */
+   · box("speed"(= '자동설정'), "low"|"card") = 자동넘김·읽어주기 버튼을 길게 눌렀을 때 상자만 바로(설정창 없이, 아래 메뉴 바로 위 | 카드 위) — 2026-12-28 두 창을 하나로 */
 const SP_SPD=[.8,1,1.2,1.4,1.6];
 const SP_GEAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.78a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.36.3.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.78c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.23.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>';
 const SP_VOL=w=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${w?'<path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/>':""}</svg>`;
 const SP_SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.85 1.85M16.85 16.85l1.85 1.85M5.3 18.7l1.85-1.85M16.85 7.15l1.85-1.85"/>',SP_ARC='<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.6h-3.6"/>';
+// 상자 제목 아이콘(2026-12-29 제이쌤): 색상 = 팔레트, 글꼴 설정 = 큰 가·작은 가, 자동설정 = 자동넘김 버튼의 A 화살표
+const SP_TI={color:'<path d="M12 3.2a8.8 8.8 0 0 0 0 17.6c1.5 0 2-1 1.6-2.1-.5-1.4.3-2.6 1.8-2.6h2c2 0 3.4-1.4 3.4-3.6 0-5.2-4-9.3-8.8-9.3z"/><g fill="currentColor" stroke="none"><circle cx="7.4" cy="12.4" r="1.35"/><circle cx="9.4" cy="8" r="1.35"/><circle cx="14" cy="7.2" r="1.35"/><circle cx="17.3" cy="10.6" r="1.35"/></g>',
+  size:'<path d="M2.6 19 8.2 5h.6l5.6 14M4.6 14.4h7.8"/><path d="M20.6 12.6V19M20.6 15.8a2.9 3.2 0 1 1-5.8 0 2.9 3.2 0 0 1 5.8 0z"/>',
+  speed:'<path d="M4.8 9.2A7.6 7.6 0 0 1 18.4 7.2"/><path d="M18.8 3.9v3.6h-3.6"/><path d="M19.2 14.8a7.6 7.6 0 0 1-13.6 2"/><path d="M5.2 20.1v-3.6h3.6"/><text x="12" y="15.3" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor" stroke="none">A</text>'};
 const SP_FONT={ko:["kf",KFONTS,"한글","kb"],en:["ef",EFONTS,"Eng","eb"],memo:["hand",HANDS,"메모","hb"]};
 function createSetPanel({bar,orb=null,isAuto=()=>false,onResize=()=>{},beforeDelete=()=>{},extra=null,onOpen=()=>{},lang=()=>"ko",isVoice=()=>false}){
   bar.innerHTML='<i></i>';bar.setAttribute("role","button");bar.tabIndex=0;bar.setAttribute("aria-label","설정 열기(아래로 끌기)");
@@ -114,9 +118,11 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
     det.classList.toggle("low",at==="low");for(const n of [det,mask])n.classList.toggle("card",at==="card");
     if(at==="low")det.style.setProperty("--lo",Math.round(innerHeight-$("nav").getBoundingClientRect().top+8)+"px");
     if(k==="speed"){voLang=lang();vo=ttsVoicePart({lang:voLang,playing:isVoice,onSwitch:paintDet})}   // 열 때마다 새로(읽던 절·언어에 맞게)
-    paintDet();db.scrollTop=0;det.inert=false;det.classList.add("on");mask.classList.add("on");gears();
+    paintDet();db.scrollTop=0;if(k==="color")fxPlay();det.inert=false;det.classList.add("on");mask.classList.add("on");gears();
     if(k==="speed"&&ttsPack.ok)ttsPack.have().then(()=>{if(dk==="speed")paintDet()})}
   function closeDet(){if(!dk)return;dk=font=null;det.inert=true;det.classList.remove("on");mask.classList.remove("on");gears()}
+  // 장넘김 효과 미리 보기(2026-12-29 제이쌤): 버튼 안 작은 화면이 2초 동안 두 번 넘어감. 상자가 열리면 둘 다, 누르면 그 버튼만(css .fxv.play)
+  const fxPlay=k=>det.querySelectorAll(".fxv"+(k?"."+k:"")).forEach(v=>{v.classList.remove("play");void v.offsetWidth;v.classList.add("play")});
   const gears=()=>sp.querySelectorAll(".gear").forEach(g=>g.classList.toggle("on",g.dataset.d===dk));
   sp.querySelectorAll(".gear").forEach(g=>g.onclick=()=>openDet(g.dataset.d));
   mask.onclick=closeDet;
@@ -135,10 +141,10 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
 <p>${err||"폰 안에서 만드는 AI 목소리예요. 처음 한 번만 받으면 인터넷 없이도 읽어 줘요. 와이파이에서 받는 걸 권해요. 안 받으면 폰 기본 음성으로 읽어요."}</p></div>`;
   }
   function paintDet(){
-    const name={color:"색상",size:"크기",speed:"속도·목소리"}[dk];let h="";const eng=voLang==="ko"&&(ttsAI()||!ttsPack.ok);
-    if(dk==="color")h=`<div class="seg2">${opt(`↻ 자동<small>-폰설정</small>`,st.skin==="auto",'data-a="auto"')}<div class="togs"></div></div>
+    const name={color:"색상",size:"글꼴 설정",speed:"자동설정"}[dk];let h="";const eng=voLang==="ko"&&(ttsAI()||!ttsPack.ok);
+    if(dk==="color")h=`<div class="seg2 sk"><div class="skt"><div class="togs"></div><small>(길게 누르면 자동설정)</small></div>${opt(`↻ 자동<small>-폰설정</small>`,st.skin==="auto",'data-a="auto"')}</div>
 <div class="lab">밝은 화면</div><div class="sws">${SKINS.slice(0,3).map(sw).join("")}</div><div class="lab">어두운 화면</div><div class="sws">${SKINS.slice(3).map(sw).join("")}</div>
-<div class="lab">장넘김 효과</div><div class="seg2">${FX.map(k=>opt(FXN[k],st.fx===k,`data-fx="${k}"`)).join("")}</div>`;
+<div class="lab">장넘김 효과</div><div class="seg2">${FX.map(k=>opt(`<span class="fxv ${k}" aria-hidden="true"><i>1</i><i>2</i><i>1</i></span>${FXN[k]}`,st.fx===k,`data-fx="${k}"`)).join("")}</div>`;
     else if(dk==="size"){
       const now=k=>{const [key,L]=SP_FONT[k];return L.find(x=>x[0]===st[key])||L[0]};
       h=`<div class="fb3">${Object.keys(SP_FONT).map(k=>`<button type="button" class="fb${on(font===k)}" data-font="${k}"><small>${SP_FONT[k][2]}</small><span style="font-family:'${now(k)[0]}'">${now(k)[1]}</span></button>`).join("")}</div>`;
@@ -147,9 +153,9 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
         `<div class="pv"><span class="n">3</span><div><p class="k">너희의 믿음의 역사와 사랑의 수고와…</p><p class="m">메모 · 믿음의 역사, 사랑의 수고</p><p class="e">your work of faith and labor of love</p></div></div>`;
     }else h=`<div class="lab first">읽는 속도 <small>(자동넘김·읽어주기 같이)</small></div><div class="seg2 five">${SP_SPD.map(x=>opt(x.toFixed(1),x===spd(),`data-spd="${x}"`)).join("")}</div>
 <div class="lab">소리 크기 <small>(앱 소리만 — 폰 볼륨은 폰 옆 버튼)</small></div>${rng("vol","소리 크기",0,100,Math.round(ttsVol()*100),SP_VOL(0),SP_VOL(1))}${eng?engine():""}<div class="vo"></div>${eng?engine(true):""}`;
-    det.setAttribute("aria-label",name+" 상세 설정");
+    det.setAttribute("aria-label",name);
     const act=document.activeElement,keep=det.contains(act)?[...det.querySelectorAll("button,input")].indexOf(act):-1;
-    det.innerHTML=`<div class="dh"><b>${name}</b><button type="button" class="x" data-a="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;db.innerHTML=h;det.append(db);if(vo&&dk==="speed")db.querySelector(".vo").append(vo);
+    det.innerHTML=`<div class="dh"><b><svg viewBox="0 0 24 24" aria-hidden="true">${SP_TI[dk]}</svg>${name}</b><button type="button" class="x" data-a="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;db.innerHTML=h;det.append(db);if(vo&&dk==="speed")db.querySelector(".vo").append(vo);
     if(dk==="color")det.querySelector(".togs").append(togs[1]);
     if(keep>=0)det.querySelectorAll("button,input")[keep]?.focus({preventScroll:true});   // 다시 그려도 키보드 자리 그대로
     scrollHint(db,{head:det.querySelector(".dh")})();   // 더있어요 신호: 상자가 길면 제목 밑 그림자·맨 아래 흐림
@@ -176,7 +182,7 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
     if(a.a==="x")return closeDet();
     if(a.a==="auto"){st.skin="auto";return look()}
     if(a.skin){if(LIGHTS.includes(a.skin)){st.light=a.skin;if(st.skin==="dark")st.skin="light"}else{st.dark=a.skin;if(st.skin==="light")st.skin="dark"}return look()}
-    if(a.fx){st.fx=a.fx;look();return toast(a.fx==="slide"?"장이 바뀔 때 옆으로 밀려요":"새 장이 위로 덮여요")}
+    if(a.fx){st.fx=a.fx;look();fxPlay(a.fx);return toast(a.fx==="slide"?"장이 바뀔 때 옆으로 밀려요":"새 장이 위로 덮여요")}
     if(a.font){font=font===a.font?null:a.font;return paintDet()}
     if(a.f){st[SP_FONT[font][0]]=a.f;font=null;look();return resized()}
     if(a.a==="bold"){const k=SP_FONT[font][3];st[k]=!st[k];look();return resized()}

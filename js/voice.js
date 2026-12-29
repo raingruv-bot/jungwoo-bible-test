@@ -55,7 +55,7 @@ const VOICE_ENGINES={
    - 지금 절을 읽는 동안 다음 1~2절(AI.ahead)만 미리 만들어 둠. 엔진은 AI.idleMs 동안 안 쓰면 메모리에서 내림.
    - 화면이 꺼지면(다른 앱·화면 끔) 소리를 잠깐 멈추고, 돌아오면 이어서(화면 끄고 듣기는 나중에).
    - 받기·엔진이 실패하면 "다시 시도 / 기기 기본 음성으로"를 물어요. 기기 음성을 고르면 st.ttsEng="web"(읽어 주기 창에서 다시 AI로).
-   - 설정: st.ttsEng(ai|web) · st.aiVm(auto = 책별 목소리 | fixed) · st.aiV(고정 목소리) · st.aiQ(auto|fast|clear 품질) · st.ttsSpd(빠르기 0.8~1.6)
+   - 설정: st.ttsEng(ai|web) · st.aiQ(auto|fast|clear 품질) · st.ttsSpd(빠르기 0.8~1.6)
    ■ 나중에 확인: 폰(갤럭시 크롬)에서 모델 약 405MB가 메모리에 부담이 되는지 — 엔진 켤 때 앱이 꺼지거나 느려지지 않는지 */
 const AI={
   ORT:"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/",
@@ -116,10 +116,10 @@ function aiBookVoice(b){
   if(b===24)return "F5";                                             // 애가
   return "M2";                                                       // 나머지(일단)
 }
-const aiVoiceFor=b=>st.aiVm==="fixed"&&AI.VOICES.includes(st.aiV)?st.aiV:aiBookVoice(b);
+const aiVoiceFor=aiBookVoice;   // 늘 책마다 자동(2026-12-29 제이쌤: '읽는 사람' 고르기를 뺌 — 예전에 고정해 둔 값 st.aiVm·st.aiV는 안 씀)
 const aiSpeed=()=>{const s=+st.ttsSpd||1;return AI.SPEEDS.reduce((a,x)=>Math.abs(x-s)<Math.abs(a-s)?x:a)};
 const aiQ=()=>st.aiQ==="fast"||st.aiQ==="clear"?st.aiQ:"auto";
-let aiAutoSteps=0,aiRtf=0;   // 품질 '자동' = 기기가 따라오는 만큼(4~8, 되도록 6 넘게). 빠르게 = 4, 또렷하게 = 10
+let aiAutoSteps=0,aiRtf=0;   // 품질 '자동' = 기기가 따라오는 만큼(4~8, 되도록 6 넘게). 속도우선 = 4, 품질우선 = 10
 const aiSteps=()=>aiQ()==="fast"?4:aiQ()==="clear"?10:(aiAutoSteps||5);
 // 품질이 낮으면 목소리가 '삑' 뒤집힘(마 6·9장에서 의심 자리: 3단계 410곳 · 4단계 51 · 6단계 13, 2026-12-28 제이쌤) → 3단계는 안 쓰고,
 // 6단계 밑으로는 목소리가 정말 늦어질 때만. 여유가 생기면 다시 올림(up = 올리기만 봄)
@@ -239,7 +239,7 @@ const AI_SEED_FIX={
   "18.118.16":2, // 시 119:17 "하소서"가 "하소소서"로 들림(제이쌤 폰, M2·0.8배·품질 5)
   "10.0.36":3,   // 왕상 1:37 "함께 (긴 쉼) 계심 같이"
 };
-// 이 기기에서 [다시 읽기]로 고친 절(읽어 주기 창 맨 아래 작은 줄): "책.장.절|목소리|빠르기|품질" → 번호. 이 셋이 바뀌면 소리도 달라져서 같이 기억
+// 예전 [다시 읽기] 버튼(2026-12-29에 뺌)으로 이 기기에서 고쳐 둔 절은 그대로 씀: "책.장.절|목소리|빠르기|품질" → 번호. 이 셋이 바뀌면 소리도 달라져서 같이 기억
 const aiFix=(()=>{try{return JSON.parse(localStorage.getItem("aiFix"))||{}}catch{return {}}})();
 const aiFixKey=it=>[it.ref.join("."),it.voice,it.speed,aiSteps()].join("|");
 const aiSeedOf=it=>it.ref?aiFix[aiFixKey(it)]||AI_SEED_FIX[it.ref.join(".")]||AI_SEED:AI_SEED;
@@ -349,18 +349,6 @@ async function aiRun(job){
     aiPlay(job,buf);aiAhead(job.it);
   }catch(e){if(!job.dead){console.warn("AI 목소리",e);aiFail(job,e)}}
 }
-// 이 절 다시 읽기(제이쌤용, 2026-12-25): 다음 번호로 다시 만들어 들려주고 기억. 읽는 중이면 그 뒤 읽던 절을 처음부터 이어 읽음
-function aiRedo(ref){
-  const text=verse("ko",...ref),it=aiItem({ref},text),k=aiFixKey(it),n=aiSeedOf(it)%9+1;
-  aiFix[k]=n;stash("aiFix",aiFix);aiBufs.delete(aiKey(it));
-  const old=aiJob;aiCtx();
-  if(old)old.dead=true;
-  if(aiSrc){const s=aiSrc;aiSrc=null;s.onended=null;try{s.stop()}catch{}}
-  const go=j=>{aiJob=j;aiRun(j)},again=x=>({...old,...x,frac:0,dead:false});
-  if(old&&old.it.id===it.id)go(again({it}));
-  else go({text,opt:{ref},it,frac:0,dead:false,on:{end:()=>{if(old)go(again({}))},error:e=>old?.on.error?.(e)}});
-  return n;
-}
 async function aiPrepare(job){
   if(await aiHaveAll()){
     const tm=setTimeout(()=>{if(!job.dead)toast("AI 목소리를 켜는 중이에요…",3000)},700);
@@ -387,9 +375,6 @@ function aiUseWeb(job){
 .ai-num{display:flex;justify-content:center;font-size:12.5px;color:var(--muted)}
 .ai-seg{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px;margin:0 0 6px}
 .ai-seg button.opt{min-height:40px;padding:4px 6px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:14px;white-space:nowrap}
-.ai-redo{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:10px;font-size:12px;color:var(--muted)}
-.ai-redo span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
-.ai-redo button{flex:none;min-height:30px;min-width:28px;padding:0 7px;font-size:12px;border-radius:8px;display:flex;align-items:center;justify-content:center;box-shadow:none}
 .ai-note{white-space:pre-line;margin:10px 0 0!important;font-size:11.5px!important;line-height:1.45!important;color:var(--muted);text-align:center}
 `;document.head.append(s)})();
 let aiDlgNow=null;
@@ -507,30 +492,11 @@ function ttsEngSeg(onSwitch){   // [AI 목소리 | 기기 음성]
 function ttsAiPart(mark){
   const box=el("div",{className:"ai-set"});
   const set=(k,v)=>{st[k]=v;stash("pos",st);draw();mark?.()};
-  // 맨 아래 작은 줄(제이쌤용): ‹ 1:1 · 1번 › [다시 읽기] [고친 절 복사] — 창을 연 때 읽던 절부터, ‹ ›로 앞뒤 절
-  let ref=aiLast&&aiLast[0]===st.b&&aiLast[1]===st.c?[...aiLast]:[st.b,st.c,0];
-  const redo=()=>{
-    const b=(t,label,fn)=>{const x=el("button",{type:"button",textContent:t,onclick:fn});x.setAttribute("aria-label",label);return x};
-    const go=d=>{const v=ref[2]+d;if(v>=0&&v<vCount("ko",ref[0],ref[1])){ref=[ref[0],ref[1],v];draw()}};
-    const n=Object.keys(aiFix).length,row=el("div",{className:"ai-redo"},b("‹","앞 절",()=>go(-1)),
-      el("span",{textContent:`${ref[1]+1}:${ref[2]+1} · ${aiSeedOf(aiItem({ref},""))}번`}),b("›","다음 절",()=>go(1)),
-      b("다시 읽기","이 절을 다른 번호로 다시 읽기",()=>{aiRedo(ref);draw()}));
-    if(n)row.append(b("복사 "+n,"고친 절 목록 복사",()=>{
-      const t=Object.entries(aiFix).map(([k,x])=>{const [r,...o]=k.split("|"),[B,C,V]=r.split(".").map(Number);return `${KO[B]} ${C+1}:${V+1} → ${x}번 (${o.join(" · ")})`}).join("\n");
-      navigator.clipboard?.writeText(t).then(()=>toast("고친 절 목록을 복사했어요"),()=>toast("복사하지 못했어요"));
-    }));
-    return row;
-  };
   const draw=()=>{
     box.textContent="";
-    const fixed=st.aiVm==="fixed";
-    box.append(el("b",{className:"spd-hd",textContent:"읽는 사람"}),
-      aiSeg([["auto","자동 (책마다)"],["fixed","고정"]],fixed?"fixed":"auto",v=>{if(v==="fixed"&&!AI.VOICES.includes(st.aiV))st.aiV=aiBookVoice(st.b);set("aiVm",v)}));
-    if(fixed)box.append(aiSeg(AI.VOICES.map(v=>[v,aiVoiceName(v)]),st.aiV,v=>set("aiV",v)));
-    else box.append(el("p",{className:"spd-note",textContent:`지금 ${KO[st.b]}: ${aiVoiceName(aiBookVoice(st.b))}`}));
     box.append(el("b",{className:"spd-hd",textContent:"품질"}),
-      aiSeg([["auto","자동"],["fast","빠르게"],["clear","또렷하게"]],aiQ(),v=>set("aiQ",v)),
-      el("p",{className:"spd-note",textContent:aiQ()==="fast"?"소리를 빨리 만들어요. 느린 기기에 좋아요.":aiQ()==="clear"?"더 또렷하지만 만드는 데 오래 걸려요.":"기기에 맞춰 무겁지 않게, 되도록 좋게."}),redo());
+      aiSeg([["auto","자동"],["fast","속도우선"],["clear","품질우선"]],aiQ(),v=>set("aiQ",v)),
+      el("p",{className:"spd-note",textContent:aiQ()==="fast"?"소리를 빨리 만들어요. 느린 기기에 좋아요.":aiQ()==="clear"?"더 또렷하지만 만드는 데 오래 걸려요.":"기기에 맞춰 무겁지 않게, 되도록 좋게."}));
   };
   draw();return box;
 }
@@ -542,7 +508,7 @@ function pitchRow(onChange){
   show();
   return el("div",{className:"spd-row"},b("−",-.1,"목소리 낮게"),val,b("+",.1,"목소리 높게"));
 }
-// 설정창 톱니 '속도·목소리' 상자의 목소리 부분(js/setpanel.js가 씀, 2026-12-28): [AI 목소리 | 기기 음성] → AI면 읽는 사람·품질, 기기 음성이면 높낮이·목록
+// 설정창 톱니 '자동설정' 상자의 목소리 부분(js/setpanel.js가 씀, 2026-12-28): [AI 목소리 | 기기 음성] → AI면 품질, 기기 음성이면 높낮이·목록
 // playing() = 지금 읽어 주는 중인가, onSwitch = 목소리 종류를 바꾼 뒤
 function ttsVoicePart({lang,playing,onSwitch}){
   const key=lang==="en"?"ttsVe":"ttsVk",list=el("div",{className:"voice-list"});

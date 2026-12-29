@@ -187,10 +187,10 @@ function aiStopPause(w,text,sr,sec){
   return out;
 }
 /* 장 제목(2026-12-26 제이쌤: '2장'이 급하게 끊기고 '후서'가 셈): '제 이장.'만 따로 만들면 끝소리가 칼로 자른 듯 끊김
-   → "데살로니가 후서. 제 이장,"을 한 번에 읽힘(앞 마침표 = 또렷한 쉼, 뒤 쉼표 = 스르르 끝남). 끝이 끊긴 게 나오면 번호를 바꿔 다시.
+   → "데살로니가 후서. 제 이장,"을 한 번에 읽힘(앞 마침표 = 또렷한 쉼, 뒤 쉼표 = 스르르 끝남 → 2026-12-29부터 마침표, 아래). 끝이 끊긴 게 나오면 번호를 바꿔 다시.
    안 되는 방법(해 봄): 쉼표로 잇고 쉼을 끼워 넣기 = 자리가 빗나감 / 따로 만들어 끝이 부드러운 것 고르기 = '서'·'편'이 빠진 소리가 뽑힘 */
 // (2026-12-28 제이쌤: '제구장'이 급함) 낭독본 제목이 "제, 구장" → '제...'으로 읽혀 조용한 틈을 만들고, 그 틈을 늘 같은 길이(AI.titleNum)로 맞춤. 쉼표만으로는 거의 안 쉼
-const aiTitleLine=t=>t.replace(/\s*,{2,}\s*/g,"... ").replace(/[.,\s]+$/,"").replace(/ 제,\s*/," 제... ")+",";
+const aiTitleLine=t=>t.replace(/\s*,{2,}\s*/g,"... ").replace(/[.,\s]+$/,"").replace(/ 제,\s*/," 제... ")+".";   // 끝은 마침표(2026-12-29 제이쌤: '장'이 물음표처럼 올라감) — 쉼표로 끝내면 '장'이 높게 남는 때가 있음. '제...'이 앞에 있어서 끝이 뚝 끊기지도 않음
 // 두 곳의 쉼을 정해 둔 길이로: ① 책 이름 뒤(sec초) ② '제' 뒤(sec2초). clear = 2 둘 다 뚜렷이 찾음, 1 '제' 뒤는 소리가 가장 작은 곳에 넣음, 0 못 찾음. name = 책 이름 글자 수(이름 안 '욥…기' 같은 받침의 멈춤은 빼려고)
 function aiTitlePause(w,sr,sec,sec2,name){
   const N=Math.round(sr*.01),e=[],R=[];let pk=0,r=0;
@@ -209,21 +209,37 @@ function aiTitlePause(w,sr,sec,sec2,name){
   }
   const q=w.slice(src);for(let i=0;i<Math.min(out.F,q.length);i++)q[i]*=i/out.F;out.push(q);
   const o=new Float32Array(out.reduce((n,p)=>n+p.length,0));let d=0;for(const p of out){o.set(p,d);d+=p.length}
-  return {w:o,clear};
+  return {w:o,clear,at:out[0].length+out[1].length+out[2].length+out[3].length};   // at = 숫자('구장')가 시작하는 곳
 }
 // 끝소리가 사라지는 데 걸린 시간(ms): 짧으면 '장'이 뚝 끊긴 것
 function aiEndFade(w,sr){
   const N=sr*.005|0,e=[];let pk=0;for(let i=0;i+N<=w.length;i+=N){let q=0;for(let j=0;j<N;j++)q+=w[i+j]**2;e.push(q=Math.sqrt(q/N));if(q>pk)pk=q}
   let a=e.length-1;while(a>0&&e[a]<pk*.35)a--;let b=e.length-1;while(b>a&&e[b]<pk*.012)b--;return (b-a)*5;
 }
+// 소리 높이(Hz, 0 = 모름): 0.05초 창에서 가장 닮은 되풀이 간격. 네 표본을 하나로 묶어 가볍게
+function aiF0(w,sr,s0){
+  const D=4,r=sr/D,N=r*.05|0,M=Math.ceil(r/60),g=new Float32Array(N+M);
+  for(let i=0;i<g.length;i++){let x=0;for(let k=0;k<D;k++)x+=w[s0+i*D+k]||0;g[i]=x/D}
+  let e=0;for(let i=0;i<N;i++)e+=g[i]**2;if(Math.sqrt(e/N)<.004)return 0;
+  const lo=r/320|0,R=[];let bl=0,top=.5;
+  for(let l=lo;l<M;l++){let a=0,b=1e-9,c=1e-9;for(let i=0;i<N;i++){a+=g[i]*g[i+l];b+=g[i]**2;c+=g[i+l]**2}R[l]=a/Math.sqrt(b*c);if(R[l]>top){top=R[l];bl=l}}
+  for(let l=lo+1;l<bl;l++)if(R[l]>top*.93&&R[l]>=R[l-1]&&R[l]>=R[l+1]){bl=l;break}   // 두 배 간격을 잡은 것이면 앞의 것으로
+  return bl?r/bl:0;
+}
+// 제목 끝이 내려가나: 끝 0.1초쯤의 높이가 숫자 높이의 93%보다 낮으면 참(모르면 참)
+function aiTitleFalls(w,sr,at){
+  const f=[];for(let s=at;s<w.length-sr*.05;s+=sr*.025|0){const x=aiF0(w,sr,s);if(x)f.push(x)}
+  if(f.length<8)return true;const mid=a=>[...a].sort((p,q)=>p-q)[a.length>>1];
+  return mid(f.slice(-4))<mid(f.slice(0,Math.max(5,f.length>>1)))*.93;
+}
 async function aiTitleWav(text,sty,sp,sr,steps){
   const t=aiTitleLine(text);let top=null,len=0,n=0;
   for(const seed of [1,2,3,4]){
-    const v=aiTrimEnds(aiClean(await aiSynth(t,sty,steps,sp,seed),sr),sr),f=aiEndFade(v,sr),{w,clear}=aiTitlePause(v,sr,AI.titleIn/sp,AI.titleNum/sp,Math.max(3.2,(t.split(".")[0].match(/[가-힣]/g)||[]).length)/sp);
-    n++;len||=v.length;const ok=Math.min(f,AI.titleSoft)+clear*40-(v.length<len*.85?100:0);   // 첫 소리보다 많이 짧으면 글자가 빠진 것일 수 있어서 안 씀
-    if(!top||ok>top.ok)top={w,ok,f,clear};if(clear&&f>=AI.titleSoft&&(clear>1||n>1))break;
+    const v=aiTrimEnds(aiClean(await aiSynth(t,sty,steps,sp,seed),sr),sr),f=aiEndFade(v,sr),{w,clear,at}=aiTitlePause(v,sr,AI.titleIn/sp,AI.titleNum/sp,Math.max(3.2,(t.split(".")[0].match(/[가-힣]/g)||[]).length)/sp);
+    n++;len||=v.length;const falls=!!at&&aiTitleFalls(w,sr,at),ok=Math.min(f,AI.titleSoft)+clear*40-(v.length<len*.85?100:0)+(falls?60:0);   // 첫 소리보다 많이 짧으면 글자가 빠진 것일 수 있어서 안 씀
+    if(!top||ok>top.ok)top={w,ok,f,clear,falls};if(falls&&clear&&f>=AI.titleSoft&&(clear>1||n>1))break;
   }
-  aiTitleWav.n=n;aiTitleWav.f=top.f;aiTitleWav.clear=top.clear;return top.w;
+  aiTitleWav.n=n;aiTitleWav.f=top.f;aiTitleWav.clear=top.clear;aiTitleWav.falls=top.falls;return top.w;
 }
 
 const DO={
@@ -239,14 +255,14 @@ const DO={
     aiCalm=d.calm||0;aiRested=0;aiDue=performance.now()+(d.left||1e9)*.5;aiDue2=performance.now()+(d.left||1e9)*.8;
     const sp=Math.max(1,Math.min(d.max||AI.speedMax,d.speed));   // AI에게는 1~speedMax배로만 시키고, 나머지는 높이 그대로 천천히/빠르게 틀기(aiStretch)
     const t0=performance.now(),sty=aiStyle(d.voice,d.style),sr=aiCfg.ae.sample_rate;let wav,sec=0,ms=0;
-    if(d.title)wav=await aiTitleWav(d.text,sty,sp,sr,d.steps);
+    if(d.title)wav=await aiTitleWav(d.text,sty,sp,sr,Math.max(6,d.steps));
     else{
       const raw=await aiSynth(d.text,sty,d.steps,sp,d.seed);sec=raw.length/sr;ms=performance.now()-t0-aiRested;
       wav=aiStopPause(aiTrimEnds(aiClean(raw,sr),sr),d.text,sr,AI.stopIn/sp);
     }
     if(sp!==d.speed)wav=await aiStretch(wav,sp/d.speed,sr);
     if(wav.byteLength!==wav.buffer.byteLength)wav=wav.slice();
-    aiCalm=0;return {wav,sr,sec,ms,...(d.title?{n:aiTitleWav.n,clear:aiTitleWav.clear}:{})};
+    aiCalm=0;return {wav,sr,sec,ms,...(d.title?{n:aiTitleWav.n,clear:aiTitleWav.clear,falls:aiTitleWav.falls}:{})};
   }
 };
 // 부탁은 온 차례대로 하나씩
