@@ -87,15 +87,20 @@ const AI_FILES=[
   {k:"cfg", url:AI.HF+"onnx/tts.json",size:8253},
   {k:"idx", url:AI.HF+"onnx/unicode_indexer.json",size:277676},
   // 엔진 모델 = 반 정밀도(FP16, 2026-12-24 제이쌤이 들어 보고 고름 — 원래와 거의 구별 안 됨, 받는 크기 절반).
-  // 원래 모델을 시안/20261224-1730_quant.py로 바꾼 것. 깃허브는 한 파일 100MB까지라 40MB 조각으로 나눠 두고 aiBytes가 이어 붙임
+  // 원래 모델을 시안/20261224-1730_quant.py로 바꾼 것. 올리는 곳(Cloudflare)이 한 파일 25MB까지라 20MB 조각으로 나눠 두고 aiBytes가 이어 붙임(2026-12-29).
+  // old = [예전 40MB 조각 이름, 그 안의 자리, 예전 크기] — 이미 받은 폰은 aiSplitOld가 폰 안에서 잘라 써서 다시 안 받음
   {k:"dp",  url:AI.FP+"duration_predictor.onnx",size:1993547},
   {k:"te",  url:AI.FP+"text_encoder.onnx",size:18474396},
-  {k:"ve",  url:AI.FP+"vector_estimator.onnx.part1",size:41943040},
-  {k:"ve",  url:AI.FP+"vector_estimator.onnx.part2",size:41943040},
-  {k:"ve",  url:AI.FP+"vector_estimator.onnx.part3",size:41943040},
-  {k:"ve",  url:AI.FP+"vector_estimator.onnx.part4",size:2905227},
-  {k:"voc", url:AI.FP+"vocoder.onnx.part1",size:41943040},
-  {k:"voc", url:AI.FP+"vocoder.onnx.part2",size:8867600},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.20m1",size:20971520,old:["vector_estimator.onnx.part1",0,41943040]},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.20m2",size:20971520,old:["vector_estimator.onnx.part1",20971520,41943040]},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.20m3",size:20971520,old:["vector_estimator.onnx.part2",0,41943040]},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.20m4",size:20971520,old:["vector_estimator.onnx.part2",20971520,41943040]},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.20m5",size:20971520,old:["vector_estimator.onnx.part3",0,41943040]},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.20m6",size:20971520,old:["vector_estimator.onnx.part3",20971520,41943040]},
+  {k:"ve",  url:AI.FP+"vector_estimator.onnx.20m7",size:2905227,old:["vector_estimator.onnx.part4",0,2905227]},
+  {k:"voc", url:AI.FP+"vocoder.onnx.20m1",size:20971520,old:["vocoder.onnx.part1",0,41943040]},
+  {k:"voc", url:AI.FP+"vocoder.onnx.20m2",size:20971520,old:["vocoder.onnx.part1",20971520,41943040]},
+  {k:"voc", url:AI.FP+"vocoder.onnx.20m3",size:8867600,old:["vocoder.onnx.part2",0,8867600]},
   ...AI.VOICES.map(v=>({k:"v"+v,url:AI.HF+`voice_styles/${v}.json`,size:292000}))
 ];
 const AI_OLD=["duration_predictor","text_encoder","vector_estimator","vocoder"].map(n=>AI.HF+`onnx/${n}.onnx`);   // 예전(원래 크기) 모델 — FP16을 다 받으면 저장소에서 지움
@@ -128,14 +133,24 @@ function aiTune(sec,ms,up){   // 소리 길이 ÷ 만든 시간(배)을 보고 '
 const aiSupported=()=>{try{return "caches" in self&&isSecureContext&&typeof WebAssembly==="object"&&!!(window.AudioContext||window.webkitAudioContext)}catch{return false}};
 
 // ── 저장소(Cache Storage) ──
+// 예전 40MB 조각을 이미 받아 둔 폰: 폰 안에서 20MB씩 잘라 새 이름으로 넣고 예전 것은 지움(2026-12-29). 새 조각을 다 넣은 뒤에만 지워서 중간에 꺼져도 안 잃음
+let aiSplit=null;
+const aiSplitOld=c=>aiSplit||=(async()=>{
+  for(const n of new Set(AI_FILES.filter(f=>f.old).map(f=>f.old[0]))){
+    const r=await c.match(AI.FP+n);if(!r)continue;
+    const b=await r.blob(),fs=AI_FILES.filter(f=>f.old?.[0]===n);
+    if(b.size===fs[0].old[2])for(const f of fs)if(!await c.match(f.url))await c.put(f.url,new Response(b.slice(f.old[1],f.old[1]+f.size),{headers:{"Content-Type":"application/octet-stream"}}));
+    await c.delete(AI.FP+n);
+  }
+})().catch(e=>{aiSplit=null;console.warn("AI 조각 나누기",e)});
 let aiHave=null;   // 모델을 다 받아 뒀나(한 번 보고 기억)
 async function aiHaveAll(){
   if(aiHave)return true;
-  try{const c=await caches.open(AI.CACHE),h=await Promise.all(AI_FILES.map(f=>c.match(f.url)));aiHave=h.every(Boolean);if(aiHave)aiPurge();return aiHave}catch{return false}
+  try{const c=await caches.open(AI.CACHE);await aiSplitOld(c);const h=await Promise.all(AI_FILES.map(f=>c.match(f.url)));aiHave=h.every(Boolean);if(aiHave)aiPurge();return aiHave}catch{return false}
 }
 async function aiFile(k){const r=await (await caches.open(AI.CACHE)).match(AI_F[k].url);if(!r){aiHave=false;throw new Error("모델 파일이 없어요")}return r}
 async function aiBytes(k){   // 조각이 여러 개면 순서대로 이어 붙임
-  const fs=AI_FILES.filter(f=>f.k===k),c=await caches.open(AI.CACHE),bufs=[];
+  const fs=AI_FILES.filter(f=>f.k===k),c=await caches.open(AI.CACHE),bufs=[];await aiSplitOld(c);
   for(const f of fs){const r=await c.match(f.url);if(!r){aiHave=false;throw new Error("모델 파일이 없어요")}bufs.push(new Uint8Array(await r.arrayBuffer()))}
   if(bufs.length===1)return bufs[0];
   const out=new Uint8Array(bufs.reduce((s,b)=>s+b.length,0));let o=0;for(const b of bufs){out.set(b,o);o+=b.length}
@@ -146,7 +161,7 @@ let aiPurged=false;
 async function aiPurge(){
   if(aiPurged)return;aiPurged=true;
   try{
-    const mine=AI_FILES.filter(f=>f.url.startsWith(AI.FP)).map(f=>f.url);
+    const mine=AI_FILES.filter(f=>f.url.startsWith(AI.FP)).flatMap(f=>f.old?[f.url,AI.FP+f.old[0]]:[f.url]);
     for(const n of await caches.keys()){if(n===AI.CACHE)continue;const c=await caches.open(n);for(const u of mine)await c.delete(u)}
     const c=await caches.open(AI.CACHE);for(const u of AI_OLD)await c.delete(u);
   }catch{}
@@ -156,12 +171,12 @@ const aiBlob=async(k,type)=>URL.createObjectURL(new Blob([await aiBytes(k)],{typ
 let aiDl=null,aiDlGot=0,aiDlOn=null;
 function aiDownload(){
   return aiDl||=(async()=>{
-    const c=await caches.open(AI.CACHE),hits=await Promise.all(AI_FILES.map(f=>c.match(f.url)));
+    const c=await caches.open(AI.CACHE);await aiSplitOld(c);const hits=await Promise.all(AI_FILES.map(f=>c.match(f.url)));
     aiDlGot=AI_FILES.reduce((s,f,i)=>s+(hits[i]?f.size:0),0);aiDlOn?.();
     for(let i=0;i<AI_FILES.length;i++){
       if(hits[i])continue;
       const f=AI_FILES[i],res=await fetch(f.url,{mode:"cors"});
-      if(!res.ok)throw new Error("받기 실패 "+res.status);
+      if(!res.ok||res.redirected)throw new Error("받기 실패 "+res.status);   // redirected = 로그인 화면으로 돌려보낸 것(잠근 주소에서 로그인 기간이 끝남)
       const [a,b]=res.body.tee(),put=c.put(f.url,new Response(a,{headers:{"Content-Type":res.headers.get("content-type")||"application/octet-stream"}}));
       const r=b.getReader();for(;;){const {done,value}=await r.read();if(done)break;aiDlGot+=value.length;aiDlOn?.()}
       await put;
