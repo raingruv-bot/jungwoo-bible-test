@@ -109,7 +109,7 @@ function tfPaint(){
   tfChk.classList.toggle("show",run&&["drop","run","wait"].includes(tfState)&&tfCur<n-1);   // 마지막 절엔 체크 동그라미 없음(알약으로 마무리)
   tfLine.classList.toggle("on",run&&tfState!=="idle");
   if(!run||!["end","done"].includes(tfState))tfLine.classList.remove("wide");
-  $("#tf-auto").classList.toggle("blink",run&&(tfState==="wait"||tfCan||!!tfPauseAt));$("#tf-ear").classList.toggle("blink",tfMode==="ear"&&tfEarOff);   // 체크 기다림·잠깐 멈춤 = 자동넘김 버튼도 깜빡
+  $("#tf-auto").classList.toggle("blink",run&&(tfState==="wait"||tfCan||!!tfPauseAt||tfMode==="ear"&&tfEarOff));$("#tf-ear").classList.toggle("blink",tfMode==="ear"&&tfEarOff);   // 체크 기다림·잠깐 멈춤·음성인식 쉼 = 자동넘김 버튼도 깜빡
   tongSoon();
 }
 function tfSetMode(m){
@@ -126,9 +126,9 @@ function tfSetMode(m){
   if(m==="ear"){tfEarFrom(["end","done"].includes(tfState)?tfRows().length:tfCur);tfEarOpen()}
 }
 $("#tf-auto").onclick=()=>tfSetMode(tfMode==="man"?"auto":"man");
-$("#tf-tts").onclick=()=>{if(tfMode!=="tts"&&!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}tfSetMode(tfMode==="tts"?"auto":"tts")};
+$("#tf-tts").onclick=()=>{if(tfMode!=="tts"&&!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}tfSetMode(tfMode==="tts"?"man":"tts")};   // 켜진 버튼을 다시 누르면 자동넘김까지 함께 꺼짐(2026-12-29 제이쌤)
 $("#tf-ear").onclick=()=>{
-  if(tfMode==="ear"){tfEarOff?tfEarOpen():tfSetMode("auto");return}   // 쉬는 중이면 다시 듣기
+  if(tfMode==="ear"){tfEarOff?tfEarOpen():tfSetMode("man");return}   // 쉬는 중이면 다시 듣기, 듣는 중이면 자동넘김까지 함께 꺼짐
   if(!listenReady()){toast("이 브라우저는 목소리를 못 알아들어요. 크롬에서 열어 주세요",4000);return}
   if(st.tfEarHint===2){tfSetMode("ear");return}
   const d=aiDlg("음성인식",null);   // 처음 한 번: 소리가 어디로 가는지 알리고 시작
