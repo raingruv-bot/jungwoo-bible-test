@@ -185,9 +185,10 @@ function tfEarForget(){if(!tfEarKeep)return;tfEarKeep=null;vfStop();tfHeard(true
 // 오래 조용하거나 화면이 꺼져서 저절로 끝남: 초록 글자와 읽던 자리는 남겨 두고, 안내는 화면을 만질 때까지
 function tfEarQuit(why){
   tfEarKeep={key:tfKey,y:scrollY,cur:tfCur,s:tfState};tfSetMode("man");
-  toast((why==="hidden"?"화면이 꺼지거나 가려져":"음성이 인지되지 않아")+" 음성인식을 종료했어요.\n다시 음성인식을 누르시면 시작해요.",864e5);
-  const n=$("#toast");n.classList.add("tf-stay");
-  addEventListener("pointerdown",()=>{n.classList.remove("tf-stay");n.hidden=true},{once:true,capture:true});
+  $("#tf-note")?.remove();
+  const n=el("div",{id:"tf-note",textContent:(why==="hidden"?"화면이 꺼지거나 가려져":"음성이 인지되지 않아")+" 음성인식을 종료했어요.\n다시 음성인식을 누르시면 시작해요."});
+  n.setAttribute("role","status");document.body.append(n);
+  addEventListener("pointerdown",()=>{n.classList.add("out");setTimeout(()=>n.remove(),500)},{once:true,capture:true});   // 만지면 0.5초 동안 스르르
 }
 // 맞추기가 다음 절로 넘어갔으면 화면도(체크 동그라미를 누르고 있거나 넘어가는 중이면 그 일이 끝난 뒤)
 function tfEarMove(){
