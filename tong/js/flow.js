@@ -144,16 +144,37 @@ function tfEarAt(v){const i=vfInfo();if(!i||i.v<v)return 0;if(i.v>v)return 1;ret
 function tfEarFrom(v){   // 이 장 v절부터 맞추기 시작(장이 바뀌어도 마이크는 그대로 — '띵' 소리가 안 나게)
   const soon=()=>queueMicrotask(tfEarMove);tfEarAmen=false;
   vfStart(tfRows().map((_,i)=>tfText(i)||""),{onVerseDone:v=>{tfMarkDone(v);soon()},onSkip:soon,onAmen:()=>{tfEarAmen=true;tfEarAmenGo()}},v);
+  tfHeard(true);
+}
+/* 알아들은 글자 = 초록(2026-12-29 제이쌤, 시험 페이지처럼). 본문을 안 건드리고 색만 덧입힘(CSS Custom Highlight, 색은 tong/css/flow.css ::highlight(tf-heard))
+   → 형광펜·메모·줄바꿈은 그대로. 절마다 맞은 글자 수가 달라졌을 때만 다시 칠함. fresh = 처음부터(장이 바뀜·화면을 다시 그림) */
+const tfHL=self.Highlight&&CSS.highlights?new Highlight():null;if(tfHL)CSS.highlights.set("tf-heard",tfHL);
+let tfHLv=[];   // 절마다 {n:칠한 글자 수, r:[칠한 구간], ch:[[글자 칸, 처음, 끝]…]}
+function tfHeard(fresh=false){
+  if(!tfHL)return;if(fresh){tfHL.clear();tfHLv=[]}
+  const i=vfInfo();if(!i)return;
+  tfRows().forEach((row,v)=>{
+    const a=i.at[v],b=i.at[v+1];let n=0;for(let k=a;k<b;k++)n+=i.hit[k];
+    const o=tfHLv[v]||(tfHLv[v]={n:0,r:[],ch:null});if(n===o.n)return;
+    if(!o.ch){   // 맞추기(vfNorm)와 같은 순서로 한글 한 글자·숫자 한 덩이씩
+      o.ch=[];const w=document.createTreeWalker(tfP(row),NodeFilter.SHOW_TEXT);
+      for(let t;t=w.nextNode();)if(!t.parentElement.closest("button,.n"))for(const m of t.data.matchAll(/[가-힣]|\d+/g))o.ch.push([t,m.index,m.index+m[0].length]);
+    }
+    if(o.ch.length!==b-a)return;   // 화면 글과 맞추기 글이 다르면 안 칠함
+    o.n=n;for(const r of o.r)tfHL.delete(r);o.r=[];
+    for(let k=a;k<b;k++){if(!i.hit[k])continue;let e=k;while(e+1<b&&i.hit[e+1])e++;   // 이어진 글자는 한 구간으로
+      const r=new Range();r.setStart(o.ch[k-a][0],o.ch[k-a][1]);r.setEnd(o.ch[e-a][0],o.ch[e-a][2]);tfHL.add(r);o.r.push(r);k=e}
+  });
 }
 function tfEarOpen(){
   tfEarOff=false;flowOn=true;autoWake(true);tfPaint();
   const WHY={mic:"마이크를 쓸 수 없어요. 크롬 주소창 왼쪽 설정에서 마이크를 허용해 주세요",nomic:"마이크를 찾지 못했어요",net:"인터넷이 끊겨서 음성인식을 멈췄어요",no:"지금은 음성인식을 쓸 수 없어요"};
   listenStart("ko",{
-    text:(t,fin,alts,ses)=>vfFeed(t,fin,alts,ses),
+    text:(t,fin,alts,ses)=>{vfFeed(t,fin,alts,ses);tfHeard()},
     state:(s,why)=>{if(s!=="멈춤"||tfMode!=="ear")return;tfEarOff=true;tfEarWhy=why;flowOn=false;autoWake(false);tfPaint();if(why!=="hidden")tfEarNote()},
     error:why=>{if(tfMode!=="ear")return;tfSetMode("auto");toast((WHY[why]||WHY.no)+" — 자동넘김으로 바꿨어요",5000)}});
 }
-function tfEarEnd(){listenStop();vfStop();tfEarOff=tfEarAmen=false}
+function tfEarEnd(){listenStop();vfStop();tfHeard(true);tfEarOff=tfEarAmen=false}
 const tfEarNote=()=>toast((tfEarWhy==="hidden"?"화면이 꺼져서":"1분 동안 조용해서")+" 마이크를 껐어요. [음성인식]을 누르면 이어서 들어요",5000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&tfMode==="ear"&&tfEarOff&&tfEarWhy==="hidden")tfEarNote()});
 // 맞추기가 다음 절로 넘어갔으면 화면도(체크 동그라미를 누르고 있거나 넘어가는 중이면 그 일이 끝난 뒤)
@@ -438,6 +459,7 @@ function tfChapter(){
   tfBottom();
   const key=st.b+":"+st.c,same=key===tfKey;tfKey=key;
   if(same){
+    tfHeard(true);
     tfRows().forEach((r,i)=>r.classList.toggle("tf-done",tfDone.has(i)));
     if(tfReady)am.classList.add("ready");
     if(tfMode!=="man"&&TF_RUNNING.includes(tfState)){tfStop();tfResume(false,true)}else tfPaint();
