@@ -1,5 +1,5 @@
 /* 별성경 — js/recite.js : 성경구절 암송모드(2026-12-31, 듀클 요청문·제이쌤 결정) — 일반읽기·통독모드가 이 파일 하나를 같이 씀
-   구절 하나를 5계단(듣기 → 보며 읽기 → 빈칸 → 첫 글자 → 떠올리기)으로 외우고, 외운 구절은 1·2·4·8·16·30일 뒤에 다시 나오고, '암송 하늘'의 별이 돼요.
+   구절 하나를 5계단(듣기 → 보며 읽기 → 빈칸 → 첫 글자 → 떠올리기)으로 외우고, 외운 구절은 1·2·4·8·16·30일 뒤에 다시 나오고, '말씀 별자리'의 별이 돼요.
    차례: ① RC 숫자  ② 저장·규칙(화면을 모름)  ③ 암송 프로그램(data/recite.json)  ④ 담기  ⑤ 첫 화면  ⑥ 연습 카드  ⑦ 하늘  ⑧ 여닫기·◁
    타일·올라오는 창은 js/tiles.js(통독 첫 화면과 같이), 모양은 css/recite.css + tong/css/home.css */
 
@@ -11,7 +11,7 @@ const RC={
   restPerWeek:1,           // 쉬어 가는 날(월~일 한 주에)
   blank:[.25,.45,.65],     // 빈칸 계단에서 가리는 어절 비율([더 가리기]를 누를 때마다 다음 값)
   dimAfter:2,              // 복습 날을 간격의 이만큼 배 넘기면 별이 흐려짐(사라지지 않음)
-  skyName:"암송 하늘",      // 「임시」 하늘 이름. 후보: 말씀 별자리 / 마음에 뜬 별
+  skyName:"말씀 별자리",    // 하늘 이름(2026-12-31 제이쌤이 고름)
   lines:false,             // true면 한 프로그램의 별들을 선으로 이어 별자리처럼
   stairs:true,             // 하늘 아래 '천국의 계단'(그림 img/recite/sky.webp). false면 계단 없는 밤하늘
   repeat:3,rest:1,         // 듣기: 몇 번 되풀이, 사이 쉼(초)
@@ -416,18 +416,19 @@ async function rcTell(i){   // 별을 누르면: 주소 + 글 + [복습]
 }
 function rcSkyClose(){rcSkyEl.classList.remove("on");rcSkyEl.textContent="";if(rcEl.classList.contains("on"))rcPaint();rcTheme()}
 
-/* ── ⑧ 여닫기 ── rcOpen() = 암송 첫 화면(통독 첫 화면 [암송모드]), rcOpen(true) = 오늘 복습 바로 시작 */
+/* ── ⑧ 여닫기 ── rcOpen() = 암송 첫 화면(시작 화면 [암송모드]), 둘째 값 = 첫 화면을 닫은 뒤 할 일, rcOpen(true) = 오늘 복습 바로 시작 */
 const rcOn=()=>[rcEl,rcSkyEl,rcCardEl].some(x=>x.classList.contains("on"));
 function rcHush(){   // 다른 화면의 자동넘김·읽어주기·음성인식은 멈춤
   if(typeof tfSetMode==="function"){if(tfMode!=="man")tfSetMode("man");tfEarForget()}
   raStop();if(cardV!==null)stopAuto();ttsStop();
 }
-async function rcOpen(review){
-  rcHush();rcEl.classList.add("on");rcEl.scrollTop=0;rcTheme();rcPaint();
+let rcAfter=null;
+async function rcOpen(review,after=null){
+  rcAfter=after;rcHush();rcEl.classList.add("on");rcEl.scrollTop=0;rcTheme();rcPaint();
   if(!rcProgs?.length){await rcLoadProgs();if(rcEl.classList.contains("on"))rcPaint()}
   if(review===true)rcReview();
 }
-function rcClose(){rcSheetClose();rcEl.classList.remove("on");rcTheme();rcBar();if(typeof tongHomeOn==="function"&&tongHomeOn())thPaintCur()}
+function rcClose(){rcSheetClose();rcEl.classList.remove("on");rcTheme();rcBar();if(typeof tongHomeOn==="function"&&tongHomeOn())thPaintCur();const f=rcAfter;rcAfter=null;f?.()}
 function rcTheme(){if(rcCardEl.classList.contains("on"))setThemeColor("#e8dbbb");else if(rcOn()||typeof tongHomeOn==="function"&&tongHomeOn())setThemeColor("#121a2b");else applyLook()}
 function rcBack(){   // 폰 ◁·Esc: 맨 위 것부터 하나씩. 닫은 게 있으면 true(js·tong/js main.js popstate)
   if(!rcOn())return false;

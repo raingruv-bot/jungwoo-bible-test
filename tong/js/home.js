@@ -15,7 +15,6 @@ function thSay(t){thFlash.textContent=t;thFlash.hidden=false;clearTimeout(thFlas
 
 thBody.append(
   thDiv("th-top",el("h1",{textContent:"통독"}),thDiv("th-acts",
-    thBtn("th-memo",()=>rcOpen(),"암송모드",el("small",{textContent:"개발중"})),
     thBtn("th-ended",thEnded,"끝낸 통독 ›"))),
   thCur,thFlash,thList);
 scrollHint(th,{down:false,top:false});
