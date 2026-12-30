@@ -46,6 +46,7 @@ window.addEventListener("popstate",event=>{
   const d=backDepth(event.state),went=d<backAt;backAt=d;
   if(backLeaving||!went)return;
   if(!d)backFill(1);   // 받침을 다 썼으면 한 장이라도(보통은 화면을 만질 때 js/cards.js backFill이 채움)
+  if(rcBack())return;   // 암송모드(js/recite.js)가 맨 위에 떠 있으면 그것부터
   if(cardV!==null){   // 카드 화면: 위에 뜬 것부터 하나씩, 없으면 카드 닫기
     if(autoBackNode)closeAutoBack();                    // 자동읽기 '뒤로가기' 창
     else if($(".ask-shade"))$(".ask-shade").click();    // "바꾼 설정을 취소할까요?"

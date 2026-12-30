@@ -64,7 +64,7 @@ async function tongFinish(was="man"){
   const more=await grape.finish({...span,round:e.done.length},all?null:thMore);   // 다 끝난 통독이 아니면 "계속 읽을까요?"(tong/js/home.js)
   if(all){tongOrb.free();tongHome();return}
   tongOrb.fresh(...to,tongLevel(...to));
-  if(!more){tongOrb.free();tongHome();return}   // 오늘은 여기까지 → 통독 첫 화면(다음엔 [바로 읽기]가 다음 분량부터)
+  if(more!==true){tongOrb.free();tongHome();if(more==="recite")rcOpen(true);return}   // 오늘은 여기까지 → 통독 첫 화면(다음엔 [바로 읽기]가 다음 분량부터)
   try{await turn(1,true)}finally{tongOrb.free();tongSoon()}
   if(was!=="man"&&tfMode==="man"&&!tongHomeOn())tfSetMode(was);   // 계속 읽을게요 → 다음 분량, 읽던 방식 그대로(수동·자동넘김·읽어주기·음성인식, 2026-12-30 제이쌤)
 }

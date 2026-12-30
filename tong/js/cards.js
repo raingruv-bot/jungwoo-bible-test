@@ -748,7 +748,7 @@ function openCardMarks(){
     const vs=[];for(let x=v;x<=end;x++)vs.push(x);
     copyText(`${bookOf(L,b)} ${c+1}:${v+1}${end>v?"-"+(end+1):""}\n${vs.map(x=>data[L][b][c][x]||"").filter(Boolean).join(langOf(L)==="ja"?"":" ")}\n(${VER[L].name})`)}},"복사");
   popup(el("div",{className:"x-head"},el("b",{className:"icon-heading"},titleIcon("highlight"),el("span",{textContent:"형광펜 | "}),el("span",{textContent:title,style:"font-family:var(--ko)"})),xBox(closePop)),pal,
-    el("div",{className:"row card-mark-row"},el("button",{textContent:"색 지우기",onclick:()=>done(change(b,c,v,{color:null}))}),keep,copy));
+    el("div",{className:"row card-mark-row"},el("button",{textContent:"색 지우기",onclick:()=>done(change(b,c,v,{color:null}))}),keep,copy),rcTakeBtn(b,c,v,end,closePop));
 }
 (function cardHold(node){
   let tm=0,x0=0,y0=0,ids=new Set(),held=false;

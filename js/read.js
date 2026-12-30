@@ -31,6 +31,7 @@ function paintBar(){
     :"none";
   const label=mixed?"여러 형광펜 색":hasSelectionColor?COLORS[colors[0]][1]+" 형광펜":"형광펜 색 선택";
   button.title=label;button.setAttribute("aria-label",label);
+  if(sel.size)rcBar();   // [암송에 담기](js/recite.js)
   if(sel.size||tab!=="read")hideHint();
   positionSelectionBar();
 }

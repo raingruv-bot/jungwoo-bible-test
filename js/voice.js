@@ -472,7 +472,8 @@ const ttsPack={
   }
 };
 let VOICE_ENGINE_ID="ai";   // 기본 엔진(2026-12-24 = AI 목소리). 사용자가 '기기 음성'을 고르면(st.ttsEng="web") 그것으로
-const voiceEngineId=()=>VOICE_ENGINE_ID==="ai"&&(st.ttsEng==="web"||!aiSupported())?"web":VOICE_ENGINE_ID;
+let ttsWebOnly=false;   // 이번 소리만 기기 음성으로(암송 듣기: AI 목소리를 안 받았을 때, js/recite.js)
+const voiceEngineId=()=>VOICE_ENGINE_ID==="ai"&&(ttsWebOnly||st.ttsEng==="web"||!aiSupported())?"web":VOICE_ENGINE_ID;
 const voiceEngine=()=>VOICE_ENGINES[voiceEngineId()]||VOICE_ENGINES.web;
 function voiceUse(id){ttsStop();st.ttsEng=id;stash("pos",st)}
 // 자동넘김을 켜면 AI 엔진만 미리 메모리에(모델을 받아 둔 경우만, 물어보지 않음). ref = [책,장,절]이면 그 절부터 1~2절 소리도 미리

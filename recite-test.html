@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>암송 시험 — 별성경</title>
+<!-- 별성경 · 암송모드 시험 페이지(2026-12-31, 테스트 앱에만). 아래 틀에 진짜 앱을 ?rctest로 띄우고(암송 저장·날짜만 따로 = reciteTest:v1·reciteTest:day), 위에서 날짜를 바꿔 봐요.
+     진짜 암송 기록(recite)은 건드리지 않아요 -->
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#f7f1e1;color:#3b3226;font:14px/1.45 system-ui,"Noto Sans KR",sans-serif}
+.top{flex:none;padding:8px 10px;border-bottom:1px solid #d9c9a2}.row{display:flex;gap:6px;margin-bottom:6px}
+button{flex:1;display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 4px;border:1px solid #cdb98a;border-radius:10px;background:#fffaf0;color:inherit;font-family:inherit;font-weight:700;font-size:13px;line-height:1.2}
+.day{flex:2.4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+details{max-height:32vh;overflow:auto}summary{cursor:pointer;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12.5px;text-align:center}td,th{padding:3px 2px;border-bottom:1px solid #e3d6b8}
+iframe{flex:1;width:100%;min-height:0;border:0}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="row"><button data-d="-1">− 하루</button><span class="day" id="day">여는 중…</span><button data-d="1">+ 하루</button><button data-d="7">+ 7일</button></div>
+  <div class="row"><button id="add">구절 3개 담기</button><button data-r="ok">오늘 것 기억남</button><button data-r="meh">헷갈림</button><button data-r="miss">잊음</button></div>
+  <div class="row"><button id="sky">하늘 보기</button><button id="home">암송 첫 화면</button><button id="wipe">모두 지우기</button></div>
+  <details open><summary id="sum">구절</summary><table><thead><tr><th>구절</th><th>칸</th><th>다음 복습</th><th>별 크기</th><th>밝기</th></tr></thead><tbody id="tb"></tbody></table></details>
+</div>
+<iframe id="app" src="index.html?noframe&rctest" allow="microphone; autoplay"></iframe>
+<script>
+const $=s=>document.querySelector(s),app=$("#app");let run=null;   // run(글) = 앱 안에서 돌리기
+const go=async js=>{const r=await run(`(async()=>{${js}})()`);paint();return r};
+function paint(){
+  const L=run(`(()=>{const D=rcRead(),t=rcToday(),n=rcDue(D,t).length;return JSON.stringify({t,n,items:D.items.map(i=>({r:rcRef(i),lv:i.lv,step:i.step,due:i.due,w:i.due&&i.lv?rcWhen(t,i.due):"",dim:rcDim(i,t),f:(i.lv-1)/(RC.gaps.length-1)})),s:D.streak.n,rest:rcRestLeft(D,t)})})()`),o=JSON.parse(L);
+  $("#day").textContent=o.t;$("#sum").textContent=`오늘 복습 ${o.n}구절 · 연속 ${o.s}일 · 쉬어 가는 날 ${o.rest}번 남음`;
+  $("#tb").innerHTML=o.items.map(i=>`<tr><td>${i.r}</td><td>${i.lv?i.lv+"/6":i.step+"계단"}</td><td>${i.lv?i.due.slice(5)+" ("+i.w+")":"—"}</td><td>${i.lv?Math.round(30+46*i.f)+"px":"—"}</td><td>${i.lv?i.dim?"흐림":(.62+.38*i.f).toFixed(2):"—"}</td></tr>`).join("")||'<tr><td colspan="5">아직 없어요. [구절 3개 담기]를 눌러 보세요</td></tr>';
+}
+// 하늘을 보고 있었으면 하늘을, 아니면 첫 화면을 다시 그림
+const again='if(rcCardEl.classList.contains("on"))rcCardClose();else if(rcSkyEl.classList.contains("on"))await rcSky();else{rcTick(rcRead());rcPaint()}';
+app.onload=async()=>{
+  const w=app.contentWindow;run=s=>w.eval(s);
+  for(let i=0;i<100;i++){try{if(run("typeof rcOpen==='function'&&!!data.ko[st.b]"))break}catch{}await new Promise(r=>setTimeout(r,100))}
+  w.document.querySelector("#start .st-read")?.click();await go("hideHint();await rcOpen()");
+  setInterval(()=>{try{paint()}catch{}},1500);
+};
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>go(`localStorage.setItem("reciteTest:day",(+localStorage.getItem("reciteTest:day")||0)+(${b.dataset.d}));${again}`));
+$("#add").onclick=()=>go(`const D=rcRead();for(const v of [{b:42,c:2,v1:15},{b:18,c:22,v1:0},{b:49,c:3,v1:12}])rcPut(D,v);rcSave(D);${again}`);
+// 외우는 중인 것(칸 0)도, 오늘 복습할 것도 한꺼번에 채점
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>go(`const D=rcRead();for(const i of [...D.items.filter(i=>!i.lv),...rcDue(D)])rcGrade(D,i,"${b.dataset.r}");rcSave(D);${again}`));
+$("#sky").onclick=()=>go("if(rcCardEl.classList.contains('on'))rcCardClose();await rcSky()");
+$("#home").onclick=()=>go("if(rcCardEl.classList.contains('on'))rcCardClose();if(rcSkyEl.classList.contains('on'))rcSkyClose();await rcOpen()");
+$("#wipe").onclick=()=>go(`localStorage.removeItem(RC_KEY);localStorage.removeItem("reciteTest:day");${again}`);
+</script>
+</body>
+</html>

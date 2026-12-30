@@ -1,10 +1,7 @@
 /* 통독모드 — tong/js/home.js : 통독 첫 화면(2026-12-30 제이쌤 확정 시안) = [현재 나의 통독] 카드 + [통독 프로그램 추천] 타일 + 기간 고르기 창
    모양은 tong/css/home.css, 목록·계산·저장은 tong/js/programs.js, 읽기 화면은 그대로(오늘 분량만 여기서 고른 통독에서 — tong/js/plan.js).
    읽기 화면 위를 덮는 창(#th)이에요: tongHome() = 열기, tongOpen(통독) = 닫고 그 통독 읽기, tongStart() = 앱이 켜질 때 한 번(main.js)
-   암송모드도 나중에 이 구조로: 프로그램 목록을 하나 더 만들고 thTile·thColumns를 그대로 쓰면 돼요 */
-/* 「임시」 정한 것 한곳에(제이쌤 답을 받으면 여기만) */
-const TH_TEMP={
-  memo:"암송모드는 지금 만드는 중이에요. 암송도 프로그램 타일로 하나씩 늘어날 거예요."};
+   타일·올라오는 창의 뼈대는 js/tiles.js(암송 첫 화면 js/recite.js와 같이 씀) */
 // 읽기 화면 → 첫 화면 ‹ 버튼 자리는 tong/css/home.css #th-go
 const TH_RING={ot:"#8a9a5b",nt:"#cfe0f5"};   // 작은 구슬 띠·진행 막대: 구약 올리브 / 신약 화이트블루
 const th=el("div",{id:"th"});th.setAttribute("role","region");th.setAttribute("aria-label","통독 첫 화면");
@@ -12,14 +9,13 @@ const thBody=el("div",{className:"th-body"}),thFlash=el("div",{className:"th-fla
 const thShade=el("div",{className:"th-shade"}),thSheet=el("div",{className:"th-sheet"});
 thFlash.setAttribute("role","status");thSheet.setAttribute("role","dialog");thSheet.setAttribute("aria-label","기간 고르기");
 th.append(thBody,thShade);document.body.append(th);
-const thBtn=(cls,onclick,...kids)=>el("button",{type:"button",className:cls,onclick},...kids),thDiv=(cls,...kids)=>el("div",{className:cls},...kids),thSpan=(cls,...kids)=>el("span",{className:cls},...kids);
 const thImg=p=>{const i=el("img",{alt:"",src:`img/tong/${p.id}.webp?v=1`,draggable:false});i.style.objectPosition="center "+p.pos;return i};   // 그림을 바꾸면 v 숫자를 올리기
 let thFlashT=0;
 function thSay(t){thFlash.textContent=t;thFlash.hidden=false;clearTimeout(thFlashT);thFlashT=setTimeout(()=>thFlash.hidden=true,4500)}
 
 thBody.append(
   thDiv("th-top",el("h1",{textContent:"통독"}),thDiv("th-acts",
-    thBtn("th-memo",()=>thSay(TH_TEMP.memo),"암송모드",el("small",{textContent:"개발중"})),
+    thBtn("th-memo",()=>rcOpen(),"암송모드",el("small",{textContent:"개발중"})),
     thBtn("th-ended",thEnded,"끝낸 통독 ›"))),
   thCur,thFlash,thList);
 scrollHint(th,{down:false,top:false});
@@ -31,7 +27,9 @@ function thAsk(cls,title,kids,btns,onX){
 }
 // 1회 분량을 마친 축하 화면 위에(tong/js/plan.js tongFinish). 답 = 계속 읽으면 true
 const thMore=()=>new Promise(r=>thAsk("th-more","통독 분량을 다 읽으셨어요!",[el("p",{},"정말 멋져요!",el("br"),"이 기세를 몰아 계속 읽어 가 볼까요?")],
-  [["계속 읽을게요",()=>r(true),true],["오늘은 여기까지",()=>r(false)]],()=>r(false)));
+  [["계속 읽을게요",()=>r(true),true],["오늘은 여기까지",()=>r(false)],...thRecite(()=>r("recite"))],()=>r(false)));
+// 오늘 복습할 암송이 있으면 버튼 하나 더(없으면 안 띄움, js/recite.js)
+const thRecite=fn=>{const n=rcDueCount();return n?[[`오늘 암송 복습 ${n}구절`,fn]]:[]};
 // 카드의 × = 통독 포기: 한 번 더 묻고, 기록을 지움
 function thQuit(e){
   const p=tongProg(e.pid);
@@ -58,6 +56,7 @@ function thPaintCur(){
   thCur.replaceChildren(thDiv("th-h",el("h2",{textContent:"현재 나의 통독"}),el("span",{textContent:`${a.length} / ${TONG_MAX}`})),
     ...(a.length?a.map(thCard):thResting()?[thDiv("th-none",el("b",{textContent:"현재 진행 중인 통독이 없어요"})),
       thBtn("th-invite",()=>thList.scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"}),el("span",{textContent:"오늘 새로운 통독을 시작해 볼까요?"}))]:[thDiv("th-none",el("b",{textContent:"아직 함께 걷는 통독이 없어요"}),el("p",{},"아래에서 하나 골라 시작해 보세요.",el("br"),"처음이라면 6일짜리 주간 요한복음이 좋아요."))]));
+  if([...a,...tongAll.ended].some(e=>e.done?.at(-1)===tongDate()))thCur.append(...thRecite(()=>rcOpen(true)).map(([t,fn])=>thBtn("rc-remind",fn,t)));   // 오늘 분량을 마친 날
 }
 /* 통독을 끝내고 쉬는 중(끝낸 통독은 있고 진행 중은 없음, 2026-12-30 제이쌤): "오늘 새로운 통독을…" 팝업이 숨쉬듯 빛나고,
    화면에 보이는 프로그램 타일이(이건 진행 중인 통독이 없으면 늘, 처음 온 분도) "골라 주세요" 하듯 아무거나 하나씩 돌아가며 빛남. 빠르기는 TH_CALL(한 번 빛나는 시간은 home.css thCall) */
@@ -74,15 +73,12 @@ function thCall(){
 /* ── 프로그램 타일 ── */
 const thTimes=id=>el("i",{className:"fin",textContent:`${tongTimes(id)}회 완료`});   // 타일과 끝낸 통독 목록에 같이
 function thTile(p,running,onclick){
-  const times=tongTimes(p.id),chips=thSpan("th-chips",el("i",{textContent:p.opts.map(o=>o[1]).join(" · ")+(p.opts.length>1?"":" · 1회 "+tongCalc(p.id,p.opts[0][0]).perDay)}));
-  if(running)chips.append(el("i",{className:"run",textContent:"진행 중"}));else if(p.first&&!times)chips.append(el("i",{className:"first",textContent:"처음이라면"}));
-  if(times)chips.append(thTimes(p.id));
-  const b=thBtn("th-tile"+(p.mag?" mag mg-"+p.id:"")+(p.up?" up":"")+(running?" run":""),onclick,thImg(p),
-    p.mag?thSpan("th-mast",el("b",{},...p.mag.mast.split(/(&)/).map(x=>x==="&"?el("i",{textContent:x}):x)),el("small",{textContent:p.mag.issue})):thSpan("th-kick"+(p.kick.length>14?" long":""),p.kick),
-    thSpan("th-t",...(p.mag?.cover?[thSpan("th-cover",p.mag.cover)]:[]),el("strong",{textContent:p.title}),thSpan("th-range",p.range),chips));
-  b.style.cssText=`height:${p.h}px;background:${p.bg}`+(p.mag?`;--mast:${p.mag.color}`:"");b.setAttribute("aria-label",`${p.title}${running?"(진행 중)":""} 기간 고르기`);b.dataset.pid=p.id;b.disabled=running;return b;   // 진행 중이면 d/t(누를 수 없고 흐리게, "진행 중" 표시만 또렷)
+  const times=tongTimes(p.id),chips=[el("i",{textContent:p.opts.map(o=>o[1]).join(" · ")+(p.opts.length>1?"":" · 1회 "+tongCalc(p.id,p.opts[0][0]).perDay)})];
+  if(running)chips.push(el("i",{className:"run",textContent:"진행 중"}));else if(p.first&&!times)chips.push(el("i",{className:"first",textContent:"처음이라면"}));
+  if(times)chips.push(thTimes(p.id));
+  return thTileBox(p,{img:thImg(p),chips,onclick,cls:running?"run":"",off:running,label:`${p.title}${running?"(진행 중)":""} 기간 고르기`});   // 진행 중이면 d/t(누를 수 없고 흐리게, "진행 중" 표시만 또렷)
 }
-const thColumns=(list,tile,tail)=>thDiv("th-cols",thDiv("",...list.filter(p=>p.col==="A").map(tile)),thDiv("",...list.filter(p=>p.col==="B").map(tile),tail));
+
 function thPaintList(){
   const soon=thDiv("th-soon");soon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><b>새 통독이 생기면<br>여기에 늘어나요</b><span>같은 그림체 표지로<br>이어서 놓여요.<br>그룹 통독도 나중에.</span>';
   thList.replaceChildren(thDiv("th-h2",el("h2",{textContent:"통독 프로그램 추천"}),el("p",{textContent:"짧은 통독부터 차례로 놓았어요. 눌러서 기간을 골라요."})),
@@ -109,7 +105,7 @@ function thEnded(){
 }
 function thPaintSheet(){
   const id=thPid,p=tongProg(id),days=thPick[id]||p.def,k=tongCalc(id,days),run=tongAll.active.some(e=>e.pid===id),full=tongAll.active.length>=TONG_MAX;
-  const cell=(t,v,cls="",sub)=>thDiv("",el("small",{textContent:t}),el("b",{className:cls,textContent:v}),...(sub?[el("small",{textContent:sub})]:[]));
+  const cell=thCell;
   const pic=thDiv("th-pic",thImg(p));pic.style.background=p.bg;
   const chips=thDiv("th-opts",...p.opts.map(([d,t])=>{const b=thBtn(d===days?"on":"",()=>{thPick[id]=d;thPaintSheet();thSheet.querySelector(".th-opts .on").focus({preventScroll:true})},t);b.setAttribute("aria-pressed",String(d===days));return b}));
   const go=thBtn("th-start",()=>{
@@ -129,15 +125,7 @@ function tongSheetClose(){   // 닫은 게 있으면 true
   thShade.classList.remove("on");thShade.inert=true;thSheet.style.transform="";if(kbOn)thFrom?.focus?.({preventScroll:true});return true;
 }
 thShade.append(thBtn("th-out",tongSheetClose),thSheet);thShade.firstChild.setAttribute("aria-label","닫기");thShade.inert=true;
-{let y0=null,x0=0,dy=0,t0=0;   // 아래로 밀어 닫기: 창이 맨 위까지 올라와 있을 때만(내용이 길면 스크롤이 먼저)
- thSheet.addEventListener("touchstart",e=>{y0=e.touches.length===1&&(thSheet.scrollTop<=0||e.target.closest(".th-grab"))?e.touches[0].clientY:null;x0=e.touches[0].clientX;dy=0;t0=Date.now()},{passive:true});
- thSheet.addEventListener("touchmove",e=>{
-   if(y0===null)return;const d=e.touches[0].clientY-y0;
-   if(!dy&&(d<8||Math.abs(e.touches[0].clientX-x0)>d)){if(d<-8)y0=null;return}
-   e.preventDefault();dy=Math.max(1,d);thSheet.style.transition="none";thSheet.style.transform=`translateY(${dy}px)`;
- },{passive:false});
- const up=()=>{if(y0===null)return;y0=null;thSheet.style.transition="";if(dy>90||dy>30&&dy/(Date.now()-t0)>.5)tongSheetClose();else thSheet.style.transform=""};
- thSheet.addEventListener("touchend",up);thSheet.addEventListener("touchcancel",up);}
+thSheetDrag(thSheet,tongSheetClose);
 
 /* ── 열고 닫기 ── */
 const tongHomeOn=()=>th.classList.contains("on");

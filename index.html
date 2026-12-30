@@ -76,8 +76,8 @@ if(IS_TEST){
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121693;
-const APP_JS=["versions","core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","setpanel","nav","backup","top","main"];
+const APP_VERSION=2026121696;
+const APP_JS=["versions","voice-follow","core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","setpanel","nav","backup","top","tiles","recite","main"];
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
   APP_JS.forEach(n=>pre(`js/${n}.js?v=${APP_VERSION}`,"script"));
@@ -99,16 +99,18 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700;800&family=DotGothic16&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121693">
-<link rel="stylesheet" href="css/read.css?v=2026121693">
-<link rel="stylesheet" href="css/notes.css?v=2026121693">
-<link rel="stylesheet" href="css/marks.css?v=2026121693">
-<link rel="stylesheet" href="css/books.css?v=2026121693">
-<link rel="stylesheet" href="css/search.css?v=2026121693">
-<link rel="stylesheet" href="css/settings.css?v=2026121693">
-<link rel="stylesheet" href="css/cards.css?v=2026121693">
-<link rel="stylesheet" href="css/orb.css?v=2026121693">
-<link rel="stylesheet" href="css/setpanel.css?v=2026121693">
+<link rel="stylesheet" href="css/base.css?v=2026121696">
+<link rel="stylesheet" href="css/read.css?v=2026121696">
+<link rel="stylesheet" href="css/notes.css?v=2026121696">
+<link rel="stylesheet" href="css/marks.css?v=2026121696">
+<link rel="stylesheet" href="css/books.css?v=2026121696">
+<link rel="stylesheet" href="css/search.css?v=2026121696">
+<link rel="stylesheet" href="css/settings.css?v=2026121696">
+<link rel="stylesheet" href="css/cards.css?v=2026121696">
+<link rel="stylesheet" href="css/orb.css?v=2026121696">
+<link rel="stylesheet" href="css/setpanel.css?v=2026121696">
+<link rel="stylesheet" href="tong/css/home.css?v=2026121696">
+<link rel="stylesheet" href="css/recite.css?v=2026121696">
 <!-- ▼ 시작 화면(2026-12-21 제이쌤): 앱을 열면 먼저 [성경읽기] / [통독모드(개발중)] 두 버튼.
      성경읽기 = 한 번 누르면 이 화면이 걷히고 지금의 읽기 화면(밑에서 이미 열려 있음).
      통독모드 = 3초 꾹 눌러야 tong.html(통독모드 클론, tong/ 폴더)로 이동. 누르는 동안 버튼이 왼쪽부터 채워지고, 중간에 떼면 취소.
@@ -175,7 +177,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
   addEventListener("pageshow",e=>{if(e.persisted)stop()});   // 통독모드에서 ◁로 돌아왔을 때 채움이 남지 않게
 })();
 </script>
-<script src="js/start.js?v=2026121693" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
+<script src="js/start.js?v=2026121696" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
 
 <!-- (2026-12-26 제이쌤) 위는 얇은 손잡이 바 하나(js/setpanel.js, 끌어 내리면 설정창) + 왼쪽 위 진행 구슬(js/orb.js, 누르면 책 고르기).
      예전 위 메뉴는 옛 코드가 찾기 때문에 숨겨만 둠. [한글|Eng]는 설정창 안으로 옮겨 가요(js/top.js) -->
@@ -206,6 +208,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <div id="bar" hidden><div class="wrap"><div><span id="count"></span>
 <button id="copy" aria-label="복사" title="복사"><svg viewBox="0 0 24 24" style="stroke-width:1.7"><path d="M15.5 5.5V5a2 2 0 0 0-2-2H6.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/><rect x="9" y="7.5" width="11" height="13.5" rx="2.2"/><path d="M12 12h5M12 15.5h3.5" opacity=".7"/></svg></button>
 <button id="keep" aria-label="마이노트에 담기" title="마이노트에 담기"><svg viewBox="0 0 24 24"><path d="M7 3h10a1.5 1.5 0 0 1 1.5 1.5V21L12 16.8 5.5 21V4.5A1.5 1.5 0 0 1 7 3z"/><path d="M8.8 13V7.2l3.2 3.6 3.2-3.6V13" stroke="var(--m-mark)" stroke-width="2"/></svg></button>
+<button id="recite-add" aria-label="암송에 담기" title="암송에 담기"></button>
 <button id="memo" aria-label="메모" title="메모"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
 <button id="highlight" aria-label="형광펜 색 선택" title="형광펜 색 선택">
 <svg id="highlight-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="hl-band" x="2.5" y="12" width="19" height="8" rx="2" fill="#f5e61b" stroke="none"/><text x="12" y="18.2" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none" style="font-family:var(--ui)">가</text></svg><i id="highlight-color">가</i></button>
@@ -227,7 +230,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121693"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121696"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));
@@ -270,6 +273,8 @@ if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script 
       ["ko"].forEach(l=>KO.forEach((_,b)=>{const u=bookUrl(l,b);caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{})}));
       // 메모 손글씨 글꼴도(모두 2MB, 2026-12-29) — 인터넷 없이도 글꼴 목록이 안 깨지게
       ["NanumPenScript","GamjaFlower","PoorStory","SingleDay"].forEach(n=>{const u=`./fonts/${n}.woff2`;caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{})});
+      // 암송 프로그램 목록과 별 목록(2026-12-31) — 인터넷 없이도 암송모드가 열리게
+      ["recite","stars"].forEach(n=>{const u=`./data/${n}.json?v=${APP_VERSION}`;caches.match(u).then(hit=>{if(!hit)fetch(u).catch(()=>{})}).catch(()=>{})});
     },4000));
   }
 })();

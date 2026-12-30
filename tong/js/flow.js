@@ -591,7 +591,7 @@ function tfMarks(v){
   const pal=el("div",{className:"pal"},...COLORS.map(([short,name],i)=>{const x=el("button",{textContent:short,className:now===i?"on":"",style:`background-color:var(--h${i});--hline:var(--l${i})`,onclick:()=>done(change(b,c,v,{color:i}))});x.setAttribute("aria-label",name+" 형광펜");return x}));
   const keep=el("button",{onclick:()=>done(change(b,c,v,{n:!kept}).then(ok=>{if(ok)toast(kept?"마이노트에서 뺐어요":"마이노트에 담았어요")}))},el("b",{className:"m-chip",textContent:"M"}),kept?" 구절 빼기":" 구절 담기");
   popup(el("div",{className:"x-head"},el("b",{className:"icon-heading"},titleIcon("highlight"),el("span",{textContent:"형광펜 | "}),el("span",{textContent:`${KO[b]} ${c+1}:${v+1}`,style:"font-family:var(--ko)"})),xBox(closePop)),pal,   // 짧게 한 줄(긴 책 이름도 안 꺾이게)
-    el("div",{className:"row tf-mark-row"},el("button",{textContent:"색 지우기",onclick:()=>done(change(b,c,v,{color:null}))}),keep));
+    el("div",{className:"row tf-mark-row"},el("button",{textContent:"색 지우기",onclick:()=>done(change(b,c,v,{color:null}))}),keep),rcTakeBtn(b,c,v,v,closePop));
   $("#pop .box").classList.add("ra-pop");   // 창 글자를 손가락이 잡지 않게(user-select:none)
   // 길게 누른 절 바로 밑에(모자라면 절 위에, 그래도 모자라면 아래 탭 바로 위) — 2026-12-23 제이쌤
   const p=$("#pop"),box=$("#pop .box"),row=tfRows()[v];
