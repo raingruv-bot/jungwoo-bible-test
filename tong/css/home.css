@@ -49,9 +49,17 @@
 .th-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;text-shadow:none}
 .th-chips i{display:flex;align-items:center;padding:2px 8px;border-radius:9px;background:rgba(10,12,20,.6);color:#e8d6a6;font-style:normal;font-size:11px;font-weight:400;line-height:1.45}
 .th-chips i:is(.first,.run){padding:2px 7px;font-size:10.5px;font-weight:700;background:#d9bd7c;color:#14203a}.th-chips i.run{background:#8a9a5b;color:#10131b}
+i.fin{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #d9bd7c;border-radius:9px;background:rgba(10,12,20,.75);color:#ffe3a0;font:700 10.5px/1.45 "Noto Sans KR",sans-serif;box-sizing:border-box}.th-fin i.fin{margin-left:7px;vertical-align:3px}
+.th-chips i.fin{padding:1px 7px;font-size:10.5px;font-weight:700;background:rgba(10,12,20,.75);color:#ffe3a0}
 .th-soon{height:280px;box-sizing:border-box;padding:16px 12px;border:1px dashed #3d4d69;border-radius:14px;align-items:center;justify-content:center;display:flex;flex-direction:column;gap:8px;text-align:center;color:#a9b0c2}
 .th-soon svg{width:34px;height:34px;fill:none;stroke:#d9bd7c;stroke-width:1.6;stroke-linecap:round}
 .th-soon b{font-size:15px;line-height:1.4;color:#f1e9d6}.th-soon span{font-size:12px;line-height:1.45}
+/* 진행 중인 통독의 타일 = d/t: 그림·글은 흐리게, "진행 중"만 또렷 */
+#th button.th-tile.run{opacity:1;filter:none;background:#121a2b!important}
+.th-tile.run>:is(img,.th-mast,.th-kick),.th-tile.run .th-t>:not(.th-chips),.th-tile.run .th-chips i:not(.run,.fin){opacity:.38}
+.th-tile.run .th-chips i.run{padding:3px 10px;font-size:12px;background:#b9cf78;box-shadow:0 0 10px rgba(185,207,120,.45)}
+/* 끝낸 통독 목록 */
+.th-fin{padding-top:12px;border-top:1px solid #2c3a5c}.th-fin .th-pic{width:64px;height:64px}.th-sh.th-fin h3{margin-top:0!important;font-size:18px}.th-fin p.gold{color:#d9bd7c}
 /* 기간 고르기 창 */
 .th-shade{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(5,8,15,.62);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .3s}
 .th-shade.on{opacity:1;visibility:visible;transition:opacity .25s}

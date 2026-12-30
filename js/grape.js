@@ -3,7 +3,7 @@
    모양은 css/grape.css. 저장은 하지 않아요(마친 날 수를 밖에서 받음) — 나중에 일반읽기에도 그대로 불러 쓸 수 있게.
    createGrape({orb, days, done, base}) → {finish(n), view, paint, back, busy}
      orb = createOrb가 준 것, days() = 통독 전체 날 수, done() = 마친 날 수, base = 한 송이 기준 알 수(12, 7·10도 됨)
-     finish(n) = n일째를 막 마침(n은 이번 알까지 센 수) → 축하 화면. [아멘]으로 다 닫히면 끝나는 약속(Promise)
+     finish(n, 맨 위 한 줄) = n일째를 막 마침(n은 이번 알까지 센 수, 한 줄은 안 주면 "통독 n일째 · 오늘 분량 끝") → 축하 화면. [아멘]으로 다 닫히면 끝나는 약속(Promise)
    그림은 모두 SVG. 움직이는 건 transform·opacity만(폰에서 가볍게), '동작 줄이기'면 결과만 보여 줘요 */
 /* 시간(ms): fill 금물 차기 · pulse 구슬 톡 · cover 어두워지기 · roll 굴러가기 · squash 찌그러짐 · sway 출렁임까지 기다림 · text 글이 나올 때까지 · fly 포도나무로 날기 */
 const GRAPE={fill:800,pulse:420,cover:500,roll:1500,squash:220,sway:180,text:650,fly:2000,dust:24,hangDust:28};
@@ -139,16 +139,16 @@ function createGrape({orb,days,done,base=12}){
     cel.querySelector(".day").style.top=Math.max(84,H*88/740)+"px";cel.querySelector(".txt").style.top=H*490/740+"px";
   }
   function celText(h,p,btn){cel.querySelector("h2").textContent=h;cel.querySelector("p").innerHTML=p;okC.textContent=btn;cel.classList.add("say")}
-  function finish(count){
+  function finish(count,day=`통독 ${count}일째 · 오늘 분량 끝`){
     if(busy)return Promise.resolve();
     busy=true;plan(count-1);drawMini();
-    return new Promise(r=>{shut=r;play(count)});
+    return new Promise(r=>{shut=r;play(count,day)});
   }
-  async function play(count){
+  async function play(count,day){
     const ci=cur(),size=sz[ci],idx=filled(ci),full=idx===size-1,all=count>=D;
     document.fonts?.load('700 27px "Hahmlet"',"포도알 한이열렸어요황금송완성통독주나무에번째가");
     await sleep(GRAPE.fill);orb.pulse();await sleep(GRAPE.pulse);
-    drawCel(ci,idx,idx);cel.querySelector(".day").textContent=`통독 ${count}일째 · 오늘 분량 끝`;
+    drawCel(ci,idx,idx);cel.querySelector(".day").textContent=day;
     document.body.classList.add("gp-on");cel.classList.remove("say");cel.classList.add("on");
     await sleep(GRAPE.cover);
     const b=geo.s[idx],o=orb.el.getBoundingClientRect();

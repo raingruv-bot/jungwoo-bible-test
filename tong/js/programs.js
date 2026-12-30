@@ -3,8 +3,9 @@
      books = 읽는 차례(0부터 센 책 번호 [처음, 끝]) · syl = 개역한글 글자(가~힣) 수 · opts = [날 수, 칩 글] · def = 처음 골라 둔 날 수
      h = 타일 높이 · col = 왼쪽 A/오른쪽 B 줄 · pos = 그림이 잘리는 기준(세로) · bg = 그림이 오기 전 바탕
      mag = 잡지 표지 타일 {mast 큰 영문, issue 호수 글, color, cover 표지 문구} · first = '처음이라면' 표시
-   ■ 저장 이름 "tong:plans" = {active:[{pid, days, start, done:[날짜…], at:[책,장]}], ended:[…]} — active는 TONG_MAX개까지
-     '오늘'은 달력이 아니라 마친 날 수로: 오늘 = done.length + 1번째 날(빠진 날이 있어도 분량이 안 밀림). 예전 시험 기록 "tong:plan"은 안 건드림 */
+   ■ 저장 이름 "tong:plans" = {active:[{pid, days, start, done:[포도알 받은 날짜…], at:[책,장] = 다음에 읽을 장, read:읽은 장 수(합치기용)}], ended:[{…, end:날짜}]} — active는 TONG_MAX개까지
+     '현재 분량'은 달력이 아니라 읽은 장으로(2026-12-30 제이쌤): 하루 분량을 넘어 읽으면 그만큼 앞으로 가고 끝나는 날도 당겨짐, 빠진 날이 있으면 늦춰짐.
+     포도알은 하루 한 알 그대로. 예전 시험 기록 "tong:plan"은 안 건드림 */
 const TONG_MAX=2,TONG_WPM={eye:400,loud:280};   // 동시에 할 수 있는 통독 수, 1분에 읽는 글자 수(눈으로 / 소리 내어)
 const TONG_PROGRAMS=[
   {id:"john",kick:"WEEKLY JOHN",title:"주간 요한복음",range:"요한복음 21장",books:[[42,42]],syl:34625,opts:[[7,"7일"]],def:7,h:200,bg:"#1d3350",col:"A",pos:"70%",first:true,
@@ -53,16 +54,24 @@ function tongRange(list){
 
 /* ── 저장 ── */
 const tongOkPlan=e=>!!e&&!!tongProg(e.pid)&&Number.isInteger(e.days)&&e.days>0;
+const tongRead=e=>Math.max(0,tongList(e.pid).findIndex(x=>x[0]===e.at?.[0]&&x[1]===e.at?.[1]));   // 읽은 장 수 = 다음에 읽을 장의 차례
 const tongAll=(()=>{
   const r=load("plans",{})||{},arr=x=>Array.isArray(x)?x:[];
-  const fix=e=>({...e,done:[...new Set(arr(e.done))].slice(0,e.days)}),a=arr(r.active).filter(tongOkPlan).map(fix);
+  const fix=e=>{
+    const x={...e,done:[...new Set(arr(e.done))].slice(0,e.days)},L=tongList(e.pid),min=tongFrom(e.pid,e.days,Math.min(x.done.length,e.days-1));
+    if(tongRead(x)<min)x.at=[...L[min]];return x;   // 자리가 없거나 포도알보다 뒤처져 있으면 맞춤
+  },a=arr(r.active).filter(tongOkPlan).map(fix);
   return {...r,active:a.filter(e=>e.done.length<e.days),ended:[...arr(r.ended),...a.filter(e=>e.done.length>=e.days)]};
 })();
-const tongSave=()=>stash("plans",tongAll);
-// 이 통독의 오늘 분량
-function tongPortion(e){const i=Math.min(e.done.length,e.days-1);return tongList(e.pid).slice(tongFrom(e.pid,e.days,i),tongFrom(e.pid,e.days,i+1))}
-// 오늘 분량에서 다음에 읽을 장이 몇 번째인가 = 오늘 마친 장 수
-const tongDoneToday=e=>Math.max(0,tongPortion(e).findIndex(x=>x[0]===e.at?.[0]&&x[1]===e.at?.[1]));
+const tongSave=()=>{for(const e of tongAll.active)e.read=tongRead(e);stash("plans",tongAll)};
+const tongTimes=id=>tongAll.ended.filter(e=>e?.pid===id).length;   // 이 통독을 끝낸 횟수
+// i번째 장(0부터)이 들어 있는 분량 번호(0부터)
+function tongPart0(id,days,i){let d=Math.floor(i*days/tongList(id).length);while(d<days-1&&tongFrom(id,days,d+1)<=i)d++;while(tongFrom(id,days,d)>i)d--;return d}
+const tongDay=e=>tongPart0(e.pid,e.days,tongRead(e));   // 지금 몇 번째 분량(0부터)
+function tongPortion(e){const i=tongDay(e);return tongList(e.pid).slice(tongFrom(e.pid,e.days,i),tongFrom(e.pid,e.days,i+1))}   // 현재 분량
+const tongDoneToday=e=>tongRead(e)-tongFrom(e.pid,e.days,tongDay(e));   // 현재 분량에서 마친 장 수
+// 끝나는 날 = 남은 분량을 하루 하나씩. 오늘 포도알을 받았으면 남은 분량은 내일부터 셈
+const tongEnd=e=>tongEndDay(e.days-tongDay(e)+(e.done.includes(tongDate())?1:0));
 function tongBegin(id,days){
   if(tongAll.active.length>=TONG_MAX||tongAll.active.some(e=>e.pid===id))return null;
   const e={pid:id,days,start:tongDate(),done:[],at:[...tongList(id)[0]]};

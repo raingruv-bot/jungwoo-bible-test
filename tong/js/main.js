@@ -106,7 +106,7 @@ document.addEventListener("keydown",e=>{
   }
 })();
 applyLook();
-tongStart();   // 통독 첫 화면부터(tong/js/home.js). 글은 [오늘 읽기]를 누르면 그려요
+tongStart();   // 통독 첫 화면부터(tong/js/home.js). 글은 [바로 읽기]를 누르면 그려요
 setTimeout(showHint,900);
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.

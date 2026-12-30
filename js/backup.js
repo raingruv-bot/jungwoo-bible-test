@@ -37,7 +37,7 @@ function bkPlanMerge(mine,file){
   for(const [k,e] of [...bkPlans(mine),...bkPlans(file)]){
     const key=[e.pid,e.days,e.start].join("|"),o=m.get(key);
     if(!o){m.set(key,{k,e});continue}
-    const more=e.done.length>o.e.done.length?e:o.e;
+    const a=e.read??-1,b=o.e.read??-1,more=a!==b?(a>b?e:o.e):e.done.length>o.e.done.length?e:o.e;   // 더 많이 읽은 쪽 자리로
     o.e={...o.e,...more,done:[...new Set([...o.e.done,...e.done])].sort().slice(0,e.days)};
     if(k==="ended"||o.k==="ended")o.k="ended";else if(k==="active")o.k="active";
   }
