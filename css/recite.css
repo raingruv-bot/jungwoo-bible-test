@@ -68,24 +68,28 @@
 #rc-sky.on{display:flex}#rc-sky p{margin:0}
 .rc-skytop{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px 8px}.rc-skytop h1{margin:0;font:700 22px/1.3 "Gowun Batang",serif}
 #rc-sky button.rc-x{border-color:#3d4d69;background:#202d45;color:#d9bd7c}
-.rc-nums{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 14px 10px}
-.rc-nums div{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 2px;border:1px solid #2c3a5c;border-radius:12px;background:#1a2540}.rc-nums b{font-size:20px;line-height:1.25;color:#ffe3a0}.rc-nums small{font-size:12px;line-height:1.35;color:#a9b0c2}
+#rc-sky .rc-nums{flex:1;display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;line-height:1.45;color:#a9b0c2;white-space:nowrap}.rc-nums b{color:#ffe3a0;font-size:14px}
 .rc-box{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate;background:#0d1828}
 .rc-box.plain{background:radial-gradient(ellipse 80% 34% at 100% 100%,rgba(255,214,140,.5),transparent 70%),linear-gradient(#060b16,#10203a 60%,#263a52)}
 .rc-bg{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:center bottom}
-.rc-dust,.rc-lines{position:absolute;inset:0;z-index:-1;width:100%;height:100%}.rc-steps{position:absolute;left:0;right:0;bottom:0;z-index:-1;width:100%;height:110px}
-.rc-lines polyline{fill:none;stroke:#e8c97e;stroke-width:1;opacity:.45;vector-effect:non-scaling-stroke}.rc-nm{position:absolute;transform:translate(-50%,16px);font-style:normal;font-size:11px;color:#e8c97e;opacity:.8;white-space:nowrap;pointer-events:none}
+.rc-dust{position:absolute;inset:0;z-index:-1;width:100%;height:100%}.rc-steps{position:absolute;left:0;right:0;bottom:0;z-index:-1;width:100%;height:110px}
+/* 별자리 하나(200×200, js/recite.js lay()가 자리·크기·흐림을 넣음) */
+.rc-cs{position:absolute;left:-100px;top:-100px;width:200px;height:200px;transition:transform 1.8s cubic-bezier(.45,0,.2,1),filter 1.8s,opacity 1.8s;pointer-events:none}
+.rc-cs>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.rc-cs>svg path{fill:none;stroke:#f0d693;stroke-width:1.1;opacity:.6}.rc-cs>svg circle{fill:#f0d693;opacity:.3}
+#rc-sky button.rc-nm{position:absolute;left:50%;top:216px;transform:translateX(-50%);min-height:0;padding:2px 6px;border:0;background:none;box-shadow:none;color:#f3dfae;font:700 15px/1.4 "Gowun Batang",serif;white-space:nowrap;opacity:0;transition:opacity 1.2s;pointer-events:none}#rc-sky .rc-cs.front button.rc-nm{opacity:1}
+#rc-sky button.rc-star.up{z-index:8;--o:1;opacity:0;transform:scale(.12);transition:transform 1.7s cubic-bezier(.2,.9,.3,1) .35s,opacity 1s .35s}#rc-sky button.rc-star.up.on{opacity:1;transform:none}
+.rc-star.up b{position:absolute;left:50%;top:calc(50% + var(--s)*.42);transform:translateX(-50%);white-space:nowrap;font:700 14px/1.4 var(--ui);color:#ffe9b5;text-shadow:0 1px 5px #000,0 0 8px #000}
+#rc-sky button.rc-meet{position:absolute;z-index:9;left:16px;right:16px;bottom:14px;min-height:48px;border-color:#d9bd7c;border-radius:14px;background:#d9bd7c;color:#14203a;font-weight:700;font-size:16px;box-shadow:0 3px 12px rgba(0,0,0,.4)}
 #rc-sky .rc-tip{position:absolute;left:16px;right:16px;top:10px;text-align:center;font-size:12.5px;color:#cfd6e6;text-shadow:0 1px 4px #000;word-break:keep-all;pointer-events:none}.rc-tip span{display:inline-block}
 #rc-sky button.rc-star{position:absolute;width:var(--s);height:var(--s);min-height:0;margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);padding:0;border:0;border-radius:50%;background:none;box-shadow:none;filter:none;pointer-events:none;opacity:var(--o)}
 #rc-sky button.rc-star:focus-visible{outline:2px solid #ffe3a0}
 .rc-sv{display:block;width:100%;height:100%;overflow:visible;rotate:var(--tl)}
-.rc-star .rc-sv{animation:rcTw var(--tw) ease-in-out var(--td) infinite}
+.rc-cs.front .rc-sv,.rc-star.up .rc-sv{animation:rcTw var(--tw) ease-in-out var(--td) infinite}
 @keyframes rcTw{0%,100%{opacity:.62;transform:scale(.9) rotate(-1.5deg)}50%{opacity:1;transform:scale(1.04) rotate(1.5deg)}}
 .rc-ry{transform:scaleY(var(--ry,1))}.rc-rx{transform:scaleX(var(--rx,.75))}.rc-dg{transform:scale(var(--rd,.42));opacity:var(--dg,.5)}
-#rc-sky button.rc-star.dim{--dg:0;opacity:.5;filter:grayscale(.85)}
 .rc-star.sel{outline:1px solid rgba(255,227,160,.55);outline-offset:2px}
 .rc-star.new{animation:rcNew 1.9s cubic-bezier(.2,.9,.3,1)}@keyframes rcNew{0%{transform:scale(0);opacity:0}45%{transform:scale(2.3);opacity:1}100%{transform:none}}
-.rc-tell{flex:none;display:none;padding:12px 16px 14px;border-top:1px solid #3d4d69;background:#1a2540}
+.rc-tell{position:absolute;left:0;right:0;bottom:0;z-index:12;display:none;padding:12px 16px 14px;border-top:1px solid #3d4d69;background:#1a2540}
 .rc-tell.on{display:block}.rc-tell>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.rc-tell b{font:700 17px/1.4 "Gowun Batang",serif;color:#ffe3a0}.rc-tell small{color:#a9b0c2;font-size:12.5px}
 .rc-tell p{max-height:92px;overflow:auto;margin:4px 0 10px!important;color:#e4ddcc;font-size:14.5px;line-height:1.6;word-break:keep-all}
 #rc-sky button.rc-again{width:100%;min-height:44px;border-color:#d9bd7c;border-radius:12px;background:#d9bd7c;color:#14203a;font-weight:700;font-size:15px;box-shadow:none}
@@ -99,4 +103,4 @@
 .rc-take-row{display:flex}.rc-take-row>button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}.rc-take svg{width:21px;height:21px}
 @media(max-width:360px){#bar button{width:32px}#bar span{font-size:12px;padding-left:5px}}
 #th button.rc-remind{align-self:center;min-height:42px;padding:0 18px;border-color:#d9bd7c;border-radius:21px;background:#26324f;color:#ffe3a0;font-weight:700}
-@media(prefers-reduced-motion:reduce){.rc-stair.on::before,.rc-star .rc-sv,.rc-star.new,.rc-newstar .rc-sv,#rc-card::before,#rc-card .cko{animation:none}.rc-stair.on::before{opacity:.8}}
+@media(prefers-reduced-motion:reduce){.rc-stair.on::before,.rc-star .rc-sv.rc-sv,.rc-star.new,.rc-newstar .rc-sv,#rc-card::before,#rc-card .cko{animation:none}.rc-stair.on::before{opacity:.8}.rc-cs,#rc-sky button.rc-star.up,#rc-sky button.rc-nm{transition:none}}

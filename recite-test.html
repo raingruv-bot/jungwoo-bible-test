@@ -22,16 +22,16 @@ iframe{flex:1;width:100%;min-height:0;border:0}
   <div class="row"><button data-d="-1">− 하루</button><span class="day" id="day">여는 중…</span><button data-d="1">+ 하루</button><button data-d="7">+ 7일</button></div>
   <div class="row"><button id="add">구절 3개 담기</button><button data-r="ok">오늘 것 기억남</button><button data-r="meh">헷갈림</button><button data-r="miss">잊음</button></div>
   <div class="row"><button id="sky">하늘 보기</button><button id="home">암송 첫 화면</button><button id="wipe">모두 지우기</button></div>
-  <details open><summary id="sum">구절</summary><table><thead><tr><th>구절</th><th>칸</th><th>다음 복습</th><th>별 크기</th><th>밝기</th></tr></thead><tbody id="tb"></tbody></table></details>
+  <details open><summary id="sum">구절</summary><table><thead><tr><th>구절</th><th>칸</th><th>다음 복습</th><th>뒤로 밀림</th><th>떠오름</th></tr></thead><tbody id="tb"></tbody></table></details>
 </div>
 <iframe id="app" src="index.html?noframe&rctest" allow="microphone; autoplay"></iframe>
 <script>
 const $=s=>document.querySelector(s),app=$("#app");let run=null;   // run(글) = 앱 안에서 돌리기
 const go=async js=>{const r=await run(`(async()=>{${js}})()`);paint();return r};
 function paint(){
-  const L=run(`(()=>{const D=rcRead(),t=rcToday(),n=rcDue(D,t).length;return JSON.stringify({t,n,items:D.items.map(i=>({r:rcRef(i),lv:i.lv,step:i.step,due:i.due,w:i.due&&i.lv?rcWhen(t,i.due):"",dim:rcDim(i,t),f:(i.lv-1)/(RC.gaps.length-1)})),s:D.streak.n,rest:rcRestLeft(D,t)})})()`),o=JSON.parse(L);
+  const L=run(`(()=>{const D=rcRead(),t=rcToday(),n=rcDue(D,t).length;return JSON.stringify({t,n,items:D.items.map(i=>({r:rcRef(i),lv:i.lv,step:i.step,due:i.due,w:i.due&&i.lv?rcWhen(t,i.due):"",up:rcDue(D,t).some(x=>x.id===i.id),far:rcFar(i,t)})),s:D.streak.n,rest:rcRestLeft(D,t)})})()`),o=JSON.parse(L);
   $("#day").textContent=o.t;$("#sum").textContent=`오늘 복습 ${o.n}구절 · 연속 ${o.s}일 · 쉬어 가는 날 ${o.rest}번 남음`;
-  $("#tb").innerHTML=o.items.map(i=>`<tr><td>${i.r}</td><td>${i.lv?i.lv+"/6":i.step+"계단"}</td><td>${i.lv?i.due.slice(5)+" ("+i.w+")":"—"}</td><td>${i.lv?Math.round(30+46*i.f)+"px":"—"}</td><td>${i.lv?i.dim?"흐림":(.62+.38*i.f).toFixed(2):"—"}</td></tr>`).join("")||'<tr><td colspan="5">아직 없어요. [구절 3개 담기]를 눌러 보세요</td></tr>';
+  $("#tb").innerHTML=o.items.map(i=>`<tr><td>${i.r}</td><td>${i.lv?i.lv+"/6":i.step+"계단"}</td><td>${i.lv?i.due.slice(5)+" ("+i.w+")":"—"}</td><td>${i.lv?Math.round(i.far*100)+"%":"—"}</td><td>${i.up?"★":""}</td></tr>`).join("")||'<tr><td colspan="5">아직 없어요. [구절 3개 담기]를 눌러 보세요</td></tr>';
 }
 // 하늘을 보고 있었으면 하늘을, 아니면 첫 화면을 다시 그림
 const again='if(rcCardEl.classList.contains("on"))rcCardClose();else if(rcSkyEl.classList.contains("on"))await rcSky();else{rcTick(rcRead());rcPaint()}';

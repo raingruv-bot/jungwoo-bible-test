@@ -10,9 +10,9 @@ const RC={
   daily:5,                 // 하루 복습 최대 구절(더 밀린 것은 다음 날로)
   restPerWeek:1,           // 쉬어 가는 날(월~일 한 주에)
   blank:[.25,.45,.65],     // 빈칸 계단에서 가리는 어절 비율([더 가리기]를 누를 때마다 다음 값)
-  dimAfter:2,              // 복습 날을 간격의 이만큼 배 넘기면 별이 흐려짐(사라지지 않음)
+  far:.42,blur:3,          // 뒤로 밀린 별자리: 가장 큰 크기(맨 앞이 1), 가장 많이 흐릴 때(px)
+  group:7,                 // '내가 담은 구절'은 이만큼씩 묶어 별자리 하나
   skyName:"말씀 별자리",    // 하늘 이름(2026-12-31 제이쌤이 고름)
-  lines:false,             // true면 한 프로그램의 별들을 선으로 이어 별자리처럼
   stairs:true,             // 하늘 아래 '천국의 계단'(그림 img/recite/sky.webp). false면 계단 없는 밤하늘
   repeat:3,rest:1,         // 듣기: 몇 번 되풀이, 사이 쉼(초)
   peek:1.5,                // 빈칸을 누르면 보이는 시간(초)
@@ -49,7 +49,8 @@ function rcPut(D,{b,c,v1,v2=v1},program="mine"){   // 없으면 새로 담기
 }
 const rcReviewed=(D,t)=>D.items.filter(i=>i.lv>0&&i.first!==t&&i.hist.at(-1)?.d===t).length;
 const rcOver=(D,t)=>D.items.filter(i=>i.lv>0&&i.due<=t).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:a.lv-b.lv);   // 복습할 날이 된 것 모두(오래된 것부터)
-const rcDue=(D,t=rcToday())=>rcOver(D,t).slice(0,Math.max(0,RC.daily-rcReviewed(D,t)));   // 그중 오늘 할 것
+const rcAgain=(D,t)=>D.items.filter(i=>i.lv>0&&i.again===t&&i.due>t);   // 오늘 [잊음]을 누른 것: 떠올릴 때까지 그날 다시 떠오름
+const rcDue=(D,t=rcToday())=>[...rcOver(D,t).slice(0,Math.max(0,RC.daily-rcReviewed(D,t))),...rcAgain(D,t)];   // 그중 오늘 할 것 = 하늘에서 앞으로 떠오른 별
 const rcDueCount=()=>rcDue(rcRead()).length;
 const rcMonday=s=>rcPlus(s,-((new Date(s+"T12:00").getDay()+6)%7));
 // 연속 일수: 어제까지 빠진 날을 셈 — 복습할 것이 있었는데 쉰 날은 그 주의 '쉬어 가는 날'을 쓰고, 다 썼으면 0부터. 복습할 게 없던 날은 그냥 지나감
@@ -65,6 +66,7 @@ function rcDay(D,t=rcToday()){rcTick(D,t);if(!D.days.includes(t)){D.days.push(t)
 /* 채점(ok 기억남 / meh 헷갈림 / miss 잊음). 돌려주는 것 = {star 새 별, early 복습 날 전이라 그대로} */
 function rcGrade(D,it,r,t=rcToday()){
   rcDay(D,t);const out={star:false,early:it.lv>0&&it.due>t&&r!=="miss"};it.last=t;
+  if(it.lv&&it.again===t){if(r!=="miss")delete it.again;return out}   // 오늘 잊었던 것을 다시: 떠올리면 끝, 또 잊으면 그대로 떠 있음(칸은 한 번만 내려감)
   if(out.early)return out;   // 복습 날 전에 한 번 더 해 본 것: 다음 복습 날은 안 바뀜
   it.hist=[...it.hist,{d:t,r}].slice(-20);
   if(!it.lv){   // 처음 외우는 중
@@ -72,9 +74,10 @@ function rcGrade(D,it,r,t=rcToday()){
     else it.step=r==="miss"?1:RC.steps;
     return out;
   }
-  it.lv=Math.max(1,Math.min(RC.gaps.length,it.lv+(r==="ok"?1:r==="miss"?-1:0)));it.due=rcPlus(t,RC.gaps[it.lv-1]);return out;
+  it.lv=Math.max(1,Math.min(RC.gaps.length,it.lv+(r==="ok"?1:r==="miss"?-1:0)));it.due=rcPlus(t,RC.gaps[it.lv-1]);if(r==="miss")it.again=t;else delete it.again;return out;
 }
-const rcDim=(i,t=rcToday())=>i.lv>0&&rcDays(i.due,t)>RC.gaps[i.lv-1]*RC.dimAfter;   // 흐려진 별
+// 얼마나 뒤로 밀렸나 0(방금)~1: 기억이 옅어지는 셈(p = 2^(-지난 날/간격), Settles·Meeder 2016). 오래 외운 것일수록 천천히 밀림
+const rcFar=(i,t=rcToday())=>1-2**(-Math.max(0,rcDays(i.last||t,t))/RC.gaps[Math.max(1,i.lv)-1]);
 // 내 기록 가져오기(js/backup.js): 구절마다 더 많이 외운 쪽(lv 큰 쪽, 같으면 last가 늦은 쪽)
 function rcMerge(a,b){
   const A=rcClean(a),B=rcClean(b),m=new Map(A.items.map(i=>[i.id,i]));
@@ -141,7 +144,7 @@ rcShade.append(thBtn("th-out",()=>rcSheetClose()),rcSheetEl);rcShade.firstChild.
 rcEl.append(rcBody,rcShade);document.body.append(rcEl,rcSkyEl,rcCardEl);scrollHint(rcEl,{down:false,top:false});
 function rcPaint(){
   const t=rcToday(),D=rcTick(rcRead(),t);rcGive(D,t);rcSave(D);
-  const due=rcDue(D,t),late=rcOver(D,t).length-due.length,now=D.items.filter(i=>!i.lv),next=D.items.filter(i=>i.lv&&i.due>t).map(i=>i.due).sort()[0];
+  const due=rcDue(D,t),late=rcOver(D,t).length+rcAgain(D,t).length-due.length,now=D.items.filter(i=>!i.lv),next=D.items.filter(i=>i.lv&&i.due>t).map(i=>i.due).sort()[0];
   const chip=i=>el("i",{textContent:rcRef(i)});
   const today=thDiv("rc-today",thDiv("th-h",el("h2",{textContent:"오늘 복습"}),el("span",{textContent:due.length?`${due.length}구절`:""})),
     ...(due.length?[thDiv("rc-chips",...due.map(chip)),...(late?[el("p",{className:"rc-dim",textContent:`밀린 ${late}구절은 내일로 미뤄 두었어요`})]:[])]
@@ -271,7 +274,7 @@ function rcGuide(){
   g.className="rc-guide";
   if(S.mode==="show"){g.classList.add("grade");
     const early=S.lv>0&&S.due>rcToday(),after=n=>rcWhen("2000-01-01",rcPlus("2000-01-01",n)),gap=d=>RC.gaps[Math.max(1,Math.min(RC.gaps.length,S.lv+d))-1];
-    const L=S.lv?[["ok","기억남",early?"복습 날 그대로":after(gap(1))+" 다시"],["meh","헷갈림",early?"복습 날 그대로":after(gap(0))+" 다시"],["miss","잊음",after(gap(-1))+" 다시"]]:[["ok","기억남","내일 다시"],["meh","헷갈림","오늘 한 번 더"],["miss","잊음","처음 계단부터"]];
+    const L=S.lv?[["ok","기억남",early?"복습 날 그대로":after(gap(1))+" 다시"],["meh","헷갈림",early?"복습 날 그대로":after(gap(0))+" 다시"],["miss","잊음","오늘 한 번 더"]]:[["ok","기억남","내일 다시"],["meh","헷갈림","오늘 한 번 더"],["miss","잊음","처음 계단부터"]];
     g.replaceChildren(t(S.pre==="ok"?"다 떠올리셨어요!":"얼마나 떠올랐나요?"),thDiv("rc-gr",...L.map(([r,a,b])=>{const x=thBtn("rc-b g-"+r+(S.pre===r?" on":""),()=>{if(S.pre){S.pre=r;rcGuide()}else rcDone(r)},el("b",{textContent:a}),el("small",{textContent:b}));x.setAttribute("aria-pressed",String(S.pre===r));return x})),
       ...(S.pre?[btn("이대로 저장",()=>rcDone(S.pre),"","main")]:[]));return}
   if(S.mode==="listen"){g.replaceChildren(t("듣고 있어요. 소리 내어 외워 보세요"),thDiv("rc-bs",btn("그만 듣기",()=>{rcQuiet();S.mode="";rcPaintCard()},"stop"),btn("확인",()=>rcShow(""),"")));return}
@@ -344,7 +347,9 @@ function rcDone(r){
       [["하늘 보러 가기",()=>{rcCardClose();rcSky(it.id)},true],["다음 카드",go]],go);return}
   if(!was&&r==="miss"){toast("괜찮아요. 처음 계단부터 다시 걸어요");rcDraw();return}
   if(!was&&r==="meh"){toast("오늘 한 번 더 떠올려 봐요");rcDraw();return}
-  toast(`다음 복습은 ${rcWhen(rcToday(),it.due)}예요`);rcMove(1,true);
+  if(r==="miss"&&it.again){if(R.review)R.list.push(it);toast(R.review?"괜찮아요. 잠시 뒤 한 번 더 떠올려 봐요":"괜찮아요. 오늘 한 번 더 떠오를 거예요")}
+  else toast(`다음 복습은 ${rcWhen(rcToday(),it.due)}예요`);
+  rcMove(1,true);
 }
 function rcMove(d,done){   // 옆 카드로. done = 채점하고 넘어감
   const i=R.i+d;
@@ -388,33 +393,75 @@ function rcStairSvg(){   // 그림이 없을 때 대신 그리는 '천국의 계
   for(let i=0;i<n;i++){const x=i*w,y=101-9-i*9,o=(.35+.65*i/(n-1)).toFixed(2);s+=`<g opacity="${o}"><path d="M${x} ${y}h${w}v120h${-w}z" fill="url(#rcsf)"/><path d="M${x} ${y}l13-11h${w}l-13 11z" fill="#f4e8c8"/><path d="M${x} ${y}h${w}M${x+w} ${y}v120" stroke="#fff3cf" stroke-width=".8" opacity=".8" fill="none"/></g>`}
   return s+"</svg>";
 }
+/* 말씀 별자리(2026-12-31 제이쌤): 한 프로그램 = 별자리 하나. 방금 외운(복습한) 별자리가 맨 앞에 또렷하고, 날이 지날수록 작아지고 초점이 흐려지며 뒤로 밀림(rcFar).
+   복습할 때가 된 별은 그 별만 앞으로 떠올라(.up) 복습할 때까지 남아 있음. 뒤의 별자리를 누르면 잠깐 앞으로 나옴 */
+const RC_SHAPE={   // 뜻에 맞춘 모양(0~200, 절 차례). 없는 것은 rcShape가 겹치지 않는 물결로
+  star43:[[100,100]],star28:[[70,160],[130,46]],star26:[[52,186],[72,100],[100,20],[128,100],[148,186]],   // 요 3:16 · 좁은 문 · 기도하는 손
+  star16:[[62,62],[88,22],[128,34],[132,80],[118,132],[106,190]],star56:[[100,178],[28,84],[100,58],[172,84]],   // 목자의 지팡이 · 하트
+  star59:[[100,12],[150,34],[176,40],[170,104],[140,154],[100,188],[60,154],[30,104],[24,40]],   // 방패
+  star11:[[8,184],[8,128],[8,72],[20,34],[46,16],[72,34],[84,72],[84,128],[84,184],[116,184],[116,128],[116,72],[128,34],[154,16],[180,34],[192,72],[192,184]]};   // 두 돌판
+const RC_LOOP=["star56","star59"];   // 끝과 처음도 잇는 것
+const rcShape=(id,n)=>RC_SHAPE[id]?.length===n?RC_SHAPE[id]:n<2?[[100,100]]:Array.from({length:n},(_,i)=>[24+152*i/(n-1),100+46*Math.sin(i*1.9+rcRnd(id,"s")*6)+26*(rcRnd(id,"y"+i)-.5)]);
+function rcSkies(D,t){   // 별자리 묶음: 앞(방금 본 것)부터
+  const used=new Set(),out=[],add=(id,name,stars)=>{const on=stars.filter(i=>i?.lv>0);if(!on.length)return;on.forEach(i=>used.add(i.id));out.push({id,name,stars,far:Math.min(...on.map(i=>rcFar(i,t))),last:on.map(i=>i.last||"").sort().at(-1)})};
+  for(const p of rcProgs||[])add(p.id,p.title,p.verses.map(v=>{const i=rcHas(D,v);return i&&(i.program===p.id||D.progs[p.id])?i:null}));
+  const rest=D.items.filter(i=>i.lv>0&&!used.has(i.id));
+  for(let k=0;k<rest.length;k+=RC.group)add("mine"+k,RC_MINE.title+(k?" "+(k/RC.group+1):""),rest.slice(k,k+RC.group));
+  return out.sort((a,b)=>a.far-b.far||(a.last<b.last?1:a.last>b.last?-1:0));
+}
+const RC_BACK=[[.2,.22],[.81,.2],[.14,.5],[.87,.46],[.5,.13],[.17,.69],[.85,.62],[.36,.8],[.33,.13],[.67,.12]];   // 뒤쪽 자리(가까운 순서)
+const RC_UP=[[],[[.5,.44]],[[.5,.38],[.31,.6]],[[.5,.32],[.29,.5],[.68,.58]],[[.36,.3],[.68,.4],[.3,.53],[.66,.64]],[[.5,.25],[.27,.38],[.66,.42],[.33,.58],[.68,.65]]];   // 떠오른 별 자리(개수마다)
 async function rcSky(fresh=""){
   if(!rcProgs)await rcLoadProgs();
-  const t=rcToday(),D=rcRead(),S=D.items.filter(i=>i.lv>0),num=(n,s)=>thDiv("",el("b",{textContent:n}),el("small",{textContent:s}));
+  const t=rcToday(),D=rcRead(),S=D.items.filter(i=>i.lv>0),due=rcDue(D,t),dueId=new Set(due.map(i=>i.id)),G=rcSkies(D,t);
+  let focus=fresh?G.find(g=>g.stars.some(i=>i?.id===fresh))?.id||"":"",hits=[];   // focus = 손으로 앞으로 불러낸 별자리
   const box=thDiv("rc-box"+(RC.stairs?"":" plain"));
   const drawn=()=>{box.classList.add("plain");let d="";for(let k=0;k<90;k++)d+=`<circle cx="${(rcRnd("dust",k)*100).toFixed(1)}" cy="${(rcRnd("dusty",k)*100).toFixed(1)}" r="${(.08+.2*rcRnd("dustr",k)).toFixed(2)}" opacity="${(.25+.5*rcRnd("dusto",k)).toFixed(2)}"/>`;
     box.insertAdjacentHTML("afterbegin",`<svg class="rc-dust" viewBox="0 0 100 100" preserveAspectRatio="none" fill="#dfe6ff" aria-hidden="true">${d}</svg>${RC.stairs?rcStairSvg():""}`)};
   if(RC.stairs)box.append(el("img",{alt:"",className:"rc-bg",src:"img/recite/sky.webp?v=1",draggable:false,onerror(){this.remove();drawn()}}));else drawn();
-  const pos=i=>[8+84*rcRnd(i.id,"px"),19+53*rcRnd(i.id,"py")];   // %: 위 안내 글과 아래 계단을 비켜서
-  if(RC.lines)for(const p of [RC_MINE,...rcProgs]){const V=rcVerses(D,p.id).map(v=>rcHas(D,v)).filter(i=>i?.lv>0);if(V.length<2)continue;const P=V.map(pos);
-    box.insertAdjacentHTML("beforeend",`<svg class="rc-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${P.map(q=>q.join()).join(" ")}"/></svg>`);const nm=el("i",{className:"rc-nm",textContent:p.title});nm.style.cssText=`left:${P[0][0]}%;top:${P[0][1]}%`;box.append(nm)}
-  for(const i of S){const [x,y]=pos(i),b=thBtn("rc-star"+(rcDim(i,t)?" dim":"")+(i.id===fresh?" new":""),()=>rcTell(i),),f=(i.lv-1)/(RC.gaps.length-1);
-    b.innerHTML=rcStarSvg(i);b.dataset.id=i.id;b.dataset.lv=i.lv;b.setAttribute("aria-label",rcKo(i));
-    b.style.cssText=`left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--s:${Math.round(30+46*f)}px;--o:${(.62+.38*f).toFixed(2)};--tw:${(3+3*rcRnd(i.id,"w")).toFixed(2)}s;--td:-${(6*rcRnd(i.id,"q")).toFixed(2)}s`;box.append(b)}
-  box.append(el("p",{className:"rc-tip",innerHTML:S.length?"<span>밝을수록 오래 기억한 구절이에요.</span> <span>흐린 별은 복습할 때가 지났어요</span>":"다섯 계단을 다 오르면 여기에 첫 별이 떠요"}));
-  // 별이 가까이 붙어 있어도 누른 자리에서 가장 가까운 별
-  box.onclick=e=>{if(e.target.closest("button"))return;const r=box.getBoundingClientRect();let best=null,d=34;for(const i of S){const [x,y]=pos(i),q=Math.hypot(r.left+r.width*x/100-e.clientX,r.top+r.height*y/100-e.clientY);if(q<d){d=q;best=i}}if(best)rcTell(best);else rcSkyEl.querySelector(".rc-tell").classList.remove("on")};
+  const star=(i,size,cls="")=>{const b=thBtn("rc-star"+cls,()=>rcTell(i));b.innerHTML=rcStarSvg(i);b.dataset.id=i.id;b.dataset.lv=i.lv;b.setAttribute("aria-label",rcKo(i));
+    b.style.cssText=`--s:${size}px;--o:${(.7+.06*(i.lv-1)).toFixed(2)};--tw:${(3+3*rcRnd(i.id,"w")).toFixed(2)}s;--td:-${(6*rcRnd(i.id,"q")).toFixed(2)}s`;return b};
+  for(const g of G){
+    const P=g.P=rcShape(g.id,g.stars.length),n=P.length,on=k=>g.stars[k]?.lv>0,loop=RC_LOOP.includes(g.id)&&n>2;let d="";
+    for(let k=0;k<n-1+(loop?1:0);k++)if(on(k)&&on((k+1)%n))d+=`M${P[k]}L${P[(k+1)%n]}`;
+    g.el=thDiv("rc-cs");g.el.dataset.cs=g.id;
+    g.el.innerHTML=`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="${d}"/>${P.map((p,k)=>on(k)&&!dueId.has(g.stars[k].id)?"":`<circle cx="${p[0]}" cy="${p[1]}" r="2.4"/>`).join("")}</svg>`;   // 작은 점 = 아직 안 외운 절, 앞으로 떠오른 별의 빈자리
+    g.stars.forEach((i,k)=>{if(!on(k)||dueId.has(i.id))return;const b=star(i,Math.round((44+6*i.lv)*(n>10?.62:1)),i.id===fresh?" new":"");b.style.left=P[k][0]+"px";b.style.top=P[k][1]+"px";g.el.append(b)});
+    const nm=thBtn("rc-nm",()=>{focus=g.id;lay()},g.name);nm.setAttribute("aria-label",g.name+" 앞으로");g.el.append(nm);box.append(g.el);
+  }
+  const ups=due.map((i,k)=>{const b=star(i,due.length<3?(k?84:120):78," up");b.append(el("b",{textContent:rcRef(i)+(due.length<3&&!k?" · 오늘 다시 만나요":"")}));box.append(b);return b});
+  const go=thBtn("rc-meet",()=>rcReview(),`떠오른 별 ${due.length}개 만나기`);if(due.length)box.append(go);
+  box.append(el("p",{className:"rc-tip",innerHTML:S.length?due.length?"<span>잊을 때쯤 된 별이 앞으로 떠올랐어요</span>":"<span>외운 지 오래된 별은 뒤로 물러나고,</span> <span>잊을 때쯤 다시 떠올라요</span>":"다섯 계단을 다 오르면 여기에 첫 별이 떠요"}));
+  function lay(pre){   // 자리·크기·흐림 넣기(바뀌면 css가 미끄러지듯 옮겨 줌)
+    const W=box.clientWidth,H=box.clientHeight,u=Math.min(W/320,H/500,1.7),front=focus||(due.length?"":G[0]?.id);let k=0;hits=[];
+    for(const g of G){const f=g.id===front,q=Math.min(1,k/8);let x=.5,y=.42,z=1.05*u,blur=0,o=1;
+      if(f){if(!focus){z*=1-.3*g.far;blur=1.2*Math.max(0,g.far-.3);o=1-.3*g.far}}   // 맨 앞이라도 오래되면 조금 물러남
+      else{[x,y]=RC_BACK[k]||[.1+.8*rcRnd(g.id,"x"),.1+.5*rcRnd(g.id,"z")];const m=Math.max(g.far,q);z=u*RC.far*(1-.5*m);blur=RC.blur*(.45+.55*m);o=.66-.32*m;k++}
+      g.el.classList.toggle("front",f);g.el.querySelectorAll(".rc-star").forEach(b=>b.tabIndex=f?0:-1);g.el.style.cssText=`transform:translate(${(x*W).toFixed(1)}px,${(y*H).toFixed(1)}px) scale(${(pre?z*.8:z).toFixed(3)});filter:${blur?`blur(${(blur/z).toFixed(1)}px)`:"none"};opacity:${pre?0:o.toFixed(2)};z-index:${f?5:1}`;
+      if(f)g.stars.forEach((i,n)=>{if(i?.lv>0&&!dueId.has(i.id))hits.push([x*W+(g.P[n][0]-100)*z,y*H+(g.P[n][1]-100)*z,34,()=>rcTell(i)])});
+      else hits.push([x*W,y*H,Math.max(34,100*z),()=>{focus=g.id;lay()},1]);
+    }
+    ups.forEach((b,n)=>{const [x,y]=(RC_UP[due.length]||[])[n]||[.2+.6*rcRnd(due[n].id,"x"),.25+.4*rcRnd(due[n].id,"z")];b.style.left=x*W+"px";b.style.top=y*H+"px";b.classList.toggle("on",!pre&&!focus);b.inert=!!focus;if(!focus)hits.push([x*W,y*H+10,46,()=>rcTell(due[n])])});
+  }
+  // 누른 자리에서 가장 가까운 별(없으면 뒤쪽 별자리). 빈 하늘이면 처음 모습으로
+  box.onclick=e=>{if(e.target.closest("button"))return;const r=box.getBoundingClientRect();let best=null,d=1e9;for(const h of hits){const q=Math.hypot(r.left+h[0]-e.clientX,r.top+h[1]-e.clientY);if(q<h[2]&&q+(h[4]?1e3:0)<d){d=q+(h[4]?1e3:0);best=h}}
+    rcTellOff();if(best)best[3]();else if(focus){focus="";lay()}};
   const back=thBtn("rc-x",()=>rcSkyClose());back.append(cardIcon("back"));back.setAttribute("aria-label","뒤로");rcSkyEl.setAttribute("aria-label",RC.skyName);
-  rcSkyEl.replaceChildren(thDiv("rc-skytop",back,el("h1",{textContent:RC.skyName})),thDiv("rc-nums",num(S.length,"외운 구절"),num(S.filter(i=>i.first===t).length,"오늘 뜬 별"),num(rcOver(D,t).length,"복습할 별")),box,thDiv("rc-tell"));
-  rcSkyEl.classList.add("on");rcTheme();
+  rcSkyEl.replaceChildren(thDiv("rc-skytop",back,el("h1",{textContent:RC.skyName}),el("p",{className:"rc-nums",innerHTML:`<span>외운 구절 <b>${S.length}</b></span><span>오늘 뜬 별 <b>${S.filter(i=>i.first===t).length}</b></span>`})),box,thDiv("rc-tell"));
+  rcSkyEl.classList.add("on");rcTheme();rcSkyEl.lay=lay;lay(true);box.offsetWidth;lay();
 }
+addEventListener("resize",()=>{if(rcSkyEl.classList.contains("on"))rcSkyEl.lay?.()});
+function rcTellOff(){rcSkyEl.querySelector(".rc-tell")?.classList.remove("on");rcSkyEl.querySelectorAll(".rc-star.sel").forEach(b=>b.classList.remove("sel"))}
 async function rcTell(i){   // 별을 누르면: 주소 + 글 + [복습]
-  const n=rcSkyEl.querySelector(".rc-tell");try{await book("ko",i.b)}catch{}
+  const n=rcSkyEl.querySelector(".rc-tell"),t=rcToday();try{await book("ko",i.b)}catch{}
   const s=[];for(let v=i.v1;v<=i.v2;v++){const t=data.ko[i.b]?.[i.c]?.[v];if(!ttsSkip(t))s.push(t)}
-  n.replaceChildren(thDiv("",el("b",{textContent:rcKo(i)}),el("small",{textContent:`다음 복습 ${rcWhen(rcToday(),i.due)}`})),el("p",{textContent:s.join(" ")}),thBtn("rc-again",()=>rcPractice({list:[i],i:0,prog:i.program,review:true}),"복습"));
+  n.replaceChildren(thDiv("",el("b",{textContent:rcKo(i)}),el("small",{textContent:i.again===t?"오늘 한 번 더":`다음 복습 ${rcWhen(t,i.due)}`})),el("p",{textContent:s.join(" ")}),thBtn("rc-again",()=>rcPractice({list:[i],i:0,prog:i.program,review:true}),"복습"));
   n.classList.add("on");rcSkyEl.querySelectorAll(".rc-star").forEach(b=>b.classList.toggle("sel",b.dataset.id===i.id));
 }
 function rcSkyClose(){rcSkyEl.classList.remove("on");rcSkyEl.textContent="";if(rcEl.classList.contains("on"))rcPaint();rcTheme()}
+
+// 시작 화면 [암송모드] 버튼 안 작은 글: 떠오른 별이 있을 때만
+function rcBadge(){const b=$("#start .st-recite>span");if(!b)return;const n=rcDueCount();b.querySelector("small")?.remove();if(n)b.append(el("small",{textContent:`✦ 별 ${n}개가 떠올랐어요`}))}
 
 /* ── ⑧ 여닫기 ── rcOpen() = 암송 첫 화면(시작 화면 [암송모드]), 둘째 값 = 첫 화면을 닫은 뒤 할 일, rcOpen(true) = 오늘 복습 바로 시작 */
 const rcOn=()=>[rcEl,rcSkyEl,rcCardEl].some(x=>x.classList.contains("on"));
@@ -443,5 +490,6 @@ addEventListener("keydown",e=>{   // 키보드: Esc = 닫기, ←→ = 옆 구�
 },true);
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){if(rcS?.play){rcQuiet();rcGuide()}}   // 화면이 꺼지면 듣기 멈춤(읽어주기와 같게)
-  else{if(R){rcLock=null;rcWake(true)}else if(rcEl.classList.contains("on"))rcPaint()}   // 날짜가 바뀌었을 수 있음
+  else{if(R){rcLock=null;rcWake(true)}else if(rcEl.classList.contains("on"))rcPaint();rcBadge()}   // 날짜가 바뀌었을 수 있음
 });
+rcBadge();
