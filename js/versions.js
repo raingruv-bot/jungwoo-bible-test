@@ -11,7 +11,7 @@ const VERS=[   // mb = 받는 양(tools/make_versions.py가 알려 줌), src = �
   {id:"en",lang:"en",chip:"Eng(BSB)",name:"Berean Standard Bible(BSB)",mb:1.3,src:"berean.bible · 퍼블릭 도메인"},
   {id:"kjv",lang:"en",chip:"Eng(KJV)",name:"King James Version(KJV)",mb:1.3,src:"ebible.org(eng-kjv) · 퍼블릭 도메인"},
   {id:"web",lang:"en",chip:"Eng(WEB)",name:"World English Bible(WEB)",mb:1.3,src:"ebible.org(engwebp) · 퍼블릭 도메인"},
-  {id:"ja",lang:"ja",chip:"日本語(口語訳)",name:"口語訳聖書(1954·1955 초판)",mb:1.4,src:"日本聖書協会 · 글 자료 shingokmg/bible-ja-kougo-1955(CC BY 4.0, 절 자리만 앱에 맞춤)"},
+  {id:"ja",lang:"ja",chip:"日本語(口語訳)",name:"口語訳聖書(1954·1955 초판)",mb:1.5,src:"日本聖書協会 · 글 자료 shingokmg/bible-ja-kougo-1955(CC BY 4.0, 절 자리만 앱에 맞춤)"},
   {id:"es",lang:"es",chip:"Español(RV1909)",name:"Reina-Valera 1909",mb:1.3,src:"ebible.org(spaRV1909) · 퍼블릭 도메인"},
   {id:"fr",lang:"fr",chip:"Français(LSG)",name:"Louis Segond 1910(LSG)",mb:1.4,src:"ebible.org(fraLSG) · 퍼블릭 도메인"}];
 const VER=Object.fromEntries(VERS.map(v=>[v.id,v]));
