@@ -10,7 +10,7 @@ const tongPos=(b,c)=>tongList(tongNow().pid).findIndex(x=>x[0]===b&&x[1]===c);
 nextPlace=d=>{const i=tongPos(st.b,st.c);return i<0?null:tongList(tongNow().pid)[i+d]||null};
 // 장이 바뀔 때(tong/js/flow.js tfChapter): 읽을 차례인 장을 마치고 바로 다음 장으로 갔을 때만 자리가 앞으로(하루 분량을 넘어도 계속)
 function tongKeep(){
-  if(tongP&&tongPos(st.b,st.c)===tongRead(tongP)+1){tongP.at=[st.b,st.c];tongSave()}
+  if(tongP&&tongPos(st.b,st.c)===tongRead(tongP)+1){tongP.at=[st.b,st.c];tongSave();grape.paint()}
 }
 
 // 처음 안내 팝업(#hint)은 통독모드에선 당분간 안 띄움(2026-12-21 제이쌤 — 기능이 정해지면 다른 모습으로 다시)
@@ -47,21 +47,21 @@ addEventListener("scroll",tongSoon,{passive:true});addEventListener("resize",ton
 new MutationObserver(tongSoon).observe($("#main"),{childList:true});
 tongSoon();
 
-/* ── 황금 포도(2026-12-27 제이쌤) ── 통독마다 따로. 포도알 = 1회 분량을 마칠 때마다 한 알(하루에 여러 알도 됨, 2026-12-30 제이쌤) */
-// 이 장을 마치면 포도알이 열리나 = 읽을 차례인 장이고, 1회 분량의 마지막 장
+/* ── 황금 포도(2026-12-27 제이쌤) ── 통독마다 따로. 포도알 = 읽은 장 4장에 한 알(2026-12-30 제이쌤, 규칙은 js/grape.js). 축하는 1회 분량을 마칠 때, 작은 송이는 장을 마칠 때마다 바로 */
+// 이 장을 마치면 축하 화면이 뜨나 = 읽을 차례인 장이고, 1회 분량의 마지막 장
 const tongDayEnd=(b=st.b,c=st.c)=>!!tongP&&tongPos(b,c)===tongRead(tongP)&&tongIdx(b,c)===tongToday().length-1;
-const grape=createGrape({orb:tongOrb,base:12,days:()=>tongNow().days,done:()=>tongNow().done.length});
+const grape=createGrape({orb:tongOrb,total:()=>tongList(tongNow().pid).length,read:()=>tongGot(tongNow())});
 /* 1회 분량을 마침(tong/js/flow.js tfAmenSaid): 날짜부터 저장하고(축하 중에 앱을 꺼도 포도알은 남음) 축하 화면 → "계속 읽을까요?" → 다음 분량 첫 장 + 음성인식 / 통독 첫 화면.
    통독의 마지막 장이면 그 통독은 ended로 옮기고(카드에서 빠짐) [아멘] 뒤 첫 화면으로 */
 async function tongFinish(was="man"){
-  const e=tongP,nx=nextPlace(1),to=nx||[st.b,st.c];
+  const e=tongP,nx=nextPlace(1),to=nx||[st.b,st.c],d=tongDay(e),span={from:tongFrom(e.pid,e.days,d),to:tongFrom(e.pid,e.days,d+1)};   // span = 이번 분량의 장(0부터)
   e.done.push(tongDate());
   const all=!nx;
   if(nx)e.at=[...nx];
   else{e.end=tongDate();tongAll.active=tongAll.active.filter(x=>x!==e);tongAll.ended.push(e)}
   tongSave();
   tongOrb.fill(...to,GRAPE.fill);
-  const more=await grape.finish(e.done.length,all?null:thMore);   // 다 끝난 통독이 아니면 "계속 읽을까요?"(tong/js/home.js)
+  const more=await grape.finish({...span,round:e.done.length},all?null:thMore);   // 다 끝난 통독이 아니면 "계속 읽을까요?"(tong/js/home.js)
   if(all){tongOrb.free();tongHome();return}
   tongOrb.fresh(...to,tongLevel(...to));
   if(!more){tongOrb.free();tongHome();return}   // 오늘은 여기까지 → 통독 첫 화면(다음엔 [바로 읽기]가 다음 분량부터)

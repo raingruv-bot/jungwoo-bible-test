@@ -35,7 +35,7 @@ const thMore=()=>new Promise(r=>thAsk("th-more","통독 분량을 다 읽으셨�
 // 카드의 × = 통독 포기: 한 번 더 묻고, 기록을 지움
 function thQuit(e){
   const p=tongProg(e.pid);
-  thAsk("th-quit","정말로 통독을 포기하려 하시나요?",[el("p",{className:"th-what",textContent:`${p.title} · 황금포도 ${tongGrapes(e.days,e.done.length)}`}),
+  thAsk("th-quit","정말로 통독을 포기하려 하시나요?",[el("p",{className:"th-what",textContent:`${p.title} · 황금포도 ${tongGrapes(e.pid,tongGot(e))}`}),
     el("p",{textContent:"이미 읽었던 분량의 기록이 모두 초기화되어 사라집니다. 신중하게 생각하고 결정하시길 권면드립니다."})],
     [["포기 안 해요",()=>{},true],["정말로 포기하기",()=>{
       tongAll.active=tongAll.active.filter(x=>x!==e);if(tongP===e){tongP=null;grape.paint()}
@@ -48,7 +48,7 @@ function thCard(e){
   const pct=Math.round(tongRead(e)/C*100);
   const orb=el("div",{className:"th-orb",textContent:`${k}/${day.length}`});orb.setAttribute("aria-label",`현재 분량 ${day.length}장 중 ${k}장 마침`);orb.setAttribute("role","img");
   const c=el("article",{className:"th-card"},
-    thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}회째 · ${e.days}회 중 · 황금포도 ${tongGrapes(e.days,e.done.length)}`})),xBox(()=>thQuit(e),`${p.title} 포기하기`)),
+    thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}회째 · ${e.days}회 중 · 황금포도 ${tongGrapes(e.pid,tongGot(e))}`})),xBox(()=>thQuit(e),`${p.title} 포기하기`)),
     thDiv("th-c2",el("div",{},"현재 ",el("b",{textContent:tongRange(day)})),thBtn("th-read",()=>tongOpen(e),"바로 읽기")),
     thDiv("th-c3",thDiv("th-bar",el("i",{style:`width:${pct}%`})),el("small",{textContent:`전체 ${pct}% · 끝나는 날 ${tongEnd(e)}`})));
   c.style.setProperty("--ring",ring);c.style.setProperty("--lv",Math.round(k/day.length*100)+"%");return c;
@@ -104,7 +104,7 @@ function thEnded(){
   if(!list.length){thSay("아직 통독을 마친 적이 없어요");return}
   thSheet.replaceChildren(thDiv("th-grab",el("i"),thDiv("th-h",el("h2",{textContent:"끝낸 통독"}))),
     ...list.map(e=>{const p=tongProg(e.pid),pic=thDiv("th-pic",thImg(p)),day=thDay(e.end||e.done?.at(-1));pic.style.background=p.bg;
-      return thDiv("th-sh th-fin",pic,thDiv("",el("h3",{},p.title,thTimes(e.pid)),el("p",{textContent:p.range}),...(day?[el("p",{textContent:day+" 마침"})]:[]),el("p",{className:"gold",textContent:`황금포도 ${tongGrapes(e.days,e.days)}`})))}));
+      return thDiv("th-sh th-fin",pic,thDiv("",el("h3",{},p.title,thTimes(e.pid)),el("p",{textContent:p.range}),...(day?[el("p",{textContent:day+" 마침"})]:[]),el("p",{className:"gold",textContent:`황금포도 ${tongGrapes(e.pid,tongList(e.pid).length)}`})))}));
   scrollHint(thSheet);thShowSheet("끝낸 통독");
 }
 function thPaintSheet(){
