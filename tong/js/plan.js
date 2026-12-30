@@ -18,7 +18,7 @@ showHint=()=>{};
 
 /* 진행 구슬(js/orb.js, 2026-12-26 제이쌤 확정 시안): 띠 = 이 장을 읽은 만큼(스크롤 따라),
    금빛 물 = 오늘 분량 중 '마친 장'만큼(스크롤로는 안 움직이고, 장을 마칠 때 띠가 부어지며 한 칸씩 — 2026-12-26 제이쌤) */
-const tongOrb=createOrb({label2:"오늘분량"});
+const tongOrb=createOrb({label2:"1회분량"});
 // 이 장을 읽은 비율(0~1). 수동 = 장 끝 아멘 알약이 다 보일 때까지 내린 만큼 / 자동 = 금빛 줄이 지나간 절
 function tongPart(){
   const rows=$$("#main .v"),n=rows.length;if(!n)return 0;
@@ -47,21 +47,21 @@ addEventListener("scroll",tongSoon,{passive:true});addEventListener("resize",ton
 new MutationObserver(tongSoon).observe($("#main"),{childList:true});
 tongSoon();
 
-/* ── 황금 포도(2026-12-27 제이쌤) ── 통독마다 따로. 포도알 수 = 마친 날짜 수(같은 날은 한 번만) */
-// 이 장을 마치면 축하할 차례인가 = 현재 분량의 마지막 장이고 오늘 포도알을 아직 안 받았거나, 통독 전체의 마지막 장
-const tongDayEnd=(b=st.b,c=st.c)=>!!tongP&&tongPos(b,c)===tongRead(tongP)&&tongIdx(b,c)===tongToday().length-1&&(!tongP.done.includes(tongDate())||!nextPlace(1));
+/* ── 황금 포도(2026-12-27 제이쌤) ── 통독마다 따로. 포도알 = 1회 분량을 마칠 때마다 한 알(하루에 여러 알도 됨, 2026-12-30 제이쌤) */
+// 이 장을 마치면 포도알이 열리나 = 읽을 차례인 장이고, 1회 분량의 마지막 장
+const tongDayEnd=(b=st.b,c=st.c)=>!!tongP&&tongPos(b,c)===tongRead(tongP)&&tongIdx(b,c)===tongToday().length-1;
 const grape=createGrape({orb:tongOrb,base:12,days:()=>tongNow().days,done:()=>tongNow().done.length});
-/* 오늘 분량을 마침(tong/js/flow.js tfAmenSaid): 날짜부터 저장하고(축하 중에 앱을 꺼도 포도알은 남음) 축하 화면 → [아멘] 뒤 다음 날 첫 장으로.
-   통독의 마지막 장이면(미리 읽어 예정보다 빨라도 남은 알까지 다 열림) 그 통독은 ended로 옮기고(카드에서 빠짐) [아멘] 뒤 첫 화면으로 */
+/* 1회 분량을 마침(tong/js/flow.js tfAmenSaid): 날짜부터 저장하고(축하 중에 앱을 꺼도 포도알은 남음) 축하 화면 → [아멘] 뒤 다음 분량 첫 장으로.
+   통독의 마지막 장이면 그 통독은 ended로 옮기고(카드에서 빠짐) [아멘] 뒤 첫 화면으로 */
 async function tongFinish(){
   const e=tongP,nx=nextPlace(1),to=nx||[st.b,st.c];
-  if(!e.done.includes(tongDate()))e.done.push(tongDate());
+  e.done.push(tongDate());
   const all=!nx;
   if(nx)e.at=[...nx];
   else{e.end=tongDate();tongAll.active=tongAll.active.filter(x=>x!==e);tongAll.ended.push(e)}
   tongSave();
   tongOrb.fill(...to,GRAPE.fill);
-  await (all?grape.finish(e.days,"통독 마지막 장까지 다 읽었어요"):grape.finish(e.done.length));
+  await grape.finish(e.done.length);
   if(all){tongOrb.free();tongHome();return}
   tongOrb.fresh(...to,tongLevel(...to));
   try{await turn(1,true)}finally{tongOrb.free();tongSoon()}

@@ -87,7 +87,8 @@ function vfSim(a,b){   // 0(다름) ~ 1(같음)
 function vfStart(texts,on,v=0,lang="ko"){
   vfL=vfCan(lang)?lang:"ko";vfN={...VF,...VF_LANG[vfL]};
   const S=[],at=[],tail=[];   // S = 장 전체 음절, at[v] = 절이 시작하는 자리
-  for(const t of texts){at.push(S.length);const skip=vfL==="ko"?/^\s*\(.*\)\s*$/.test(t||""):/[가-힣]/.test(t||""),n=skip?[]:vfNorm(t,vfL),w=skip?[]:vfNorm(String(t).trim().split(/\s+/).pop(),vfL);
+  // 읽지 않는 절 = "(없음)"·"(N절에 포함되어 있음)" 같은 안내뿐(js/voice.js ttsSkip, 읽어주기와 같은 기준). 괄호로 통째 싸인 진짜 말씀(요 4:2 등)은 읽음(2026-12-30 제이쌤이 찾음)
+  for(const t of texts){at.push(S.length);const skip=vfL==="ko"?ttsSkip(t):/[가-힣]/.test(t||""),n=skip?[]:vfNorm(t,vfL),w=skip?[]:vfNorm(String(t).trim().split(/\s+/).pop(),vfL);
     S.push(...n);tail.push(Math.min(n.length,Math.max(2,Math.min(4,w.length))))}
   at.push(S.length);
   vf={S,at,tail,n:texts.length,hit:new Uint8Array(S.length),done:new Set(),v:0,pos:0,on:on||{},ses:null,cut:-1,amen:0,text:"",score:0,end:false,ownAmen:vfAmens(vfLast(texts[texts.length-1]))>0};

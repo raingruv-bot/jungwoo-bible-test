@@ -30,7 +30,7 @@ function thCard(e){
   const pct=Math.round(tongRead(e)/C*100);
   const orb=el("div",{className:"th-orb",textContent:`${k}/${day.length}`});orb.setAttribute("aria-label",`현재 분량 ${day.length}장 중 ${k}장 마침`);orb.setAttribute("role","img");
   const c=el("article",{className:"th-card"},
-    thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}일째 · ${e.days}일 중 · 황금포도 ${tongGrapes(e.days,e.done.length)}`}))),
+    thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}회째 · ${e.days}회 중 · 황금포도 ${tongGrapes(e.days,e.done.length)}`}))),
     thDiv("th-c2",el("div",{},"현재 ",el("b",{textContent:tongRange(day)})),thBtn("th-read",()=>tongOpen(e),"바로 읽기")),
     thDiv("th-c3",thDiv("th-bar",el("i",{style:`width:${pct}%`})),el("small",{textContent:`전체 ${pct}% · 끝나는 날 ${tongEnd(e)}`})));
   c.style.setProperty("--ring",ring);c.style.setProperty("--lv",Math.round(k/day.length*100)+"%");return c;
@@ -44,7 +44,7 @@ function thPaintCur(){
 /* ── 프로그램 타일 ── */
 const thTimes=id=>el("i",{className:"fin",textContent:`${tongTimes(id)}회 완료`});   // 타일과 끝낸 통독 목록에 같이
 function thTile(p,running,onclick){
-  const times=tongTimes(p.id),chips=thSpan("th-chips",el("i",{textContent:p.opts.map(o=>o[1]).join(" · ")+(p.opts.length>1?"":" · 하루 "+tongCalc(p.id,p.opts[0][0]).perDay)}));
+  const times=tongTimes(p.id),chips=thSpan("th-chips",el("i",{textContent:p.opts.map(o=>o[1]).join(" · ")+(p.opts.length>1?"":" · 1회 "+tongCalc(p.id,p.opts[0][0]).perDay)}));
   if(running)chips.append(el("i",{className:"run",textContent:"진행 중"}));else if(p.first&&!times)chips.append(el("i",{className:"first",textContent:"처음이라면"}));
   if(times)chips.append(thTimes(p.id));
   const b=thBtn("th-tile"+(p.mag?" mag":"")+(running?" run":""),onclick,thImg(p),
@@ -89,7 +89,7 @@ function thPaintSheet(){
   thSheet.replaceChildren(
     thDiv("th-grab",el("i"),thDiv("th-sh",pic,thDiv("",el("small",{textContent:p.kick}),el("h3",{textContent:p.title}),el("p",{textContent:p.range})))),
     el("p",{className:"th-desc",textContent:p.desc}),thDiv("th-days",el("small",{textContent:"기간"}),chips),
-    thDiv("th-calc",cell("하루에 읽을 분량",k.perDay,"gold"),cell("하루에 걸리는 시간",`약 ${k.eye}분`,"",`소리 내어 읽으면 약 ${k.loud}분`),cell("끝나는 날",k.end,"s"),cell("황금포도",k.grapes,"s gold")),
+    thDiv("th-calc",cell("1회 분량",k.perDay,"gold"),cell("1회에 걸리는 시간",`약 ${k.eye}분`,"",`소리 내어 읽으면 약 ${k.loud}분`),cell("끝나는 날(하루 1회)",k.end,"s"),cell("황금포도",k.grapes,"s gold")),
     go,...(full&&!run?[el("p",{className:"th-why",textContent:"지금 두 개를 읽고 있어요. 하나를 마치면 새로 시작할 수 있어요."})]:[]));
   scrollHint(thSheet);
 }

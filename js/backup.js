@@ -38,7 +38,7 @@ function bkPlanMerge(mine,file){
     const key=[e.pid,e.days,e.start].join("|"),o=m.get(key);
     if(!o){m.set(key,{k,e});continue}
     const a=e.read??-1,b=o.e.read??-1,more=a!==b?(a>b?e:o.e):e.done.length>o.e.done.length?e:o.e;   // 더 많이 읽은 쪽 자리로
-    o.e={...o.e,...more,done:[...new Set([...o.e.done,...e.done])].sort().slice(0,e.days)};
+    o.e={...o.e,...more,done:more.done.slice(0,e.days)};
     if(k==="ended"||o.k==="ended")o.k="ended";else if(k==="active")o.k="active";
   }
   for(const {k,e} of m.values()){
@@ -83,7 +83,7 @@ function bkAsk(j){
   if(j.env!==BK_ENV())return no(`이 파일은 ${BK_NAME[j.env]||"다른 앱"}에서 내보낸 거예요. 기록이 섞이지 않게 ${BK_NAME[BK_ENV()]}에는 넣지 않아요.`);
   const at=new Date(j.at),n=Array.isArray(j.data.saved)?j.data.saved.filter(bkItem).length:0,days=bkCount(j.data["tong:plan"]?.done)+bkPlans(j.data["tong:plans"]).reduce((n,[,e])=>n+e.done.length,0);
   const d=aiDlg("내 기록 가져오기",null);
-  d.set(el("p",{textContent:(isNaN(at)?"":`${at.getFullYear()}년 ${at.getMonth()+1}월 ${at.getDate()}일에 내보낸 파일이에요. `)+`구절 ${n}개${days?`, 통독 기록 ${days}일`:""}이 들어 있어요.`}),
+  d.set(el("p",{textContent:(isNaN(at)?"":`${at.getFullYear()}년 ${at.getMonth()+1}월 ${at.getDate()}일에 내보낸 파일이에요. `)+`구절 ${n}개${days?`, 통독 기록 ${days}회`:""}이 들어 있어요.`}),
     el("p",{className:"ai-why",textContent:"메모·형광펜·마이노트·통독 기록은 지금 것과 합쳐요. 읽던 자리와 화면 설정은 파일에 있는 것으로 바뀌어요."}),
     aiBtns(["가져오기",()=>{
       d.close();
