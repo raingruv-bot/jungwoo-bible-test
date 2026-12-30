@@ -36,9 +36,9 @@ function nearly(text,pat){   // 글자(자모) 하나가 틀려도 찾기
   return false;
 }
 // 낱말 첫머리 2글자 모음(한 번만 만들어 둬요) → 자모 하나 차이인 것 중 가장 많이 나오는 낱말
-let VOCAB2=null;
-function suggest2(w){
-  if(!VOCAB2){VOCAB2=new Map();for(const x of index.ko||[])for(const t of x.s.split(" "))if(t.length>=2&&/^[가-힣]{2}/.test(t)){const k=t.slice(0,2);VOCAB2.set(k,(VOCAB2.get(k)||0)+1)}}
+let VOCAB2=null,VOCAB2V="";
+function suggest2(w,ver){
+  if(!VOCAB2||VOCAB2V!==ver){VOCAB2V=ver;VOCAB2=new Map();for(const x of index[ver]||[])for(const t of x.s.split(" "))if(t.length>=2&&/^[가-힣]{2}/.test(t)){const k=t.slice(0,2);VOCAB2.set(k,(VOCAB2.get(k)||0)+1)}}
   const j=jamoQ(w),dist=(a,b)=>{let prev=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const cur=[i];for(let k=1;k<=b.length;k++)cur[k]=Math.min(prev[k]+1,cur[k-1]+1,prev[k-1]+(a[i-1]===b[k-1]?0:1));prev=cur}return prev[b.length]};
   let best=null,bn=0;
   for(const [k,n] of VOCAB2)if(n>bn&&k!==w&&Math.abs(jamoQ(k).length-j.length)<=1&&dist(jamoQ(k),j)<=1){best=k;bn=n}
@@ -102,7 +102,7 @@ function find(lang,q,fuzzy=true){
   let words=pq.plain.map(nt).filter(Boolean);
   if(langOf(lang)==="en"){const rest=words.filter(w=>!EN_STOP.has(w));if(rest.length<words.length&&(rest.length||must.length||any.length))words=rest}   // the·a·and… 는 다른 낱말과 함께면 빼요
   if(!words.length)return {hits:must.length||any.length?pool.map(x=>({...x,level:0})):[],words:marks};   // 기호로만 찾으면(+믿음, 목자|양) 조건에 맞는 절 전부
-  const joined=words.join(""),stems=lang==="ko"?words.map(stem):words;
+  const joined=words.join(""),stems=langOf(lang)==="ko"?words.map(stem):words;
   const seen=new Set(),hits=[];
   const add=(x,level)=>{if(!seen.has(x)){seen.add(x);hits.push({...x,level})}};
   if(en)for(const x of pool){if(words.every(w=>has(x,w)))add(x,0)}
@@ -157,7 +157,7 @@ function find(lang,q,fuzzy=true){
   // 2글자 한글 낱말 하나로 찾았는데 없으면(목짜·사량) 본문에 많이 나오는 비슷한 2글자 낱말을 권해요(2026-12-17)
   // 2026-12-20: 낱말 사이를 넘어 엉뚱하게 잡힌 절(level 1.5·1.6)뿐이어도("은헤" → "…은 헤…") 안내해요
   const one=words.length===1&&!must.length&&!any.length;
-  const suggest=one&&!en&&!hits.some(h=>h.level<1.5)&&words[0].length===2&&/^[가-힣]+$/.test(words[0])?suggest2(words[0])
+  const suggest=one&&!en&&!hits.some(h=>h.level<1.5)&&words[0].length===2&&/^[가-힣]+$/.test(words[0])?suggest2(words[0],lang)
     // 영어(2026-12-20): 정확히 맞는 절이 없고 비슷한 구절(level 2)뿐이거나 없으면 "혹시 believe를 찾으셨나요?"
     :one&&en&&!hits.some(h=>h.level<2)&&/^[a-z]{4,}$/.test(words[0])?suggestEn(words[0],lang):null;
   return {hits,words:[...new Set([...words,...stems,...marks])],suggest};
@@ -253,13 +253,13 @@ function nickButton(n){
   return el("button",{className:"hit jump nick",onclick:async()=>{$("#search").hidden=true;showBack("search");addRecent(query);await go(b,c,v,marks)}},
     el("b",{textContent:"★ "+n.name}),el("small",{className:"jref",textContent:n.sub+(n.group?" · "+n.group:"")}));
 }
-// 어느 역본에서 찾나(2026-12-30): 한글 = 개역한글, 가나·한자 = 口語訳, 알파벳 = 화면에 켜 둔 역본(없으면 받아 둔 것 중 첫째, 그것도 없으면 BSB 받기 안내)
+// 어느 역본에서 찾나(2026-12-30): 한글 = 켜 둔 한글 역본(koVer), 가나·한자 = 口語訳, 알파벳 = 화면에 켜 둔 역본(없으면 받아 둔 것 중 첫째, 그것도 없으면 BSB 받기 안내)
 const LATIN=/[a-zà-ÿœ]/i,KANA=/[぀-ヿ㐀-鿿]/;
 const verReady=id=>verGot.has(id)||langs().includes(id);
 function qVers(q){
-  if(/[가-힣ㄱ-ㅎ]/.test(q))return ["ko"];
+  if(/[가-힣ㄱ-ㅎ]/.test(q))return [koVer()];
   if(KANA.test(q))return ["ja"];
-  if(!LATIN.test(q))return ["ko"];
+  if(!LATIN.test(q))return [koVer()];
   const on=langs().filter(l=>verClass(l)==="en"),got=VERS.find(v=>verClass(v.id)==="en"&&verGot.has(v.id));
   return on.length?on:[got?got.id:"en"];
 }
@@ -280,7 +280,7 @@ async function run(fuzzy=true){
   const yo=q.match(/^요(\s*)([123])$/),refs=yo?(()=>{const n=+yo[2],jn={b:42,c:n-1,v:null},ep={b:60+n,c:0,v:null};return yo[1]?[jn,ep]:[ep,jn]})():parseRefs(q);
   if(refs?.err){out.textContent="";out.append(el("p",{className:"note",textContent:refs.err+" 장·절을 다시 확인해 주세요."}));return}
   if(refs){
-    const key=plainLatin(q.toLowerCase().replace(/[\d\s:.,;~\-]+$/,"").replace(/\s/g,"")),ask=qVers(q).length>1&&langs().find(l=>BOOK_NAMES[langOf(l)]?.some(n=>plainLatin(n.toLowerCase().replace(/\s/g,""))===key))||qVers(q)[0],lang=verReady(ask)?ask:st.ver,koT=ask==="ko",other=koT?"en":ask;   // 본문은 볼 수 있는 역본으로, 이름은 쓴 글자대로
+    const key=plainLatin(q.toLowerCase().replace(/[\d\s:.,;~\-]+$/,"").replace(/\s/g,"")),ask=qVers(q).length>1&&langs().find(l=>BOOK_NAMES[langOf(l)]?.some(n=>plainLatin(n.toLowerCase().replace(/\s/g,""))===key))||qVers(q)[0],lang=verReady(ask)?ask:st.ver,koT=langOf(ask)==="ko",other=koT?"en":ask;   // 본문은 볼 수 있는 역본으로, 이름은 쓴 글자대로
     // 바로 가기는 그 책만 받아요(66권을 다 받지 않아도 돼요, 2026-12-18)
     try{await books(lang,refs.map(r=>r.b))}catch{out.textContent="본문을 불러오지 못했어요. 다시 검색해 주세요.";return}
     if(mine!==runId)return;
@@ -314,7 +314,7 @@ async function run(fuzzy=true){
   // 한글과 영어를 섞어 쓰면("사랑 love") 두 언어를 따로 찾아요
   const ws=q.split(/\s+/),koQ=ws.filter(w=>/[가-힣ㄱ-ㅎ]/.test(w)).join(" "),enQ=ws.filter(w=>LATIN.test(w)&&!/[가-힣]/.test(w)).join(" ");
   const ops=SEARCH_OPS.test(q);   // 기호를 쓰면 언어를 나누지 않고, 한글이 있으면 한글 성경에서
-  const all=!ops&&koQ&&enQ?[["ko",koQ],...qVers(enQ).map(l=>[l,enQ])]:qVers(q).map(l=>[l,q]);
+  const all=!ops&&koQ&&enQ?[[koVer(),koQ],...qVers(enQ).map(l=>[l,enQ])]:qVers(q).map(l=>[l,q]);
   const groups=all.filter(([l])=>verReady(l)),lack=all.find(([l])=>!verReady(l))?.[0];
   try{await Promise.all([...groups.map(([l])=>bible(l)),loadNicks()])}catch{out.textContent="본문을 불러오지 못했어요. 다시 검색해 주세요.";return}
   await new Promise(r=>setTimeout(r,20));
@@ -323,7 +323,7 @@ async function run(fuzzy=true){
   // 책 이름만 쓰면("창세기", "요한복음", "Genesis") 맨 위에 1장으로 가는 버튼(2026-12-17). 아래 낱말 검색 결과도 그대로 보여 줘요
   const ob=bookOnly(q);
   if(ob!==null){const ko=/[가-힣]/.test(q);
-    out.append(el("button",{className:"hit jump",onclick:async()=>{const l=ko?"ko":qVers(q)[0];if(verReady(l))verShow(l);$("#search").hidden=true;showBack("search");await go(ob,0)}},
+    out.append(el("button",{className:"hit jump",onclick:async()=>{const l=ko?koVer():qVers(q)[0];if(verReady(l))verShow(l);$("#search").hidden=true;showBack("search");await go(ob,0)}},
       el("b",{textContent:ko?`${KO[ob]} 1${unit(ob)}으로 가기 →`:`Go to ${bookOf(qVers(q)[0],ob)} 1 →`}),el("small",{className:"jref",textContent:ko?`${EN[ob]} 1`:`${KO[ob]} 1${unit(ob)}`})))}
   const nicks=ob===null?findNicks(q):[];   // 별명이 맞으면 맨 위에(아래 낱말 검색 결과도 그대로)
   if(nicks.length){out.append(el("p",{className:"note",textContent:`별명 ${nicks.length}개 · 누르면 그 말씀으로 가요.`}));nicks.slice(0,20).forEach(n=>out.append(nickButton(n)))}
@@ -334,7 +334,7 @@ async function run(fuzzy=true){
     if(top&&!hits.length&&groups.length===1)continue;
     const sw=lang==="ko"?krvSwaps(gq):[];
     if(sw.length)out.append(el("p",{className:"note krv-note",textContent:`이 앱 본문은 개역한글이라 ${sw.map(w=>`'${w}'`).join(", ")}${(n=>n%28===0||n%28===8?"로":"으로")(sw[sw.length-1].slice(-1).charCodeAt(0)-44032)} 찾았어요.`}));   // 책 이름 버튼만 있으면 '찾은 구절이 없어요'는 안 써요
-    const loose=hits.length&&hits[0].level>=2,some=hits.length&&hits[0].level>=3,head=all.length>1?(lang==="ko"?`한글 성경 "${gq}" · `:`${VER[lang].chip} "${gq}" · `):"";
+    const loose=hits.length&&hits[0].level>=2,some=hits.length&&hits[0].level>=3,head=all.length>1?(langOf(lang)==="ko"?`한글 성경 "${gq}" · `:`${VER[lang].chip} "${gq}" · `):"";
     out.append(el("p",{className:"note",textContent:head+(needFuzzy&&!hits.length?"비슷한 구절을 찾으려면 잠깐 기다리거나 검색(Enter)을 눌러 주세요.":!hits.length?(suggest?"찾은 구절이 없어요.":"찾은 구절이 없어요. 더 짧은 단어로 찾아보세요."):(some?"모든 낱말이 든 구절이 없어, 낱말이 많이 맞는 구절부터 보여드려요. ":loose?"꼭 맞는 구절이 없어 비슷한 구절을 보여드려요. ":"")+`${hits.length.toLocaleString()}개 · 누르면 본문으로 가요.`)}));
     if(ops){const p=parseQuery(gq),parts=[];   // 어떤 조건으로 찾았는지 한 줄로
       if(p.must.length)parts.push("꼭: "+p.must.join(", "));if(p.any.length)parts.push("또는: "+p.any.map(g=>g.join(" / ")).join(", "));if(p.not.length)parts.push("뺌: "+p.not.join(", "));

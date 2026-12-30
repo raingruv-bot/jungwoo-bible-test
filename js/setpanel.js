@@ -13,11 +13,12 @@ const SP_GEAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><
 const SP_VOL=w=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${w?'<path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/>':""}</svg>`;
 const SP_SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.85 1.85M16.85 16.85l1.85 1.85M5.3 18.7l1.85-1.85M16.85 7.15l1.85-1.85"/>',SP_ARC='<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.6h-3.6"/>';
 // 상자 제목 아이콘(2026-12-29 제이쌤): 색상 = 팔레트, 글꼴 설정 = 큰 가·작은 가, 자동설정 = 자동넘김 버튼의 A 화살표
-const SP_TI={color:'<path d="M12 3.2a8.8 8.8 0 0 0 0 17.6c1.5 0 2-1 1.6-2.1-.5-1.4.3-2.6 1.8-2.6h2c2 0 3.4-1.4 3.4-3.6 0-5.2-4-9.3-8.8-9.3z"/><g fill="currentColor" stroke="none"><circle cx="7.4" cy="12.4" r="1.35"/><circle cx="9.4" cy="8" r="1.35"/><circle cx="14" cy="7.2" r="1.35"/><circle cx="17.3" cy="10.6" r="1.35"/></g>',
+const SP_TI={bible:'<path d="M12 6.2C10.2 4.9 7.6 4.4 3.6 4.6v13.6c4-.2 6.6.3 8.4 1.6 1.8-1.3 4.4-1.8 8.4-1.6V4.6c-4-.2-6.6.3-8.4 1.6z"/><path d="M12 6.2v13.6"/>',
+  color:'<path d="M12 3.2a8.8 8.8 0 0 0 0 17.6c1.5 0 2-1 1.6-2.1-.5-1.4.3-2.6 1.8-2.6h2c2 0 3.4-1.4 3.4-3.6 0-5.2-4-9.3-8.8-9.3z"/><g fill="currentColor" stroke="none"><circle cx="7.4" cy="12.4" r="1.35"/><circle cx="9.4" cy="8" r="1.35"/><circle cx="14" cy="7.2" r="1.35"/><circle cx="17.3" cy="10.6" r="1.35"/></g>',
   size:'<path d="M2.6 19 8.2 5h.6l5.6 14M4.6 14.4h7.8"/><path d="M20.6 12.6V19M20.6 15.8a2.9 3.2 0 1 1-5.8 0 2.9 3.2 0 0 1 5.8 0z"/>',
   speed:'<path d="M4.8 9.2A7.6 7.6 0 0 1 18.4 7.2"/><path d="M18.8 3.9v3.6h-3.6"/><path d="M19.2 14.8a7.6 7.6 0 0 1-13.6 2"/><path d="M5.2 20.1v-3.6h3.6"/><text x="12" y="15.3" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor" stroke="none">A</text>'};
 const SP_FONT={ko:["kf",KFONTS,"한글","kb"],en:["ef",EFONTS,"Eng","eb"],memo:["hand",HANDS,"메모","hb"]};
-function createSetPanel({bar,orb=null,isAuto=()=>false,onResize=()=>{},beforeDelete=()=>{},extra=null,onOpen=()=>{},lang=()=>"ko",isVoice=()=>false}){
+function createSetPanel({bar,orb=null,bible=null,isAuto=()=>false,onResize=()=>{},beforeDelete=()=>{},extra=null,onOpen=()=>{},lang=()=>"ko",isVoice=()=>false}){
   bar.innerHTML='<i></i>';bar.setAttribute("role","button");bar.tabIndex=0;bar.setAttribute("aria-label","설정 열기(아래로 끌기)");
   const cell=(t,k,mid,sub)=>`<div class="cel"><div class="ct">${t}<button type="button" class="gear" data-d="${k}" aria-label="${t} 상세 설정">${SP_GEAR}</button></div>${mid}<div class="sub" data-s="${k}"></div></div>`;
   const wrap=el("div",{id:"sp-wrap"});
@@ -142,7 +143,7 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
 <p>${err||"폰 안에서 만드는 AI 목소리예요. 처음 한 번만 받으면 인터넷 없이도 읽어 줘요. 와이파이에서 받는 걸 권해요. 안 받으면 폰 기본 음성으로 읽어요."}</p></div>`;
   }
   function paintDet(){
-    const name={color:"색상",size:"글꼴 설정",speed:"자동설정"}[dk];let h="";const eng=voLang==="ko"&&(ttsAI()||!ttsPack.ok);
+    const name={color:"색상",size:"글꼴 설정",speed:"자동설정",bible:"역본설정"}[dk];let h="";const eng=voLang==="ko"&&(ttsAI()||!ttsPack.ok);
     if(dk==="color")h=`<div class="seg2 sk"><div class="skt"><div class="togs"></div><small>(길게 누르면 자동설정)</small></div><button type="button" class="opt" data-a="auto">${autoT()}</button></div>
 <div class="lab">밝은 화면</div><div class="sws">${SKINS.slice(0,3).map(sw).join("")}</div><div class="lab">어두운 화면</div><div class="sws">${SKINS.slice(3).map(sw).join("")}</div>
 <div class="lab">장넘김 효과</div><div class="seg2">${FX.map(k=>opt(`<span class="fxv ${k}" aria-hidden="true"><i>1</i><i>2</i><i>1</i></span>${FXN[k]}`,st.fx===k,`data-fx="${k}"`)).join("")}</div>`;
@@ -152,12 +153,13 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
       if(font){const [key,L,t,bold]=SP_FONT[font];h+=`<div class="fpop"><div class="ph"><b>${t} 글꼴</b><button type="button" class="chk${on(st[bold])}" data-a="bold" role="checkbox" aria-checked="${!!st[bold]}"><i></i>굵게</button></div>${L.map(f=>`<button type="button" class="fi${on(f[0]===st[key])}" data-f="${f[0]}"><span style="font-family:'${f[0]}';font-size:${font==="memo"?19:15}px">${f[1]}</span><small>${typeof f[2]==="string"?f[2]:""}</small></button>`).join("")}</div>`}
       h+=size("kpt","한글","가",12,20,"var(--rko)")+size("mpt","메모","손",15,22,"var(--hand)")+size("ept","영문","a",12,18,"var(--ren)")+
         `<div class="pv"><span class="n">3</span><div><p class="k">너희의 믿음의 역사와 사랑의 수고와…</p><p class="m">메모 · 믿음의 역사, 사랑의 수고</p><p class="e">your work of faith and labor of love</p></div></div>`;
-    }else h=`<div class="lab first">읽는 속도 <small>(자동넘김·읽어주기 같이)</small></div><div class="seg2 five">${SP_SPD.map(x=>opt(x.toFixed(1),x===spd(),`data-spd="${x}"`)).join("")}</div>
+    }else if(dk==="speed")h=`<div class="lab first">읽는 속도 <small>(자동넘김·읽어주기 같이)</small></div><div class="seg2 five">${SP_SPD.map(x=>opt(x.toFixed(1),x===spd(),`data-spd="${x}"`)).join("")}</div>
 <div class="lab">소리 크기 <small>(앱 소리만 — 폰 볼륨은 폰 옆 버튼)</small></div>${rng("vol","소리 크기",0,100,Math.round(ttsVol()*100),SP_VOL(0),SP_VOL(1))}${eng?engine():""}<div class="vo"></div>${eng?engine(true):""}`;
     det.setAttribute("aria-label",name);
     const act=document.activeElement,keep=det.contains(act)?[...det.querySelectorAll("button,input")].indexOf(act):-1;
     det.innerHTML=`<div class="dh"><b><svg viewBox="0 0 24 24" aria-hidden="true">${SP_TI[dk]}</svg>${name}</b><button type="button" class="x" data-a="x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;db.innerHTML=h;det.append(db);if(vo&&dk==="speed")db.querySelector(".vo").append(vo);
     if(dk==="color")det.querySelector(".togs").append(togs[1]);
+    if(dk==="bible")db.append(bible);   // 역본 고르기(js/versions.js bibleParts)
     if(keep>=0)det.querySelectorAll("button,input")[keep]?.focus({preventScroll:true});   // 다시 그려도 키보드 자리 그대로
     scrollHint(db,{head:det.querySelector(".dh")})();   // 더있어요 신호: 상자가 길면 제목 밑 그림자·맨 아래 흐림
   }

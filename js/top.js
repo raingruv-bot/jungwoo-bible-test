@@ -31,9 +31,10 @@ function topTurn([b,c],d){
   else topOrb.quiet(b,c,topLevel(b,c));
 }
 
-// 설정창: 세 칸 밑에 역본 줄([기준 | 대조] + 역본 칩 + 저작권·출처, js/versions.js 2026-12-30), 내 기록 줄(js/backup.js), 버전 줄
-const topExtra=el("div",{},bibleRow({close:()=>setPanel.close()}),bkRow(),el("div",{className:"sp-ver"}));
-const setPanel=createSetPanel({bar:$("#sp-bar"),orb:topOrb,isAuto:()=>raOn,extra:topExtra,
+// 설정창: 세 칸 밑에 역본 줄([역본설정][기준|대조], js/versions.js 2026-12-30), 내 기록 줄(js/backup.js), 버전 줄
+const topBible=bibleParts({open:()=>setPanel.box("bible"),close:()=>setPanel.close()});
+const topExtra=el("div",{},topBible.row,bkRow(),el("div",{className:"sp-ver"}));
+const setPanel=createSetPanel({bar:$("#sp-bar"),orb:topOrb,isAuto:()=>raOn,extra:topExtra,bible:topBible.box,
   onOpen:()=>topExtra.lastChild.replaceChildren(verRow()),
   onResize:()=>{if(raOn)raRefit=true;else if(topSpot)readRestore(topSpot);topSoon()},   // 글자 크기·글꼴이 바뀌면 읽던 절이 제자리에
   lang:()=>ttsVer(),isVoice:()=>(raOn&&raVoice)||(autoOn&&autoVoice),

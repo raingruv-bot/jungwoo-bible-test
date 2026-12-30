@@ -40,7 +40,8 @@ let raVoice=false,raJoin=null,raCur=0;   // 🔊 읽어 주기 = 자동넘김에
 // render마다 불러요: 언어 버튼 켜짐, 자동넘김 버튼 모양
 function paintLang(){
   if(!raOn){raLineOn(false);raPadOff();$("#main .next-ch")?.classList.remove("ra-on")}   // 멈춤·카드로 넘겨줌 → 금빛 줄 사라짐
-  const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=tab!=="read";tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
+  if(verBoth()&&raOn&&raVoice){raVoice=false;ttsStop()}   // 읽는 중에 역본이 둘 다 켜지면 소리만 끔(2026-12-30)
+  const tb=$("#read-tts");if(tb){verDim(tb,verBoth());const on=raOn&&raVoice;tb.disabled=tab!=="read";tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
   const btn=$("#read-auto");if(!btn)return;
   if(!btn.firstChild)btn.append(autoIcon(),el("b",{className:"nm",textContent:"자동넘김"}));
   btn.disabled=tab!=="read";   // 마이노트 화면에서도 흐리게(2026-12-26)
@@ -80,7 +81,8 @@ function raHandOff(){
 // 카드에서 돌아와 이어 읽기: 그 절부터, 읽던 목소리를 그대로 이어받음
 function raResume(v){
   if(tab!=="read"||raOn)return;
-  raOn=true;raVoice=true;raJoin=null;raSpinT0=document.timeline.currentTime;
+  if(verBoth())ttsStop();   // 역본이 둘 다 켜져 있으면 소리 없이 자동넘김만 이어 감(2026-12-30)
+  raOn=true;raVoice=!verBoth();raJoin=null;raSpinT0=document.timeline.currentTime;
   paintLang();autoWake(true);raChapter(false,{at:v,adopt:true});
 }
 // 한 장 읽기. fromTop = 다음 장으로 막 넘어옴(장 제목 1.8초 보고 첫 절부터), 아니면 지금 보이는 첫 절부터
@@ -249,10 +251,11 @@ addEventListener("keydown",raInterrupt,true);
 // ── 🔊 읽어 주기(2026-12-20 제이쌤: 자동넘김에 종속) ──
 // 폰에 들어 있는 음성(speechSynthesis — 사람 목소리 음원 아님).
 // 🔊 누름: 자동넘김이 꺼져 있으면 함께 시작(화면 중간 조금 위 절부터), 켜져 있으면 그 자리부터 소리만 붙음. 다시 누르면 소리만 끔.
-// 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 대조역본이 켜져 있으면 기준역본을 읽음(2026-12-30).
+// 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 역본을 하나만 켰을 때만 됨(2026-12-30).
 // 길게 누르기: 🔊·자동넘김 = '속도·목소리' 상자(openTtsSet).
 // 목소리 엔진(ttsPlay·ttsStop·ttsNow·ttsRatio 등)은 js/voice.js 하나로 옮김(2026-12-23 — 성경읽기·카드·통독모드가 같이 씀)
 $("#read-tts").onclick=()=>{
+  if(verBoth()){verOneToast();return}
   if(!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}
   if(!raOn){raStart(true);return}
   if(raVoice){raVoice=false;ttsStop();paintLang();return}   // 소리만 끔

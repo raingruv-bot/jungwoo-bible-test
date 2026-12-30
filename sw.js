@@ -10,42 +10,42 @@ const APP_SHELL = [
   "./icon-512.png",
   "./card-ribbon.webp?v=3",   // 카드 제목 리본(작아서 미리 저장). 그림을 바꾸면 v 숫자를 올려요(css/cards.css·js/cards.js 두 곳도 같이)
   // 화면 모양(CSS) 파일 — 인터넷 없이도 열리게 미리 저장(2026-12-18). v 숫자 = APP_VERSION(tools/bump_version.py가 같이 올려요)
-  "./css/base.css?v=2026121645",
-  "./css/read.css?v=2026121645",
-  "./css/notes.css?v=2026121645",
-  "./css/marks.css?v=2026121645",
-  "./css/books.css?v=2026121645",
-  "./css/search.css?v=2026121645",
-  "./css/settings.css?v=2026121645",
-  "./css/cards.css?v=2026121645",
-  "./css/orb.css?v=2026121645",
-  "./css/setpanel.css?v=2026121645",
+  "./css/base.css?v=2026121649",
+  "./css/read.css?v=2026121649",
+  "./css/notes.css?v=2026121649",
+  "./css/marks.css?v=2026121649",
+  "./css/books.css?v=2026121649",
+  "./css/search.css?v=2026121649",
+  "./css/settings.css?v=2026121649",
+  "./css/cards.css?v=2026121649",
+  "./css/orb.css?v=2026121649",
+  "./css/setpanel.css?v=2026121649",
   "./img/orb-glass.webp?v=1",   // 진행 구슬 유리덮개(js/orb.js와 같은 번호)
   // 성경 장·절 수(작은 파일). 본문을 받기 전에도 장 넘기기·책 고르기를 해요(2026-12-18)
-  "./data/bible/counts.js?v=2026121645",
+  "./data/bible/counts.js?v=2026121649",
   // 앱 코드(js) 파일 — 기능별로 나뉘어 있어요(2026-12-18). index.html의 목록과 같게
-  "./js/start.js?v=2026121645",
+  "./js/start.js?v=2026121649",
   "./img/start/xmas.webp?v=1",   // 시작 화면 배경(계절 그림을 바꾸면 index.html --st-bg와 같이 고쳐요)
-  "./js/versions.js?v=2026121645",
-  "./js/core.js?v=2026121645",
-  "./js/saved.js?v=2026121645",
-  "./js/voice.js?v=2026121645",
-  "./js/voice-worker.js?v=2026121645",
-  "./js/read.js?v=2026121645",
-  "./js/marks.js?v=2026121645",
-  "./js/books.js?v=2026121645",
-  "./js/search.js?v=2026121645",
-  "./js/notes.js?v=2026121645",
-  "./js/cards.js?v=2026121645",
+  "./js/versions.js?v=2026121649",
+  "./js/core.js?v=2026121649",
+  "./js/saved.js?v=2026121649",
+  "./js/voice.js?v=2026121649",
+  "./js/voice-worker.js?v=2026121649",
+  "./js/read.js?v=2026121649",
+  "./js/marks.js?v=2026121649",
+  "./js/books.js?v=2026121649",
+  "./js/search.js?v=2026121649",
+  "./js/notes.js?v=2026121649",
+  "./js/cards.js?v=2026121649",
   "./img/card-dove.webp?v=1",
-  "./js/readauto.js?v=2026121645",
-  "./js/settings.js?v=2026121645",
-  "./js/orb.js?v=2026121645",
-  "./js/setpanel.js?v=2026121645",
-  "./js/nav.js?v=2026121645",
-  "./js/backup.js?v=2026121645",
-  "./js/top.js?v=2026121645",
-  "./js/main.js?v=2026121645"
+  "./js/readauto.js?v=2026121649",
+  "./js/settings.js?v=2026121649",
+  "./js/orb.js?v=2026121649",
+  "./js/setpanel.js?v=2026121649",
+  "./js/nav.js?v=2026121649",
+  "./js/backup.js?v=2026121649",
+  "./js/top.js?v=2026121649",
+  "./js/main.js?v=2026121649"
 ];
 const APP_URL = new URL("./index.html", self.registration.scope).href;
 
@@ -135,6 +135,8 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   // 버전 확인 파일은 보관하지 않고 항상 서버에서 새로 확인해요
   if (url.pathname.endsWith("/version.json")) return;
+  // PC에서만 쓰는 역본(개역개정·새번역)은 보관하지 않아요(2026-12-30)
+  if (url.pathname.includes("/pc-only/")) return;
   // 다른 역본은 js/versions.js가 받아 둔 것(bible-text-v1)을 먼저, 없으면 받기만 하고 여기서는 저장 안 함(두 번 저장되지 않게)
   if (/\/data\/bible\/(?!ko\/)[a-z]+\//.test(url.pathname)) {
     event.respondWith(caches.match(request).then(hit => hit || fetch(request)).catch(() => Response.error()));

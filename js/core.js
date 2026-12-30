@@ -18,7 +18,7 @@ const titleIcon=id=>{const svg=$(`#${id} svg`).cloneNode(true);svg.removeAttribu
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 /* 화면 색·글꼴·크기·속도·목소리는 일반읽기와 통독모드가 같이 써요(2026-12-26 제이쌤). 저장 이름 "look".
    읽던 자리 등 나머지는 pos(통독은 tong:pos)에 따로. 새 설정을 같이 쓰려면 LOOK_KEYS에 이름만 더하면 돼요 */
-const LOOK_KEYS=["skin","light","dark","fx","kf","ef","hand","kb","eb","hb","kpt","ept","mpt","pr","raSpd","ttsSpd","ttsEng","ttsPitch","ttsVk","ttsVe","ttsR","aiVm","aiV","aiQ","vol","ver","ver2","ttsVj","ttsVs","ttsVf"];
+const LOOK_KEYS=["skin","light","dark","fx","kf","ef","hand","kb","eb","hb","kpt","ept","mpt","pr","raSpd","ttsSpd","ttsEng","ttsPitch","ttsVk","ttsVe","ttsR","aiVm","aiV","aiQ","vol","ver","ver2","vA","vB","ttsVj","ttsVs","ttsVf"];
 const lookPick=o=>Object.fromEntries(LOOK_KEYS.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
 const stash=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(k==="pos")localStorage.setItem("look",JSON.stringify(lookPick(v)))}catch{}};
 // 같이 쓰는 설정을 st에 넣기(없는 값은 지워서 기본값으로)
@@ -41,7 +41,7 @@ addEventListener("pageshow",e=>{if(e.persisted){const was=langs().join();lookInt
 function verInit(){
   if(!VER[st.ver]){const m=window.READ_MODE||st.mode;st.ver=m==="en"?"en":"ko";st.ver2=m==="both"?"en":""}
   if(!VER[st.ver2]||st.ver2===st.ver)st.ver2="";
-  delete st.mode;
+  delete st.mode;verPair();
 }
 verInit();
 const FX=["slide","cover"],FXN={slide:"밀기",cover:"겹쳐 덮기"};
@@ -80,7 +80,7 @@ let cardFontScale=(()=>{const n=Number(st.cs);return n>=.7&&n<=1.5?n:1})();   //
 const DRAG_SCROLL_INTERVAL=50,DRAG_SCROLL_STEP=8;
 let query="",scope="all",shown=40,filter="all",order="recent",undo=null;
 
-const bookUrl=(l,b)=>`data/bible/${l}/${String(b+1).padStart(2,"0")}.json`;   // 01 창세기 … 66 요한계시록
+const bookUrl=(l,b)=>`${verDir(l)}${String(b+1).padStart(2,"0")}.json`;   // 01 창세기 … 66 요한계시록
 const getJson=(url,opt)=>fetch(url,opt).then(r=>{if(!r.ok)throw 0;return r.json()});
 /* 한 권 받기(이미 받았으면 바로).
    멈춤 막기(2026-12-18): 지인 폰 삼성 인터넷에서 "성경을 불러오는 중"에 멈춘 일이 있었어요.

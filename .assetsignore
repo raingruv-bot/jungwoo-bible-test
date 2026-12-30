@@ -29,3 +29,5 @@ _redirects
 *.onnx.part*
 # 시안용 큰 그림(앱은 webp만 씀)
 /img/*.png
+# 개역개정·새번역: 제이쌤 PC에서만(2026-12-30)
+/pc-only/

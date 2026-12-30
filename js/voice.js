@@ -176,7 +176,7 @@ function aiDownload(){
     for(let i=0;i<AI_FILES.length;i++){
       if(hits[i])continue;
       const f=AI_FILES[i],res=await fetch(f.url,{mode:"cors"});
-      if(!res.ok||res.redirected)throw new Error("받기 실패 "+res.status);   // redirected = 로그인 화면으로 돌려보낸 것(잠근 주소에서 로그인 기간이 끝남)
+      if(!res.ok||res.redirected&&f.url.startsWith(AI.FP))throw new Error("받기 실패 "+res.status);   // redirected = 로그인 화면으로 돌려보낸 것(잠근 주소에서 로그인 기간이 끝남). 앱 주소의 파일만 봄 — 허깅페이스는 늘 한 번 돌려보냄(2026-12-30: 이것 때문에 새로 받기가 안 됐음)
       const [a,b]=res.body.tee(),put=c.put(f.url,new Response(a,{headers:{"Content-Type":res.headers.get("content-type")||"application/octet-stream"}}));
       const r=b.getReader();for(;;){const {done,value}=await r.read();if(done)break;aiDlGot+=value.length;aiDlOn?.()}
       await put;
@@ -242,7 +242,7 @@ const AI_SEED_FIX={
 // 예전 [다시 읽기] 버튼(2026-12-29에 뺌)으로 이 기기에서 고쳐 둔 절은 그대로 씀: "책.장.절|목소리|빠르기|품질" → 번호. 이 셋이 바뀌면 소리도 달라져서 같이 기억
 const aiFix=(()=>{try{return JSON.parse(localStorage.getItem("aiFix"))||{}}catch{return {}}})();
 const aiFixKey=it=>[it.ref.join("."),it.voice,it.speed,aiSteps()].join("|");
-const aiSeedOf=it=>it.ref?aiFix[aiFixKey(it)]||AI_SEED_FIX[it.ref.join(".")]||AI_SEED:AI_SEED;
+const aiSeedOf=it=>it.ref&&!it.ver?aiFix[aiFixKey(it)]||AI_SEED_FIX[it.ref.join(".")]||AI_SEED:AI_SEED;
 // ── 낭독본(소리로 읽을 글) ──
 const aiNB={};
 function aiBook(b){return aiNB[b]||=fetch(encodeURI(AI.NB+String(b+1).padStart(2,"0")+".json")+"?v="+(typeof APP_VERSION!=="undefined"?APP_VERSION:"")).then(r=>{if(!r.ok)throw new Error("낭독본 "+r.status);return r.json()}).catch(e=>{delete aiNB[b];throw e})}
@@ -254,7 +254,10 @@ const aiTitleText=async(b,c)=>(await aiBook(b)).chapters?.[c]?.title||null;
 // 읽을 것 하나: 절(ref) · 장 제목(title) · 그냥 글(미리 듣기 등)
 function aiItem(opt,text){
   const sp=aiSpeed();
-  if(opt.title){const [b,c]=opt.title;return {id:`t${b}.${c}`,voice:aiVoiceFor(b),speed:sp,title:[b,c],text:()=>aiTitleText(b,c).catch(()=>null).then(t=>t||text)}}
+  // 개역한글이 아닌 한글 역본(개역개정·새번역)은 낭독본이 없어서 화면 글을 읽음. ver = 그 역본(다음 절도 같은 역본으로)
+  const ver=opt.ver&&opt.ver!=="ko"&&langOf(opt.ver)==="ko"?opt.ver:"";
+  if(opt.title){const [b,c]=opt.title;return {ver,id:`t${b}.${c}`,voice:aiVoiceFor(b),speed:sp,title:[b,c],text:()=>aiTitleText(b,c).catch(()=>null).then(t=>t||text)}}
+  if(opt.ref&&ver){const [b,c,v]=opt.ref;return {ver,id:`${ver}${b}.${c}.${v}`,voice:aiVoiceFor(b),speed:sp,ref:[b,c,v],text:()=>book(ver,b).then(()=>verse(ver,b,c,v)).catch(()=>opt.full??text)}}
   if(opt.ref){const [b,c,v]=opt.ref;return {id:`v${b}.${c}.${v}`,voice:aiVoiceFor(b),speed:sp,ref:[b,c,v],text:()=>aiVerseText(b,c,v).catch(()=>null).then(t=>t??opt.full??text)}}
   return {id:"x"+text,voice:aiVoiceFor(st.b||0),speed:sp,text:()=>Promise.resolve(text)};
 }
@@ -307,8 +310,8 @@ function* aiNext(it){   // 이것 다음에 읽을 것들을 차례로(장 끝�
   let b,c,v;
   if(it.ref)[b,c,v]=it.ref;else if(it.title){[b,c]=it.title;v=-1}else return;
   for(;;){
-    if(++v>=vCount(b,c)){v=-1;if(++c>=chCount(b)){c=0;if(++b>=KO.length)return}if(aiTitles)yield aiItem({title:[b,c]},"");continue}
-    yield aiItem({ref:[b,c,v]},"");
+    if(++v>=vCount(b,c)){v=-1;if(++c>=chCount(b)){c=0;if(++b>=KO.length)return}if(aiTitles)yield aiItem({title:[b,c],ver:it.ver},"");continue}
+    yield aiItem({ref:[b,c,v],ver:it.ver},"");
   }
 }
 function aiAhead(it){   // 지금 읽는 것 다음 1~2절을 미리. 장 제목은 짧아서 절 수에 안 넣음 → 장이 넘어갈 때 2절까지 준비됨(2026-12-28)
@@ -478,8 +481,8 @@ function ttsWarm(ref,title){
   if(voiceEngineId()!=="ai")return;
   aiHaveAll().then(h=>{if(!h)return;aiTouch();return aiLoad().then(()=>{
     if(!ref)return;
-    if(title){aiTitles=true;aiGet(aiItem({title:ref.slice(0,2)}),false)}
-    aiGet(aiItem({ref}),false);if(!title)aiAhead({ref});
+    if(title){aiTitles=true;aiGet(aiItem({title:ref.slice(0,2),ver:ttsVer()}),false)}
+    aiGet(aiItem({ref,ver:ttsVer()}),false);if(!title)aiAhead({ref,ver:ttsVer()});
   })}).catch(()=>{});
 }
 const ttsAI=()=>voiceEngineId()==="ai";
@@ -551,7 +554,7 @@ function ttsVoicePart({lang,playing,onSwitch}){
 
 // ── 세 화면이 쓰는 이름 ──
 const ttsReady=()=>{try{return !!voiceEngine().ready()}catch{return false}};
-const ttsSkip=t=>{t=String(t||"").trim();return !t||/^\((?:본문 없음|없음|\d+절에 포함되어 있음|앞 절과 함께|다음 절과 함께|이 역본에는 없는 절|BSB 본문에는 없는 절)\)$/.test(t)};   // "(본문 없음)"·"(3절에 포함되어 있음)" 같은 것은 안 읽음
+const ttsSkip=t=>{t=String(t||"").trim();return !t||/^\((?:본문 없음|없음|\d+절에 포함되어 있음|앞 절과 함께|다음 절과 함께|이 역본에는 없는 절|이 시험 파일에 글이 빠진 절|BSB 본문에는 없는 절)\)$/.test(t)};   // "(본문 없음)"·"(3절에 포함되어 있음)" 같은 것은 안 읽음
 const ttsVoices=lang=>{try{return voiceEngine().voices(lang)||[]}catch{return []}};
 const ttsOnVoices=fn=>{try{voiceEngine().onVoices?.(fn)}catch{}};
 const ttsOpt=lang=>({rate:TTS_RATE*(st.ttsSpd||1),pitch:st.ttsPitch||1,voice:st[LANG_INFO[langOf(lang)].key]||""});
@@ -612,7 +615,7 @@ function ttsPlay(lang,b,c,v,done,fail,from=0){
   ttsStop();ttsRatioNow();
   const me={lang,b,c,v,done,fail};let t0=null;ttsNow=me;
   const full=verse(lang,b,c,v);
-  try{voiceEngine().speak(full.slice(from).replaceAll("¶"," "),lang,{...ttsOpt(lang),ref:[b,c,v],from,len:full.length},{
+  try{voiceEngine().speak(full.slice(from).replaceAll("¶"," "),lang,{...ttsOpt(lang),ver:lang,ref:[b,c,v],from,len:full.length},{
     start:()=>{t0=performance.now()},
     end:()=>{if(ttsNow!==me)return;ttsNow=null;me.done?.(t0===null?null:(performance.now()-t0)/1000)},
     error:e=>{if(ttsNow!==me)return;ttsNow=null;me.fail?.(e)}
@@ -624,7 +627,7 @@ const ttsNumKo=n=>{const D="일이삼사오육칠팔구";let o="";for(const [x,u
 const ttsTitleText=(lang,b,c)=>(l=>l==="ko"?"":l==="ja"?`${bookOf(l,b)}、第${c+1}${b===18?"篇":"章"}。`:b===18?`${{en:"Psalm",es:"Salmo",fr:"Psaume"}[l]} ${c+1}.`:`${bookOf(l,b)}, ${{en:"chapter",es:"capítulo",fr:"chapitre"}[l]} ${c+1}.`)(langOf(lang))||`${KO[b]}, 제, ${ttsNumKo(c+1)}${b===18?"편":"장"}.`;
 function ttsTitle(lang,b,c,done,fail){
   ttsStop();
-  try{voiceEngine().speak(ttsTitleText(lang,b,c),lang,{...ttsOpt(lang),title:[b,c]},{end:()=>done?.(),error:e=>fail?.(e)})}catch{fail?.("speak")}
+  try{voiceEngine().speak(ttsTitleText(lang,b,c),lang,{...ttsOpt(lang),ver:lang,title:[b,c]},{end:()=>done?.(),error:e=>fail?.(e)})}catch{fail?.("speak")}
 }
 function ttsStop(){ttsNow=null;for(const e of Object.values(VOICE_ENGINES))try{e.stop()}catch{}}   // 엔진을 바꿔도 앞 엔진 소리가 남지 않게 모두
 // 설정 창 ▶ 미리 듣기(읽는 중이 아닐 때만 부르기)

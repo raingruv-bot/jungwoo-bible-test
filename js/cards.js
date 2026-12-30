@@ -345,7 +345,7 @@ async function drawCard(dir){
   box.classList.remove("menu-collapsed");   // 메뉴 줄은 설정 팝업으로 옮겼어요. 아래 절 번호는 늘 보여요(2026-12-17)
   top.textContent="";body.textContent="";bot.textContent="";box.querySelector(".cmore")?.classList.remove("on");   // 새 절이면 꺽쇠도 처음부터 다시 깜빡
   // 리본 안: 한글 모드는 한글 제목(아래 작게 영어), Eng 모드는 영어 제목(아래 작게 한글)
-  const sub=cardMode==="ko"?"en":cardMode,enTitle=`${bookOf(sub,b)} ${c+1}:${v+1}${span}`,koTitle=refKo(b,c,v).replace(/절$/,"")+span+"절",koCard=cardMode==="ko";
+  const koCard=cardLang()==="ko",sub=koCard?"en":cardMode,enTitle=`${bookOf(sub,b)} ${c+1}:${v+1}${span}`,koTitle=refKo(b,c,v).replace(/절$/,"")+span+"절";
   reference.classList.toggle("en",verClass(cardMode)==="en");reference.classList.toggle("ja",verClass(cardMode)==="ja");
   reference.replaceChildren(el("span",{className:"ct",lang:cardLang(),textContent:koCard?koTitle:enTitle}),el("small",{textContent:koCard?enTitle:koTitle}));
   cardFlags();   // 형광펜·M 깃발(아래 '카드 형광펜')
@@ -368,10 +368,11 @@ async function drawCard(dir){
   const inner=el("div",{className:"cin"});
   // 처음 크기: 한글 27px(2026-12-17 30→27, 읽기 화면 크기와 무관), 영어 24.3px(27→24.3) × 영문 글꼴 겉보기 보정. 글꼴은 읽기 화면 설정을 따라요(굵기는 카드답게 늘 굵게)
   const baseSize=verClass(cardMode)!=="en"?CARD_BASE_PX:Math.round(CARD_EN_PX*((EFONTS.find(f=>f[0]===st.ef)||EFONTS[0])[3])*10)/10;
+  const miss=!!verMap[cardMode]?.miss?.[b]?.[`${c+1}:${v+1}`];
   const verseNode=none
     ?el("div",{className:"cko cnone",style:`font-size:${baseSize*cardFontScale}px`},
-        el("span",{className:"cnone-note",textContent:cardLang()==="en"?"This verse is not in the text":"이 절은 본문에 없어요"}),
-        el("span",{className:"cnone-why",textContent:cardLang()==="en"?"It is missing from the earliest manuscripts, so this translation leaves it out.":"가장 오래된 사본들에 없어서 본문에서 뺀 절이에요."}))
+        el("span",{className:"cnone-note",textContent:cardLang()==="en"?"This verse is not in the text":miss?"이 절은 시험 파일에 글이 빠졌어요":"이 절은 본문에 없어요"}),
+        el("span",{className:"cnone-why",textContent:cardLang()==="en"?"It is missing from the earliest manuscripts, so this translation leaves it out.":miss?"성서공회 본문 파일을 받으면 채워져요.":"가장 오래된 사본들에 없어서 본문에서 뺀 절이에요."}))
     :el("div",{className:{ko:"cko",ja:"cko ja",en:"cen"}[verClass(cardMode)],lang:cardLang(),textContent:verse(cardMode,b,c,cardTextV(b,c,v)),style:`font-size:${baseSize*cardFontScale}px`});
   verseNode.dataset.base=baseSize;
   inner.append(verseNode);
@@ -622,7 +623,7 @@ function wheelOptions(en,onMode){
   const seg=el("div",{className:"wseg"}),pct=el("b"),gl=en?"a":"가",minus=el("button",{type:"button"},el("span",{className:"g-s",textContent:gl}),"−"),plus=el("button",{type:"button"},"+",el("span",{className:"g-l",textContent:gl}));   // 작게는 작은 글자, 크게는 큰 글자(영어 모드는 a)
   // 카드에서 볼 역본(2026-12-30): 기준·대조 역본 + 개역한글 + 받아 둔 영어 하나. 이름은 짧게(한글 · Eng · 日本語 …, 영어가 둘이면 BSB · KJV)
   const ids=[...new Set([st.ver,st.ver2,"ko",[st.ver,st.ver2,"en","kjv","web"].find(m=>langOf(m)==="en"&&verGot.has(m))])].filter(m=>m&&(verGot.has(m)||langs().includes(m)));
-  const many=ids.filter(m=>langOf(m)==="en").length>1,short=m=>m==="ko"?"한글":many&&langOf(m)==="en"?m==="en"?"BSB":m.toUpperCase():VER[m].chip.split("(")[0];
+  const many=ids.filter(m=>langOf(m)==="en").length>1,kos=ids.filter(m=>langOf(m)==="ko").length>1,short=m=>langOf(m)==="ko"?kos?VER[m].chip:"한글":many&&langOf(m)==="en"?m==="en"?"BSB":m.toUpperCase():VER[m].chip.split("(")[0];
   const modes=ids.map(m=>el("button",{type:"button",textContent:short(m),onclick:()=>{
     if(cardMode===m)return;cardMode=m;sync();drawCard();onMode?.()}}));
   seg.append(...modes);
@@ -739,7 +740,7 @@ function openCardMarks(){
   const {b,c}=st,v=cardV,end=cardEnd(b,c,v),en=cardLang()==="en";
   const d=info(id(b,c,v)),now=d&&hasColor(d)?d.color:null,kept=!!d&&isKept(d);
   const done=job=>{closePop();Promise.resolve(job).then(()=>{cardFlags();refresh()})};
-  const title=cardMode!=="ko"?`${bookOf(cardMode,b)} ${c+1}:${v+1}${end>v?"–"+(end+1):""}`:refKo(b,c,v).replace(/절$/,"")+(end>v?"–"+(end+1):"")+"절";
+  const title=!(cardLang()==="ko")?`${bookOf(cardMode,b)} ${c+1}:${v+1}${end>v?"–"+(end+1):""}`:refKo(b,c,v).replace(/절$/,"")+(end>v?"–"+(end+1):"")+"절";
   const pal=el("div",{className:"pal"},...COLORS.map(([short,name],i)=>{const x=el("button",{textContent:short,className:now===i?"on":"",style:`background-color:var(--h${i});--hline:var(--l${i})`,onclick:()=>done(change(b,c,v,{color:i}))});x.setAttribute("aria-label",name+" 형광펜");return x}));
   const keep=el("button",{className:"cm-keep",onclick:()=>done(change(b,c,v,{n:!kept}).then(ok=>{if(ok)toast(kept?"마이노트에서 뺐어요":"마이노트에 담았어요")}))},el("b",{className:"m-chip",textContent:"M"}),kept?" 구절 빼기":" 구절 담기");
   const copy=el("button",{onclick:async()=>{closePop();const L=cardMode;await book(L,b);
