@@ -102,7 +102,7 @@ const thDay=s=>{const m=/^(\d+)-(\d+)-(\d+)$/.exec(s||"");return m?`${m[1]}년 $
 function thEnded(){
   const all=tongAll.ended.filter(tongOkPlan).reverse(),list=all.filter((e,i)=>all.findIndex(x=>x.pid===e.pid)===i);   // 통독마다 한 줄(가장 최근에 끝낸 것)
   if(!list.length){thSay("아직 통독을 마친 적이 없어요");return}
-  thSheet.replaceChildren(thDiv("th-grab",el("i"),thDiv("th-h",el("h2",{textContent:"끝낸 통독"}),el("span",{textContent:`${list.length}가지`}))),
+  thSheet.replaceChildren(thDiv("th-grab",el("i"),thDiv("th-h",el("h2",{textContent:"끝낸 통독"}))),
     ...list.map(e=>{const p=tongProg(e.pid),pic=thDiv("th-pic",thImg(p)),day=thDay(e.end||e.done?.at(-1));pic.style.background=p.bg;
       return thDiv("th-sh th-fin",pic,thDiv("",el("h3",{},p.title,thTimes(e.pid)),el("p",{textContent:p.range}),...(day?[el("p",{textContent:day+" 마침"})]:[]),el("p",{className:"gold",textContent:`황금포도 ${tongGrapes(e.days,e.days)}`})))}));
   scrollHint(thSheet);thShowSheet("끝낸 통독");
