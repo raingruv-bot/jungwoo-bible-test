@@ -1,16 +1,30 @@
 /* 통독모드 — tong/js/programs.js : 통독 프로그램 목록 + 계산 + 저장(2026-12-30 제이쌤 확정 시안)
    ■ 프로그램 더하기 = TONG_PROGRAMS에 한 덩어리 + 표지 그림 img/tong/<id>.webp(756×1344, 글씨 없는 고전 명화)
-     books = 읽는 차례(0부터 센 책 번호 [처음, 끝]) · syl = 개역한글 글자(가~힣) 수 · opts = [날 수, 칩 글] · def = 처음 골라 둔 날 수
+     books = 읽는 차례(0부터 센 책 번호 [처음, 끝]) — 책을 통째로 읽는 통독
+     parts = 읽는 차례를 조각으로(books 대신, 2026-12-31): [책, 장] 장 전체 · [책, 장, 시작절, 끝절] 그 절만(절은 1부터) · 이어진 장은 ...tongCh(책, 처음 장, 끝 장)
+       조각은 더 안 자르고 조각 경계에서만 날을 나눔. 장 수는 환산값(읽는 절 수 ÷ 그 장의 절 수)을 더한 것 — 하루 분량·포도알·막대·%가 모두 이 값
+     grapeRound = "floor"면 이 통독만 포도알 수를 버림으로(js/grape.js GRAPE의 ch로 나눌 때)
+     syl = 개역한글 글자(가~힣) 수 · opts = [날 수, 칩 글] · def = 처음 골라 둔 날 수
      h = 타일 높이 · col = 왼쪽 A/오른쪽 B 줄 · pos = 그림이 잘리는 기준(세로) · bg = 그림이 오기 전 바탕 · up = 그림이 아래쪽에 있으면 글씨를 위로
      mag = 잡지 표지 제호 {mast 영문, issue 작은 글, color, cover 표지 문구(없어도 됨)} — 제호는 작게, 글꼴·표현만 저마다 다르게(home.css .mg-<id>) · first = '처음이라면' 표시
-   ■ 저장 이름 "tong:plans" = {active:[{pid, days, start, done:[1회 분량을 마칠 때마다 그 날짜…], at:[책,장] = 다음에 읽을 장, read:읽은 장 수(합치기용)}], ended:[{…, end:날짜}]} — active는 TONG_MAX개까지
+   ■ 저장 이름 "tong:plans" = {active:[{pid, days, start, done:[1회 분량을 마칠 때마다 그 날짜…], at:다음에 읽을 조각 번호(0부터, tongList의 몇 번째. 2026-12-31 전에는 [책,장] → 불러올 때 바꿈), read:읽은 조각 수(합치기용)}], ended:[{…, end:날짜}]} — active는 TONG_MAX개까지
      '현재 분량'은 달력이 아니라 읽은 장으로(2026-12-30 제이쌤): 더 읽으면 그만큼 앞으로 가고 끝나는 날도 당겨짐, 빠진 날이 있으면 늦춰짐.
      done.length = 마친 회 수(같은 날짜가 여러 번 들어 있어도 맞음). 포도알은 여기서 세지 않고 읽은 장 수(tongGot)로 계산 = 4장에 한 알(2026-12-30 제이쌤, 규칙·숫자는 js/grape.js GRAPE). 예전 시험 기록 "tong:plan"은 안 건드림 */
 const TONG_MAX=2,TONG_WPM={eye:400,loud:280};   // 동시에 할 수 있는 통독 수, 1분에 읽는 글자 수(눈으로 / 소리 내어)
+const tongCh=(b,a,z)=>Array.from({length:z-a+1},(_,i)=>[b,a+i]);   // 이어진 장: 책 번호(0부터), 처음 장~끝 장(1부터)
 const TONG_PROGRAMS=[
   {id:"john",kick:"WEEKLY JOHN",title:"주간 요한복음",range:"요한복음 21장",books:[[42,42]],syl:34625,opts:[[6,"6일"]],def:6,h:200,bg:"#1d3350",col:"A",pos:"70%",first:true,
     mag:{mast:"the Weekly",issue:"JOHN · 6-DAY ISSUE",color:"#7a1d1d",cover:"이번 주 특집 · 말씀이 육신이 되다"},
     desc:"한 주 동안 요한복음 한 권을 읽어요. 통독을 처음 시작하는 분께 가장 좋은 첫걸음이에요."},
+  {id:"paul12",kick:"PAUL · JOURNEYS I–II",title:"바울 1·2차 전도여행",range:"사도행전 13~18장 · 갈라디아서 · 데살로니가전후서",syl:20117,opts:[[5,"5일"],[7,"7일"],[10,"10일"]],def:7,h:200,bg:"#3a2638",col:"B",pos:"60%",
+    parts:[...tongCh(43,13,14),...tongCh(47,1,6),[43,15,1,35],[43,15,36,41],...tongCh(43,16,17),[43,18,1,17],...tongCh(51,1,5),...tongCh(52,1,3),[43,18,18,22]],
+    desc:"바나바와 처음 떠난 길과 유럽으로 건너간 두 번째 길을 이어서 따라가요. 갈라디아서와 데살로니가전후서를 쓴 자리에서 읽어요."},
+  {id:"paul3",kick:"PAUL · JOURNEY III",title:"바울 3차 전도여행",range:"사도행전 18~21장 · 고린도전후서 · 로마서",syl:51438,opts:[[14,"2주"],[21,"3주"],[28,"4주"]],def:14,h:220,bg:"#3a2e1c",col:"A",pos:"60%",up:true,
+    parts:[[43,18,23,28],[43,19],...tongCh(45,1,16),[43,20,1,2],...tongCh(46,1,13),...tongCh(44,1,16),[43,20,3,38],[43,21,1,16]],
+    desc:"에베소에서 예루살렘까지 세 번째 길이에요. 고린도전후서와 로마서를 쓴 자리에서 읽어요."},
+  {id:"johnheart",kick:"THE HEART OF JOHN",title:"사도 요한의 마음으로",range:"요한복음 · 요한서신 · 요한계시록 50장",syl:59332,opts:[[14,"2주"],[21,"3주"],[28,"4주"]],def:21,h:220,bg:"#1f3a3d",col:"B",pos:"40%",grapeRound:"floor",
+    parts:[...tongCh(42,1,21),...tongCh(61,1,5),[62,1],[63,1],...tongCh(65,1,22)],
+    desc:"사랑받는 제자 요한이 쓴 다섯 권을 모아 읽어요(전통적으로 요한이 썼다고 보는 책들이에요)."},
   {id:"jesus",kick:"MONTHLY JESUS",title:"월간 지저스",range:"마태·마가·누가·요한 89장",books:[[39,42]],syl:142568,opts:[[14,"2주"],[21,"3주"],[28,"4주"]],def:21,h:230,bg:"#43282b",col:"B",pos:"35%",
     mag:{mast:"MONTHLY",issue:"JESUS · 4 GOSPELS",color:"#14203a",cover:"4인 4색 특집 인터뷰 · 마태 마가 누가 요한"},
     desc:"네 복음서로 예수님의 삶을 한 달 안에 따라가요. 2주, 3주, 4주 중에 골라요."},
@@ -31,16 +45,32 @@ const TONG_PROGRAMS=[
     desc:"성경 66권을 창세기부터 요한계시록까지 차례대로 읽는 정통 통독이에요."}
 ];
 const tongProg=id=>TONG_PROGRAMS.find(p=>p.id===id);
-// 읽는 차례 [[책, 장], …](한 번 만들면 기억)
+// 읽는 차례 = 조각 [[책, 장] 또는 [책, 장, 시작절, 끝절], …](책·장은 0부터, 절은 1부터. 한 번 만들면 기억)
 const tongLists={};
-const tongList=id=>tongLists[id]||=tongProg(id).books.flatMap(([a,z])=>Array.from({length:z-a+1},(_,i)=>a+i)).flatMap(b=>Array.from({length:chCount(b)},(_,c)=>[b,c]));
+const tongList=id=>tongLists[id]||=tongProg(id).parts?.map(([b,c,...v])=>[b,c-1,...v])||tongProg(id).books.flatMap(([a,z])=>Array.from({length:z-a+1},(_,i)=>a+i)).flatMap(b=>Array.from({length:chCount(b)},(_,c)=>[b,c]));
 
 /* ── 계산 ── */
 const tongDate=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,"0")).join("-");   // 폰 시간으로 오늘
 // i번째 날(0부터)의 첫 장 = floor(i × 전체 장 ÷ 날 수) — 고르게 나누기
-const tongFrom=(id,days,i)=>Math.floor(i*tongList(id).length/days);
+// 조각 목록이면 누적 장 수(환산값)가 i × 전체 ÷ 날 수에 가장 가까운 조각 경계
+const tongFrom=(id,days,i)=>tongProg(id).parts?tongCut(id,days)[i]:Math.floor(i*tongList(id).length/days);
+// 누적 장 수 [0, 첫 조각까지, …, 전체]: 장 전체 = 1, 조각 = 읽는 절 수 ÷ 그 장의 절 수(통째 장만 있으면 0,1,2,…)
+const tongCums={},tongCum=id=>tongCums[id]||=tongList(id).reduce((r,[b,c,a,z])=>(r.push(Math.round((r.at(-1)+(a?(z-a+1)/vCount(b,c):1))*1e6)/1e6),r),[0]);
+const tongSize=id=>tongCum(id).at(-1);   // 이 통독의 전체 장 수(환산값)
+// 조각 경계에서만 k칸으로 고르게: 칸마다 첫 조각 번호(맨 뒤에 조각 수), 칸마다 조각이 적어도 하나
+const tongCuts={};
+function tongCut(id,k){
+  const cum=tongCum(id),n=cum.length-1,key=id+k;if(tongCuts[key])return tongCuts[key];
+  const r=[0];for(let i=1;i<k;i++){
+    const t=i*cum[n]/k;let j=r[i-1]+1;while(j<n-(k-i)&&Math.abs(cum[j+1]-t)<Math.abs(cum[j]-t))j++;
+    r.push(j);
+  }
+  return tongCuts[key]=[...r,n];
+}
+// 포도 계산에 더 알려 줄 것(js/grape.js grapePlan): 버림인지, 포도알 경계도 조각 끝에 맞추기
+const tongGrapeOpts={},tongGrapeOpt=id=>tongGrapeOpts[id]||=tongProg(id).parts?{floor:tongProg(id).grapeRound==="floor",cut:k=>tongCut(id,k).map(i=>tongCum(id)[i])}:{};
 function tongCalc(id,days){   // 기간 고르기 창의 네 칸
-  const p=tongProg(id),C=tongList(id).length,lo=Math.floor(C/days),hi=Math.ceil(C/days),min=w=>Math.max(1,Math.round(p.syl/days/w));
+  const p=tongProg(id),C=tongSize(id),lo=Math.floor(C/days),hi=Math.ceil(C/days),min=w=>Math.max(1,Math.round(p.syl/days/w));
   return {perDay:!lo?"1장 안팎":lo===hi?`${lo}장`:`${lo}~${hi}장`,eye:min(TONG_WPM.eye),loud:min(TONG_WPM.loud),end:tongEndDay(days),grapes:tongGrapes(id,C)};
 }
 function tongEndDay(left){   // 오늘부터 left일째 날
@@ -48,26 +78,37 @@ function tongEndDay(left){   // 오늘부터 left일째 날
   return (e.getFullYear()!==t.getFullYear()?e.getFullYear()+"년 ":"")+`${e.getMonth()+1}월 ${e.getDate()}일`;
 }
 function tongGrapes(id,m){   // m장을 마친 통독의 "2송이 (13알)" = 알이 하나라도 달린 송이 수(다 찬 알), 규칙은 js/grape.js
-  const g=grapeGot(grapePlan(tongList(id).length),m);return `${g.on}송이 (${g.k}알)`;
+  const g=grapeGot(grapePlan(tongSize(id),tongGrapeOpt(id)),m);return `${g.on}송이 (${g.k}알)`;
 }
 // [[42,6],[42,7],[42,8]] → "요한복음 7~9장", 두 책이면 "…28장, …1~2장"
 function tongRange(list){
-  const g=[];for(const [b,c] of list){const l=g[g.length-1];if(l&&l.b===b)l.z=c;else g.push({b,a:c,z:c})}
-  return g.map(({b,a,z})=>`${KO[b]} ${a+1}${z>a?"~"+(z+1):""}${unit(b)}`).join(", ");
+  // 조각이면 "사도행전 15장 1~35절", 바로 이어지는 조각은 하나로 "사도행전 15장 36절~18장 17절"(v = 첫 절, w = 끝 절, 0이면 장 처음·끝)
+  const g=[];for(const [b,c,s=1,e=0] of list){
+    const v=s>1?s:0,w=e&&e<vCount(b,c)?e:0,l=g[g.length-1];
+    if(l&&l.b===b&&(v?l.z===c&&l.w===v-1:!l.w&&l.z===c-1)){l.z=c;l.w=w}else g.push({b,a:c,v,z:c,w});
+  }
+  return g.map(({b,a,v,z,w})=>{
+    const u=unit(b),n=KO[b]+" ";
+    if(!v&&!w)return n+`${a+1}${z>a?"~"+(z+1):""}${u}`;
+    if(a===z)return n+`${a+1}${u} ${tongVv(v||1,w||vCount(b,a))}`;
+    return n+`${a+1}${u}${v?` ${v}절`:""}~${z+1}${u}${w?` ${w}절`:""}`;
+  }).join(", ");
 }
+const tongVv=(a,z)=>`${a}${z>a?"~"+z:""}절`;
 
 /* ── 저장 ── */
 const tongOkPlan=e=>!!e&&!!tongProg(e.pid)&&Number.isInteger(e.days)&&e.days>0;
-const tongRead=e=>Math.max(0,tongList(e.pid).findIndex(x=>x[0]===e.at?.[0]&&x[1]===e.at?.[1]));   // 읽은 장 수 = 다음에 읽을 장의 차례
-const tongGot=e=>e.done.length>=e.days?tongList(e.pid).length:tongRead(e);   // 마친 장 수(완주했으면 전부) = 포도알의 바탕
+// 읽은 조각 수 = 다음에 읽을 조각의 번호(예전 기록 [책, 장]이면 그 장의 차례)
+const tongRead=e=>{const L=tongList(e.pid);return Math.max(0,Array.isArray(e.at)?L.findIndex(x=>x[0]===e.at[0]&&x[1]===e.at[1]):Number.isInteger(e.at)&&e.at<L.length?e.at:0)};
+const tongGot=e=>e.done.length>=e.days?tongSize(e.pid):tongCum(e.pid)[tongRead(e)];   // 마친 장 수(완주했으면 전부) = 포도알의 바탕
 // i번째 장(0부터)이 들어 있는 분량 번호(0부터)
 function tongPart0(id,days,i){let d=Math.floor(i*days/tongList(id).length);while(d<days-1&&tongFrom(id,days,d+1)<=i)d++;while(tongFrom(id,days,d)>i)d--;return d}
 const tongDay=e=>tongPart0(e.pid,e.days,tongRead(e));   // 지금 몇 번째 분량(0부터)
 const tongAll=(()=>{
   const r=load("plans",{})||{},arr=x=>Array.isArray(x)?x:[];
   const fix=e=>{
-    const x={...e,done:arr(e.done).slice(0,e.days)},L=tongList(e.pid),min=tongFrom(e.pid,e.days,Math.min(x.done.length,e.days-1));
-    if(tongRead(x)<min)x.at=[...L[min]];   // 자리가 없거나 마친 회 수보다 뒤처져 있으면 맞춤
+    const x={...e,done:arr(e.done).slice(0,e.days),at:tongRead(e)},min=tongFrom(e.pid,e.days,Math.min(x.done.length,e.days-1));
+    if(x.at<min)x.at=min;   // 자리가 없거나 마친 회 수보다 뒤처져 있으면 맞춤
     while(x.done.length<tongDay(x))x.done.push(x.done.at(-1)||x.start||tongDate());return x;   // 하루 한 알이던 때(2026121669까지) 더 읽은 몫도 채움
   },a=arr(r.active).filter(tongOkPlan).map(fix);
   return {...r,active:a.filter(e=>e.done.length<e.days),ended:[...arr(r.ended),...a.filter(e=>e.done.length>=e.days)]};
@@ -75,11 +116,11 @@ const tongAll=(()=>{
 const tongSave=()=>{for(const e of tongAll.active)e.read=tongRead(e);stash("plans",tongAll)};
 const tongTimes=id=>tongAll.ended.filter(e=>e?.pid===id).length;   // 이 통독을 끝낸 횟수
 function tongPortion(e){const i=tongDay(e);return tongList(e.pid).slice(tongFrom(e.pid,e.days,i),tongFrom(e.pid,e.days,i+1))}   // 현재 분량
-const tongDoneToday=e=>tongRead(e)-tongFrom(e.pid,e.days,tongDay(e));   // 현재 분량에서 마친 장 수
+const tongDoneToday=e=>tongRead(e)-tongFrom(e.pid,e.days,tongDay(e));   // 현재 분량에서 마친 조각(장) 수
 // 끝나는 날 = 남은 분량을 하루 1회씩. 오늘 1회 분량을 마쳤으면 남은 분량은 내일부터 셈
 const tongEnd=e=>tongEndDay(e.days-tongDay(e)+(e.done.includes(tongDate())?1:0));
 function tongBegin(id,days){
   if(tongAll.active.length>=TONG_MAX||tongAll.active.some(e=>e.pid===id))return null;
-  const e={pid:id,days,start:tongDate(),done:[],at:[...tongList(id)[0]]};
+  const e={pid:id,days,start:tongDate(),done:[],at:0};
   tongAll.active.push(e);tongSave();return e;
 }

@@ -54,22 +54,22 @@ function createOrb({label2="오늘분량",onTap=null}={}){
     ring(p){if(!held)setRing(p)},level(p){if(!held)setLevel(p)},
     // 황금 포도(js/grape.js)가 쓰는 것: fill 하루 분량을 마침(작은 채로 띠가 부어지며 금물이 가득, 그동안 key 장으로 바뀌어도 안 커짐)
     //   → pulse 톡 → empty 금 구슬이 빠져나가 빔 → fresh 새 글자·물·빈 띠(아직 잡고 있음) → free 다시 스크롤을 따라감
-    fill(b,c,ms){stop();key=b+":"+c;held=true;orb.classList.remove("big");clearTimeout(sizeT);art.big(false);
+    fill(b,c,ms,id=b+":"+c){stop();key=id;held=true;orb.classList.remove("big");clearTimeout(sizeT);art.big(false);
       if(art.calm())setRing(0,true);else{setRing(1,true);art.pour(ms);later(ms,()=>setRing(0,true))}setLevel(1)},
     pulse(){if(!art.calm())orb.animate([{scale:"1",translate:"0px 0px"},{scale:"1.12",translate:"-6px -5.3px"},{scale:"1",translate:"0px 0px"}],{duration:420,easing:"ease-in-out"})},   // 구슬 가운데(50,44)를 축으로
     empty(){setLevel(0)},
     fresh(b,c,to){names(b,c);setRing(0,true);setLevel(to);const s=q(".sm");s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop")},
     free(){held=false},
     // 그냥 다른 장으로 감(다 읽고 넘긴 게 아님): 안 커지고 작은 구슬의 숫자만 조용히
-    quiet(b,c,to){
-      if(first)return this.chapter(b,c,to);
-      if(key===b+":"+c)return;key=b+":"+c;
+    quiet(b,c,to,id=b+":"+c){
+      if(first)return this.chapter(b,c,to,null,id);
+      if(key===id)return;key=id;
       stop();held=false;delete orb.dataset.pour;names(b,c);setLevel(to);setRing(0,true);shrink();
     },
     // 장이 바뀜: 커지면서 (물이 to로 오를 때만) 띠가 안으로 부어짐 → 붓는 도중 숫자가 새 장으로 톡 튀며 바뀜.
-    // to = 새 물 높이 0~1, after = 다 끝난 뒤 한 번(새 %를 다시 재라고). 장 넘김보다 먼저 불러도 됨(같은 장으로 또 부르면 무시)
-    chapter(b,c,to,after){
-      if(key===b+":"+c)return;key=b+":"+c;
+    // to = 새 물 높이 0~1, after = 다 끝난 뒤 한 번(새 %를 다시 재라고). 장 넘김보다 먼저 불러도 됨(같은 장으로 또 부르면 무시, id = 한 장을 나눠 읽는 통독 조각의 이름)
+    chapter(b,c,to,after,id=b+":"+c){
+      if(key===id)return;key=id;
       if(first){   // 처음 열 때: 작게 나타나 커짐
         first=false;names(b,c);orb.classList.add("pre");void orb.offsetWidth;
         setTimeout(()=>{orb.classList.remove("pre");pop();grow()},500);after?.();return;

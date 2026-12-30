@@ -100,7 +100,7 @@ i.fin{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #d
 .th-sh{display:flex;align-items:center;gap:14px}.th-sh>div:last-child{min-width:0}
 .th-pic{position:relative;flex:none;width:84px;height:84px;box-sizing:border-box;border:1px solid rgba(217,189,124,.35);border-radius:14px;overflow:hidden}
 .th-sh small{display:block;font:700 9px/1.2 Literata,Georgia,serif;letter-spacing:1.6px;color:#d9bd7c}
-.th-sh h3{margin-top:3px!important;font-size:22px;line-height:1.25}.th-sh p{margin-top:2px!important;font-size:12px;color:#a9b0c2;word-break:keep-all}
+.th-sh h3{margin-top:3px!important;word-break:keep-all;font-size:22px;line-height:1.25}.th-sh p{margin-top:2px!important;font-size:12px;color:#a9b0c2;word-break:keep-all}
 .th-desc{line-height:1.6;color:#d8d2c2;word-break:keep-all}
 .th-days small{font-size:13px;color:#a9b0c2}
 .th-opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}

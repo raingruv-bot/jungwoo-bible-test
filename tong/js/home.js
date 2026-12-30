@@ -41,12 +41,12 @@ function thQuit(e){
 
 /* ── 현재 나의 통독 ── */
 function thCard(e){
-  const p=tongProg(e.pid),day=tongPortion(e),k=tongDoneToday(e),C=tongList(e.pid).length,ring=TH_RING[day[k][0]<39?"ot":"nt"];
-  const pct=Math.round(tongRead(e)/C*100);
-  const orb=el("div",{className:"th-orb",textContent:`${k}/${day.length}`});orb.setAttribute("aria-label",`현재 분량 ${day.length}장 중 ${k}장 마침`);orb.setAttribute("role","img");
+  const p=tongProg(e.pid),day=tongPortion(e),k=tongDoneToday(e),ring=TH_RING[day[k][0]<39?"ot":"nt"];
+  const pct=Math.round(tongGot(e)/tongSize(e.pid)*100);
+  const orb=el("div",{className:"th-orb",textContent:`${k}/${day.length}`});orb.setAttribute("aria-label",`현재 분량 ${day.length}${tongProg(e.pid).parts?"곳":"장"} 중 ${k}${tongProg(e.pid).parts?"곳":"장"} 마침`);orb.setAttribute("role","img");
   const c=el("article",{className:"th-card"},
     thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}회째 · ${e.days}회 중 · 황금포도 ${tongGrapes(e.pid,tongGot(e))}`})),xBox(()=>thQuit(e),`${p.title} 포기하기`)),
-    thDiv("th-c2",el("div",{},"현재 ",el("b",{textContent:tongRange(day)})),thBtn("th-read",()=>tongOpen(e),"바로 읽기")),
+    thDiv("th-c2",el("div",{},"현재 ",el("b",{},...tongRange(day).split(" ").flatMap((w,i)=>[i?" ":"",el("span",{style:"white-space:nowrap",textContent:w})]))),thBtn("th-read",()=>tongOpen(e),"바로 읽기")),
     thDiv("th-c3",thDiv("th-bar",el("i",{style:`width:${pct}%`})),el("small",{textContent:`전체 ${pct}% · 끝나는 날 ${tongEnd(e)}`})));
   c.style.setProperty("--ring",ring);c.style.setProperty("--lv",Math.round(k/day.length*100)+"%");return c;
 }
@@ -99,7 +99,7 @@ function thEnded(){
   if(!list.length){thSay("아직 통독을 마친 적이 없어요");return}
   thSheet.replaceChildren(thDiv("th-grab",el("i"),thDiv("th-h",el("h2",{textContent:"끝낸 통독"}))),
     ...list.map(e=>{const p=tongProg(e.pid),pic=thDiv("th-pic",thImg(p)),day=thDay(e.end||e.done?.at(-1));pic.style.background=p.bg;
-      return thDiv("th-sh th-fin",pic,thDiv("",el("h3",{},p.title,thTimes(e.pid)),el("p",{textContent:p.range}),...(day?[el("p",{textContent:day+" 마침"})]:[]),el("p",{className:"gold",textContent:`황금포도 ${tongGrapes(e.pid,tongList(e.pid).length)}`})))}));
+      return thDiv("th-sh th-fin",pic,thDiv("",el("h3",{},p.title,thTimes(e.pid)),el("p",{textContent:p.range}),...(day?[el("p",{textContent:day+" 마침"})]:[]),el("p",{className:"gold",textContent:`황금포도 ${tongGrapes(e.pid,tongSize(e.pid))}`})))}));
   scrollHint(thSheet);thShowSheet("끝낸 통독");
 }
 function thPaintSheet(){
@@ -135,15 +135,15 @@ function tongHome(){
 function tongHide(){th.classList.remove("on");tongSheetClose();applyLook()}
 // [바로 읽기]: 다음에 읽을 장부터. 방금 읽던 장이면 보던 자리 그대로
 async function tongOpen(e){
-  const same=tongP===e&&tfKey===st.b+":"+st.c&&tongPos(st.b,st.c)===tongRead(e);
+  const same=tongP===e&&tfKey===tongKey()&&tongPos()===tongRead(e);
   tongP=e;grape.paint();
   if(!same){
-    [st.b,st.c]=tongList(e.pid)[tongRead(e)];
-    tfKey="";tongLast=false;tongOrb.quiet(st.b,st.c,tongLevel());tongOrb.level(tongLevel());   // 구슬은 조용히 이 통독 것으로(다른 통독 물이 부어지지 않게)
+    tongI=tongRead(e);[st.b,st.c]=tongPiece(tongI);
+    tfKey="";tongLast=false;tongOrb.quiet(st.b,st.c,tongLevel(),tongKey());tongOrb.level(tongLevel());   // 구슬은 조용히 이 통독 것으로(다른 통독 물이 부어지지 않게)
     $("#main").replaceChildren(el("p",{className:"note",textContent:"성경을 불러오는 중이에요…"}));
   }
   tongHide();if(!same)await go(st.b,st.c);
 }
 $("#th-go").onclick=tongHome;
-function tongStart(){if(/[?&]board\b/.test(location.search)){[st.b,st.c]=TONG_NONE.at;render()}else tongHome()}   // 꾸미기판(design-board.html)은 읽기 화면으로 바로
+function tongStart(){if(/[?&]board\b/.test(location.search)){[st.b,st.c]=tongPiece(tongI=0);render()}else tongHome()}   // 꾸미기판(design-board.html)은 읽기 화면으로 바로
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tongHomeOn())thPaintCur()});   // 날짜가 바뀌었을 수 있음

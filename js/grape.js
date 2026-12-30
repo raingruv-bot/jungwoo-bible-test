@@ -3,28 +3,29 @@
      숫자는 아래 GRAPE의 ch(한 알 = 몇 장)·max(한 송이 가장 많은 알)·min(가장 적은 알)만 고치면 돼요. 알 수는 저장하지 않고 늘 마친 장 수로 계산(grapePlan·grapeGot).
    1회 분량을 마치면 그 회에 다 찬 알 수만큼 금 구슬이 진행 구슬(js/orb.js)에서 굴러가 박히고, 덜 찬 알은 금물이 읽은 만큼 차올라요. 송이가 다 차면 포도나무로 날아가 걸려요.
    모양은 css/grape.css. 저장은 하지 않아요(마친 장 수를 밖에서 받음) — 나중에 일반읽기에도 그대로 불러 쓸 수 있게.
-   createGrape({orb, total, read}) → {finish(…), view, paint, back, busy}
-     orb = createOrb가 준 것, total() = 통독 전체 장 수, read() = 마친 장 수
+   createGrape({orb, total, read, opt}) → {finish(…), view, paint, back, busy}
+     orb = createOrb가 준 것, total() = 통독 전체 장 수, read() = 마친 장 수(둘 다 소수여도 됨), opt() = grapePlan의 둘째 칸(없어도 됨)
      finish({from, to, round}, ask) = round회째 분량을 막 마침(마친 장이 from → to로 늘어남). ask = 있으면 마지막 [아멘] 대신 부르는 물음(약속을 돌려줌) → 그 답이 finish의 답 → 축하 화면. 다 닫히면 끝나는 약속(Promise)
    그림은 모두 SVG. 움직이는 건 transform·opacity만(폰에서 가볍게, 금물 차오르기만 잠깐 예외), '동작 줄이기'면 결과만 보여 줘요 */
 /* 규칙: ch 한 알 = 4장 · max/min 한 송이 = 11~12알(13알은 안 만듦)
    시간(ms): fill 금물 차기 · pulse 구슬 톡 · cover 어두워지기 · roll 굴러가기 · squash 찌그러짐 · gap 여러 알일 때 다음 알이 늦게 출발하는 틈 · rise 금물이 차오르기 · sway 출렁임까지 기다림 · text 글이 나올 때까지 · fly 포도나무로 날기 */
 const GRAPE={ch:4,max:12,min:11,fill:800,pulse:420,cover:500,roll:1500,squash:220,gap:350,rise:1100,sway:180,text:650,fly:2000,ask:1800,dust:24,hangDust:28};
 /* 전체 장 수 N → {G 알 수, st 알마다 첫 장(0부터, 맨 뒤에 N), sz 송이마다 알 수, from 송이마다 첫 알}. 장도 알도 고르게(차이는 1까지) */
-function grapePlan(N){
+// 둘째 칸(없어도 됨): floor = 이 통독만 알 수를 버림 · cut(k) = 알 경계를 직접 정함(절 단위 조각이 있는 통독, tong/js/programs.js tongGrapeOpt)
+function grapePlan(N,{floor=false,cut=null}={}){
   const {ch,max,min}=GRAPE,even=(n,k)=>Array.from({length:k+1},(_,i)=>Math.floor(i*n/k));
-  let G=Math.max(1,Math.round(N/ch)),C=Math.ceil(G/max);
+  let G=Math.max(1,(floor?Math.floor:Math.round)(N/ch)),C=Math.ceil(G/max);
   if(C>1&&G<C*min){const lo=(C-1)*max,hi=C*min;G=G-lo<hi-G?lo:hi;C=Math.ceil(G/max)}   // 11·12알로 안 나뉘는 수면 가장 가까운 되는 수로(신약 260장: 65알 → 66알 = 11알 6송이)
   if(G<min)G=Math.min(min,N);   // 아무리 짧은 통독도 한 송이(11알)는 꼭 채워 줌(2026-12-30 제이쌤, 요한복음 21장 = 2장쯤에 한 알)
   const from=even(G,C);
-  return {G,st:even(N,G),sz:from.slice(1).map((v,i)=>v-from[i]),from:from.slice(0,-1)};
+  return {G,st:cut?cut(G):even(N,G),sz:from.slice(1).map((v,i)=>v-from[i]),from:from.slice(0,-1)};
 }
 // 마친 장 수 m → {k 다 찬 알 수, got 다음 알에 찬 장 수, of 그 알의 장 수, on 알이 하나라도 달린 송이 수}
 function grapeGot(P,m){
   let k=0;while(k<P.G&&P.st[k+1]<=m)k++;
   return {k,got:k<P.G?m-P.st[k]:0,of:k<P.G?P.st[k+1]-P.st[k]:0,on:P.from.filter(a=>a<k).length};
 }
-function createGrape({orb,total,read}){
+function createGrape({orb,total,read,opt=()=>({})}){
   const mq=matchMedia("(prefers-reduced-motion:reduce)"),calm=()=>mq.matches;
   const sleep=ms=>new Promise(r=>setTimeout(r,calm()?Math.min(ms,60):ms)),F=v=>v.toFixed(1),F2=v=>v.toFixed(2);
   const jit=(i,k)=>{const x=Math.sin(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)-.5};   // 알 번호로 정해지는 흔들림(-.5~.5)
@@ -44,9 +45,9 @@ function createGrape({orb,total,read}){
   }
 
   /* ── 지금 그림에 쓰는 값 ── n = 마친 장 수, D = 전체 장 수, now = grapeGot(다 찬 알·차는 중인 알) */
-  let n=0,D=1,sz=[1],from=[0],pl=grapePlan(1),now=grapeGot(pl,0);
+  let n=0,D=1,O=null,sz=[1],from=[0],pl=grapePlan(1),now=grapeGot(pl,0);
   function plan(m){
-    const N=Math.max(1,total());if(N!==D){D=N;pl=grapePlan(D);({sz,from}=pl)}
+    const N=Math.max(1,total()),o=opt();if(N!==D||o!==O){D=N;O=o;pl=grapePlan(D,o);({sz,from}=pl)}
     n=Math.max(0,Math.min(D,m));now=grapeGot(pl,n);
   }
   const home=k=>{let i=0;while(i<sz.length-1&&k>=from[i]+sz[i])i++;return i};   // k번째 알(0부터)이 달린 송이
@@ -203,7 +204,7 @@ function createGrape({orb,total,read}){
     await sleep(GRAPE.text);
     if(!list.length){
       const rem=G.of-G.got;
-      celText("말씀의 열매가 차오르고 있어요",`이번 포도알 <b>${G.got}</b>/<b>${G.of}</b>장<span>${rem}장만 더 읽으면 포도알 한 알!</span>`,ask?"":"아멘");askSoon();return;
+      celText("말씀의 열매가 차오르고 있어요",Number.isInteger(G.got)&&Number.isInteger(G.of)?`이번 포도알 <b>${G.got}</b>/<b>${G.of}</b>장<span>${rem}장만 더 읽으면 포도알 한 알!</span>`:`이번 포도알 <b>${Math.round(G.got/G.of*100)}</b>%<span>조금만 더 읽으면 포도알 한 알!</span>`,ask?"":"아멘");askSoon();return;
     }
     if(!full){
       const rem=end-idx,msg=rem>=4?"어서 한 송이를 채워 보아요!":rem>1?`${rem}알만 더 채우면 황금포도 한 송이!`:"한 알만 더 채우면 한 송이가 완성돼요!";
@@ -215,7 +216,7 @@ function createGrape({orb,total,read}){
     await sleep(500);
     const hang=sz.length>1?"포도나무에 걸기":ask?"":"아멘";   // 한 송이뿐인 짧은 통독은 포도나무 없이 여기서 끝
     if(n>=D)celText("통독 완주!",sz.length>1?`황금포도 <b>${sz.length}</b>송이가 다 열렸어요`:`믿음의 열매 · <b>${round}</b>회 분량`,hang);
-    else celText("황금포도 한 송이 완성!",`믿음의 열매 · <b>${pl.st[end]-pl.st[from[ci]]}</b>장`,hang);
+    else celText("황금포도 한 송이 완성!",`믿음의 열매 · <b>${Math.round(pl.st[end]-pl.st[from[ci]])}</b>장`,hang);
     if(sz.length<2)askSoon();
   }
   let next=null;   // 포도나무에 건 뒤 이어서 보여 줄 다음 송이(이번에 두 송이에 걸쳐 찼을 때)
@@ -287,7 +288,7 @@ function createGrape({orb,total,read}){
   function view(){
     if(busy)return;
     paint();if(sz.length>1){openVine();return}
-    last=null;drawCel(0);cel.querySelector(".day").textContent="이번 송이";document.body.classList.add("gp-on");cel.classList.add("on");celText(`${now.k}/${sz[0]}알`,`${Math.round(D/pl.G)}장쯤 읽을 때마다 한 알씩 채워져요${now.got?`<span>다음 알 ${now.got}/${now.of}장</span>`:""}`,"닫기");
+    last=null;drawCel(0);cel.querySelector(".day").textContent="이번 송이";document.body.classList.add("gp-on");cel.classList.add("on");celText(`${now.k}/${sz[0]}알`,`${Math.round(D/pl.G)}장쯤 읽을 때마다 한 알씩 채워져요${now.got?`<span>다음 알 ${Number.isInteger(now.got)&&Number.isInteger(now.of)?`${now.got}/${now.of}장`:Math.round(now.got/now.of*100)+"%"}</span>`:""}`,"닫기");
   }
   mini.onclick=view;
   addEventListener("resize",()=>{if(!busy&&vine.classList.contains("on"))drawVine()});
