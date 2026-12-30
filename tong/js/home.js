@@ -77,7 +77,7 @@ function thTile(p,running,onclick){
   const times=tongTimes(p.id),chips=thSpan("th-chips",el("i",{textContent:p.opts.map(o=>o[1]).join(" · ")+(p.opts.length>1?"":" · 1회 "+tongCalc(p.id,p.opts[0][0]).perDay)}));
   if(running)chips.append(el("i",{className:"run",textContent:"진행 중"}));else if(p.first&&!times)chips.append(el("i",{className:"first",textContent:"처음이라면"}));
   if(times)chips.append(thTimes(p.id));
-  const b=thBtn("th-tile"+(p.mag?" mag":"")+(running?" run":""),onclick,thImg(p),
+  const b=thBtn("th-tile"+(p.mag?" mag":"")+(p.up?" up":"")+(running?" run":""),onclick,thImg(p),
     p.mag?thSpan("th-mast",el("b",{textContent:p.mag.mast}),el("small",{textContent:p.mag.issue})):thSpan("th-kick"+(p.kick.length>14?" long":""),p.kick),
     thSpan("th-t",...(p.mag?[thSpan("th-cover",p.mag.cover)]:[]),el("strong",{textContent:p.title}),thSpan("th-range",p.range),chips));
   b.style.cssText=`height:${p.h}px;background:${p.bg}`+(p.mag?`;--mast:${p.mag.color};--mw:${p.mag.mast.length>6?16.6:19}cqi`:"");b.setAttribute("aria-label",`${p.title}${running?"(진행 중)":""} 기간 고르기`);b.dataset.pid=p.id;b.disabled=running;return b;   // 진행 중이면 d/t(누를 수 없고 흐리게, "진행 중" 표시만 또렷)
