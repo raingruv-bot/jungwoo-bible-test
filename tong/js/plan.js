@@ -13,8 +13,7 @@ function tongToday(){
 }
 const tongIdx=(b,c)=>tongToday().findIndex(x=>x[0]===b&&x[1]===c);
 
-// 통독모드는 한글로만 읽어요. 읽던 자리가 오늘 분량 밖이면 오늘 첫 장부터
-st.mode="ko";
+// 읽던 자리가 오늘 분량 밖이면 오늘 첫 장부터
 if(tongIdx(st.b,st.c)<0){const [b,c]=tongToday()[0];st.b=b;st.c=c}
 
 // 처음 안내 팝업(#hint)은 통독모드에선 당분간 안 띄움(2026-12-21 제이쌤 — 기능이 정해지면 다른 모습으로 다시)

@@ -14,37 +14,15 @@ function raScroll(y){
   if(Math.abs(s-scrollY)*d>=1)window.scrollTo(0,s);
 }
 
-// 언어 바꾸기: 바꾸기 전 화면 맨 위에 보이던 절을 기억했다가, 바꾼 뒤 그 절이 같은 높이에 오게(2026-12-17, main.js에서 옮김)
-async function setMode(m){
-  if(st.mode===m)return;
-  const headBottom=()=>$("header").getBoundingClientRect().bottom;
-  const top=tab==="read"?$$("#main .v").find(r=>r.getBoundingClientRect().bottom>headBottom()+24):null;   // 헤더 밑으로 24px 이상 보이는 첫 절
-  const v=top?.dataset.verse,r0=top?.getBoundingClientRect(),off=r0?r0.top-headBottom():0;
-  st.mode=m;await render();
-  const row=v!==undefined&&$(`#main .v[data-verse="${v}"]`);
-  if(!row)return;
-  const r1=row.getBoundingClientRect(),want=headBottom()+Math.max(off,24-r1.height);   // 위로 잘려 있었으면 같은 px만큼(한글이 위라 같은 줄), 그래도 24px은 보이게
-  window.scrollBy(0,r1.top-want);
-  if(sel.size)positionSelectionBar();   // 다시 그린 줄에 선택 막대를 새로 붙여요(옛 줄을 가리키면 글자를 가리고 안 따라와요)
-}
-function langTap(l){
-  let K=st.mode!=="en",E=st.mode!=="ko";
-  if(l==="ko")K=!K;else E=!E;
-  if(!K&&!E){K=l!=="ko";E=l==="ko"}   // 하나만 켜져 있던 쪽을 누름 → 반대쪽으로
-  return setMode(K&&E?"both":K?"ko":"en");
-}
-$$("[data-lang]").forEach(x=>x.onclick=()=>langTap(x.dataset.lang));
-
+// 역본 바꾸기(기준·대조) = js/versions.js setVers
 let raOn=false,raRun=0,raSpinT0=0,raAnims=[];
 let raVoice=false,raJoin=null,raCur=0;   // 🔊 읽어 주기 = 자동넘김에 소리 켜기(맨 아래, 2026-12-20). raCur = 지금 읽는 절(카드로 넘겨줄 때)
 // render마다 불러요: 언어 버튼 켜짐, 자동넘김 버튼 모양
 function paintLang(){
-  const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=st.mode==="both";tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
-  $$("[data-lang]").forEach(x=>{const on=x.dataset.lang==="ko"?st.mode!=="en":st.mode!=="ko";x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on))});
-  $(".lang-split")?.classList.toggle("both",st.mode==="both");   // 둘 다 켜짐: 가운데 이음매 빛 자르기(css/base.css)
+  const tb=$("#read-tts");if(tb){const on=raOn&&raVoice;tb.disabled=false;tb.classList.toggle("run",on);tb.setAttribute("aria-pressed",String(on))}
   const btn=$("#read-auto");if(!btn)return;
   if(!btn.firstChild)btn.append(autoIcon());
-  btn.disabled=st.mode==="both";
+  btn.disabled=false;
   btn.classList.toggle("run",raOn);btn.setAttribute("aria-pressed",String(raOn));
   // 우리가 만든 돌기·숨쉬기만 봐요(손가락으로 누르면 버튼 '눌림' 전환 효과도 getAnimations에 잡혀서,
   // 예전엔 "이미 돌고 있다"로 착각해 폰에서 안 돌았어요 2026-12-19)
@@ -60,7 +38,7 @@ function paintLang(){
 }
 $("#read-auto").onclick=()=>{raOn?raStop():raStart()};
 function raStart(voice=false){
-  if(st.mode==="both"||tab!=="read"||raOn)return;
+  if(tab!=="read"||raOn)return;
   raOn=true;raVoice=voice;raJoin=null;raSpinT0=document.timeline.currentTime;
   sel.clear();refresh();paintBar();   // 고른 구절 막대가 글을 가리지 않게
   paintLang();autoWake(true);ttsWarm();raChapter(false,voice);   // AI 엔진만 미리 메모리에(2026-12-24)
@@ -74,13 +52,13 @@ function raStop(){
 // 카드로 넘겨주기(2026-12-20): 읽기 화면 자동넘김만 조용히 끝내고(목소리·화면 켜짐 유지) 지금 읽는 절을 알려 줌 → openCards가 이어받음
 function raHandOff(){
   if(!raOn)return null;
-  const hand={v:raCur,voice:raVoice,lang:st.mode==="en"?"en":"ko"};
+  const hand={v:raCur,voice:raVoice,lang:st.ver};
   raOn=false;raRun++;raVoice=false;raJoin=null;paintLang();
   return hand;
 }
 // 카드에서 돌아와 이어 읽기: 그 절부터, 읽던 목소리를 그대로 이어받음
 function raResume(v){
-  if(st.mode==="both"||tab!=="read"||raOn)return;
+  if(tab!=="read"||raOn)return;
   raOn=true;raVoice=true;raJoin=null;raSpinT0=document.timeline.currentTime;
   paintLang();autoWake(true);raChapter(false,{at:v,adopt:true});
 }
@@ -88,7 +66,7 @@ function raResume(v){
 const RA_TITLE=1,RA_CREEP=6,RA_WAIT_AT=1/3,RA_MID=.42;   // RA_MID = 🔊로 시작할 때 '화면 중간 조금 위'(헤더 밑~아래 탭 위 중 위에서 42%)   // RA_CREEP = 처음 아주 천천히 내려가는 빠르기(px/초), RA_WAIT_AT = 처음 기다림이 끝나는 화면 높이(헤더 밑~아래 탭 위 중 위에서 1/3)
 // fromMid = 🔊로 시작: 화면 중간 조금 위(RA_MID)에 걸친 절부터. {at:절, adopt:true} = 카드에서 돌아옴(그 절부터, 읽던 목소리 이어받기)
 function raChapter(fromTop,fromMid=false){
-  const id=++raRun,rows=$$("#main .v"),n=rows.length,lang=st.mode,{b,c}=st;
+  const id=++raRun,rows=$$("#main .v"),n=rows.length,lang=st.ver,shown=langs().join(),{b,c}=st;
   if(!n){raStop();return}
   // 절 시간은 1배 기준(autoSecsBase). 빠르기 배율(st.raSpd)은 아래 frame에서 시간이 흐르는 빠르기로 — 읽는 중에 바꿔도 바로 반영
   const secs=rows.map((r,v)=>autoSecsBase(verse(lang,b,c,v),lang)),T=[0];
@@ -124,7 +102,7 @@ function raChapter(fromTop,fromMid=false){
   }
   const frame=now=>{
     if(id!==raRun||!raOn)return;
-    if(tab!=="read"||st.b!==b||st.c!==c||st.mode!==lang){raStop();return}
+    if(tab!=="read"||st.b!==b||st.c!==c||langs().join()!==shown){raStop();return}
     if(align){   // 끌어올리기(0.7초, 천천히 출발·멈춤). 그동안 읽기 시간은 안 감
       if(align.t0===null)align.t0=now;
       const p=Math.min(1,(now-align.t0)/700),e=p<.5?2*p*p:1-2*(1-p)*(1-p);
@@ -189,7 +167,7 @@ addEventListener("keydown",raInterrupt,true);
 // ── 🔊 읽어 주기(2026-12-20 제이쌤: 자동넘김에 종속) ──
 // 폰에 들어 있는 음성(speechSynthesis — 사람 목소리 음원 아님).
 // 🔊 누름: 자동넘김이 꺼져 있으면 함께 시작(화면 중간 조금 위 절부터), 켜져 있으면 그 자리부터 소리만 붙음. 다시 누르면 소리만 끔.
-// 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 한/Eng면 흐리게.
+// 자동넘김을 끄거나 화면을 만지면 둘 다 멈춤. 스크롤은 목소리를 따라감(raChapter). 다음 장도 이어 읽음. 대조역본이 켜져 있으면 기준역본을 읽음(2026-12-30).
 // 길게 누르기: 🔊·자동넘김 = '속도·목소리' 상자(openTtsSet).
 // 목소리 엔진(ttsPlay·ttsStop·ttsNow·ttsRatio 등)은 js/voice.js 하나로 옮김(2026-12-23 — 성경읽기·카드·통독모드가 같이 씀)
 $("#read-tts").onclick=()=>{

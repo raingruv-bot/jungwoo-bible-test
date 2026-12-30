@@ -32,9 +32,8 @@ function showBack(kind){backTo=kind;notesNav(navBack(kind)?kind:null);if(navBack
 function hideBack(){notesNav(null);backTo=null;$("#back").hidden=true;if(findMarks)clearFindMarks()}
 function viewFromNotes(b,c,v){
   notesY=window.scrollY;showBack("notes");
-  // 한쪽 언어에만 있는 절(고후 13:14 등)은 지금 보기 모드에 없으면 한/Eng로 바꿔서 보여 줘요(2026-12-17)
-  const has=lang=>!!data[lang]?.[b]?.[c]?.[v];
-  if((st.mode==="ko"&&!has("ko"))||(st.mode==="en"&&!has("en")))st.mode="both";
+  // 지금 보이는 역본에 없는 절이면 개역한글도 같이 보여 줘요
+  if(!langs().some(l=>data[l]?.[b]?.[c]?.[v]))verShow("ko");
   return go(b,c,v);
 }
 

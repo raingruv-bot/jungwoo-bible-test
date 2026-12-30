@@ -30,13 +30,13 @@ const VOICE_ENGINES={
   web:{
     name:"폰 음성",
     ready:()=>"speechSynthesis" in window,
-    // 언어 번호 앞부분이 꼭 ko/en인 것만(2026-12-20: startsWith("ko")라 코카니어 "kok-IN"까지 들어왔어요). 이름이 같은 목소리는 하나만
-    voices(lang){const want=lang==="en"?"en":"ko",seen=new Set();
+    // 언어 번호 앞부분이 꼭 그 언어인 것만(2026-12-20: startsWith("ko")라 코카니어 "kok-IN"까지 들어왔어요). 이름이 같은 목소리는 하나만
+    voices(lang){const want=langOf(lang),seen=new Set();
       return (this.ready()?speechSynthesis.getVoices():[]).filter(x=>x.lang.replace("_","-").toLowerCase().split("-")[0]===want&&!seen.has(x.name)&&seen.add(x.name))},
     onVoices(fn){if(this.ready())speechSynthesis.addEventListener("voiceschanged",fn,{once:true})},
     speak(text,lang,opt,on){
       const u=new SpeechSynthesisUtterance(String(text).trim());u.volume=ttsVol();
-      u.lang=lang==="en"?"en-US":"ko-KR";u.rate=opt.rate;u.pitch=opt.pitch;   // 높낮이(2026-12-20): 폰 설정의 '목소리 톤'은 브라우저가 안 따라서 앱에서
+      u.lang=LANG_INFO[langOf(lang)].tts;u.rate=opt.rate;u.pitch=opt.pitch;   // 높낮이(2026-12-20): 폰 설정의 '목소리 톤'은 브라우저가 안 따라서 앱에서
       const v=opt.voice&&this.voices(lang).find(x=>x.name===opt.voice);if(v)u.voice=v;
       u.onstart=()=>on.start?.();
       u.onend=()=>on.end?.();
@@ -307,7 +307,7 @@ function* aiNext(it){   // 이것 다음에 읽을 것들을 차례로(장 끝�
   let b,c,v;
   if(it.ref)[b,c,v]=it.ref;else if(it.title){[b,c]=it.title;v=-1}else return;
   for(;;){
-    if(++v>=vCount("ko",b,c)){v=-1;if(++c>=chCount(b)){c=0;if(++b>=KO.length)return}if(aiTitles)yield aiItem({title:[b,c]},"");continue}
+    if(++v>=vCount(b,c)){v=-1;if(++c>=chCount(b)){c=0;if(++b>=KO.length)return}if(aiTitles)yield aiItem({title:[b,c]},"");continue}
     yield aiItem({ref:[b,c,v]},"");
   }
 }
@@ -431,10 +431,10 @@ function aiFail(job,e){
 VOICE_ENGINES.ai={
   name:"AI 목소리",
   ready:()=>aiSupported(),
-  voices(lang){return lang==="en"?VOICE_ENGINES.web.voices(lang):AI.VOICES.map(n=>({name:n,lang:"ko"}))},
+  voices(lang){return langOf(lang)!=="ko"?VOICE_ENGINES.web.voices(lang):AI.VOICES.map(n=>({name:n,lang:"ko"}))},
   onVoices(fn){VOICE_ENGINES.web.onVoices(fn)},
   speak(text,lang,opt,on){
-    if(lang==="en")return VOICE_ENGINES.web.speak(text,lang,opt,on);   // 낭독본은 한글만 → 영어는 기기 음성
+    if(langOf(lang)!=="ko")return VOICE_ENGINES.web.speak(text,lang,opt,on);   // 낭독본은 한글만 → 다른 언어는 기기 음성
     if(opt.title)aiTitles=true;
     const job={text,opt,on,it:aiItem(opt,text),frac:opt.len>0?(opt.from||0)/opt.len:0,dead:false};
     aiJob=job;aiCtx();   // 누른 순간에 소리 상자를 켜 둬야 폰이 소리를 허락해요
@@ -511,7 +511,7 @@ function pitchRow(onChange){
 // 설정창 톱니 '자동설정' 상자의 목소리 부분(js/setpanel.js가 씀, 2026-12-28): [AI 목소리 | 기기 음성] → AI면 품질, 기기 음성이면 높낮이·목록
 // playing() = 지금 읽어 주는 중인가, onSwitch = 목소리 종류를 바꾼 뒤
 function ttsVoicePart({lang,playing,onSwitch}){
-  const key=lang==="en"?"ttsVe":"ttsVk",list=el("div",{className:"voice-list"});
+  lang=langOf(lang);const key=LANG_INFO[lang].key,tn=lang==="ko"?"한국어":LANG_INFO[lang].name,list=el("div",{className:"voice-list"});
   const sample=el("button",{type:"button",className:"vo-try",textContent:"▶ 미리 듣기",onclick:()=>{
     if(playing()){toast("읽는 중이에요 — 바꾼 것은 다음 절부터 들려요");return}
     ttsSample(lang);
@@ -523,7 +523,7 @@ function ttsVoicePart({lang,playing,onSwitch}){
     if(vs.length<=1){
       if(st[key]){st[key]="";stash("pos",st)}
       list.append(el("div",{className:"voice-one"},
-        el("p",{textContent:`이 폰이 앱에 알려 주는 ${lang==="en"?"영어":"한국어"} 목소리는 ${vs.length?"1개":"없어요"}${vs.length?"뿐이라, 여기서는 고를 수 없어요.":"."}`}),
+        el("p",{textContent:`이 폰이 앱에 알려 주는 ${tn} 목소리는 ${vs.length?"1개":"없어요"}${vs.length?"뿐이라, 여기서는 고를 수 없어요.":"."}`}),
         el("p",{},"폰의 음성 엔진을 ",el("b",{textContent:"구글"}),"로 바꾸면 남자 목소리 등 다른 목소리로 읽어요(한 번만 하면 돼요). 삼성 엔진은 폰 설정에서 골라도 앱에서는 기본 목소리로만 읽어요."),
         // 순서는 눌러야 펼쳐져요(창이 길어지지 않게). 2026-12-20 제이쌤 폰(삼성)에서 이 순서로 남자 목소리 성공
         el("details",{className:"voice-how"},el("summary",{textContent:"목소리 바꾸는 순서 보기"}),
@@ -531,7 +531,7 @@ function ttsVoicePart({lang,playing,onSwitch}){
             "폰 설정 → 일반 → 글자 읽어주기",
             "맨 위 '기본 엔진' 글자 부분(⚙ 말고 왼쪽)을 눌러요",
             "'음성 인식 및 합성'(Google)을 골라요",
-            "그 줄 오른쪽 ⚙ → 음성 데이터 설치 → 한국어(대한민국)",
+            "그 줄 오른쪽 ⚙ → 음성 데이터 설치 → "+(lang==="ko"?"한국어(대한민국)":tn),
             "목소리를 하나씩 들어 보고 마음에 드는 것을 골라요",
             "이 앱을 완전히 껐다가 다시 켜요"].map(t=>el("li",{textContent:t}))),
           el("p",{className:"spd-note",textContent:"엔진 목록에 구글이 없으면 Play 스토어에서 '음성 인식 및 합성'(Google LLC)을 설치해요. 위 목소리 높낮이를 낮게 해도 차분하게 들려요."}))));
@@ -545,16 +545,16 @@ function ttsVoicePart({lang,playing,onSwitch}){
   const webPart=el("div",{},el("b",{className:"spd-hd",textContent:"목소리 높낮이"}),pitchRow(),el("b",{className:"spd-hd",textContent:"읽는 사람"}),list),aiPart=ttsAiPart();
   const show=()=>{const ai=lang==="ko"&&ttsAI();aiPart.hidden=!ai;webPart.hidden=ai};
   show();
-  return el("div",{},el("div",{className:"lab vo-hd"},el("span",{textContent:lang==="en"?"목소리 (영어)":"목소리"}),sample),
+  return el("div",{},el("div",{className:"lab vo-hd"},el("span",{textContent:lang==="ko"?"목소리":`목소리 (${tn})`}),sample),
     ...(lang==="ko"&&aiSupported()?[ttsEngSeg(()=>{show();onSwitch?.()})]:[]),aiPart,webPart);
 }
 
 // ── 세 화면이 쓰는 이름 ──
 const ttsReady=()=>{try{return !!voiceEngine().ready()}catch{return false}};
-const ttsSkip=t=>{t=String(t||"").trim();return !t||/^\(.*\)$/.test(t)};   // "(본문 없음)"·"(3절에 포함되어 있음)" 같은 것은 안 읽음
+const ttsSkip=t=>{t=String(t||"").trim();return !t||/^\((?:본문 없음|없음|\d+절에 포함되어 있음|앞 절과 함께|다음 절과 함께|이 역본에는 없는 절|BSB 본문에는 없는 절)\)$/.test(t)};   // "(본문 없음)"·"(3절에 포함되어 있음)" 같은 것은 안 읽음
 const ttsVoices=lang=>{try{return voiceEngine().voices(lang)||[]}catch{return []}};
 const ttsOnVoices=fn=>{try{voiceEngine().onVoices?.(fn)}catch{}};
-const ttsOpt=lang=>({rate:TTS_RATE*(st.ttsSpd||1),pitch:st.ttsPitch||1,voice:(lang==="en"?st.ttsVe:st.ttsVk)||""});
+const ttsOpt=lang=>({rate:TTS_RATE*(st.ttsSpd||1),pitch:st.ttsPitch||1,voice:st[LANG_INFO[langOf(lang)].key]||""});
 // 지금 절을 얼마나 읽었나(0~1, 절 전체 기준). null = 모름(기기 음성) → 부르는 쪽이 예상 시간으로
 const ttsPos=()=>{try{return ttsNow?voiceEngine().pos?.()??null:null}catch{return null}};
 // 지금 절 소리의 길이(초). 0 = 소리를 준비하는 중, null = 모름(기기 음성)
@@ -588,7 +588,7 @@ function softClock(u,rate=0){
    titleTimer = 제목 소리 + 쉼(gap초)이 앞으로 몇 초 남았나. 소리를 준비하는 중이면 예상 길이 그대로(줄은 천천히 가며 기다림) */
 function softDrop(){let v=0;return {get v(){return v},step(y,to,left,dt){v+=((to-y)/Math.max(.4,left)-v)*(1-Math.exp(-dt/.3));return y+v*dt}}}
 function titleTimer(text,gap){
-  const t0=performance.now(),est=(.6+text.replace(/\s/g,"").length*AUTO_READ.ko)*ttsRatioNow();let end=0;
+  const t0=performance.now(),est=(.6+text.replace(/\s/g,"").length*autoPer(ttsVer()))*ttsRatioNow();let end=0;
   return {end(){end=performance.now()},left(){
     const now=performance.now();if(end)return gap-(now-end)/1000;
     let L=null,p=0;try{const e=voiceEngine();L=e.len?.()??null;p=e.pos?.()??0}catch{}
@@ -600,8 +600,9 @@ let ttsRatio=1/(st.ttsSpd||1);   // 목소리 걸린 시간 ÷ 1배 읽는 시�
 /* 목소리 빠르기 기억(2026-12-24, 엔진마다): st.ttsR[엔진] = 빠르기 1배일 때의 ttsRatio. 빠르기·엔진을 바꾸면 거기에 맞춰 다시 계산
    → 통독 자동넘김이 읽어주기와 같은 빠르기로 흘러서, 자동넘김 → 읽어주기로 바꿀 때 덜 버벅여요 */
 let ttsRatioSpd=st.ttsSpd||1,ttsRatioEng="";
+const ttsVer=()=>cardV!==null?cardMode:st.ver;   // 지금 읽는 역본(카드가 열려 있으면 카드의 것)
 function ttsRatioNow(){
-  const e=voiceEngineId(),spd=st.ttsSpd||1;
+  const l=langOf(ttsVer()),e=l==="ko"?voiceEngineId():"web-"+l,spd=st.ttsSpd||1;
   if(e!==ttsRatioEng){ttsRatioEng=e;ttsRatio=((st.ttsR||{})[e]||1)/spd;ttsRatioSpd=spd}
   else if(spd!==ttsRatioSpd){ttsRatio=ttsRatio*ttsRatioSpd/spd;ttsRatioSpd=spd}
   return ttsRatio;
@@ -611,7 +612,7 @@ function ttsPlay(lang,b,c,v,done,fail,from=0){
   ttsStop();ttsRatioNow();
   const me={lang,b,c,v,done,fail};let t0=null;ttsNow=me;
   const full=verse(lang,b,c,v);
-  try{voiceEngine().speak(full.slice(from),lang,{...ttsOpt(lang),ref:[b,c,v],from,len:full.length},{
+  try{voiceEngine().speak(full.slice(from).replaceAll("¶"," "),lang,{...ttsOpt(lang),ref:[b,c,v],from,len:full.length},{
     start:()=>{t0=performance.now()},
     end:()=>{if(ttsNow!==me)return;ttsNow=null;me.done?.(t0===null?null:(performance.now()-t0)/1000)},
     error:e=>{if(ttsNow!==me)return;ttsNow=null;me.fail?.(e)}
@@ -620,7 +621,7 @@ function ttsPlay(lang,b,c,v,done,fail,from=0){
 }
 // 장 제목 읽기(성경읽기 🔊, 2026-12-25): AI 목소리는 낭독본의 제목("요한복음,,, 제 일장."), 기기 음성은 아래 글. 멈추기는 ttsStop
 const ttsNumKo=n=>{const D="일이삼사오육칠팔구";let o="";for(const [x,u] of [[100,"백"],[10,"십"],[1,""]]){const d=Math.floor(n/x)%10;if(d)o+=(d===1&&u?"":D[d-1])+u}return o};
-const ttsTitleText=(lang,b,c)=>lang==="en"?(b===18?`Psalm ${c+1}.`:`${EN[b]}, chapter ${c+1}.`):`${KO[b]}, 제, ${ttsNumKo(c+1)}${b===18?"편":"장"}.`;
+const ttsTitleText=(lang,b,c)=>(l=>l==="ko"?"":l==="ja"?`${bookOf(l,b)}、第${c+1}${b===18?"篇":"章"}。`:b===18?`${{en:"Psalm",es:"Salmo",fr:"Psaume"}[l]} ${c+1}.`:`${bookOf(l,b)}, ${{en:"chapter",es:"capítulo",fr:"chapitre"}[l]} ${c+1}.`)(langOf(lang))||`${KO[b]}, 제, ${ttsNumKo(c+1)}${b===18?"편":"장"}.`;
 function ttsTitle(lang,b,c,done,fail){
   ttsStop();
   try{voiceEngine().speak(ttsTitleText(lang,b,c),lang,{...ttsOpt(lang),title:[b,c]},{end:()=>done?.(),error:e=>fail?.(e)})}catch{fail?.("speak")}
@@ -629,7 +630,7 @@ function ttsStop(){ttsNow=null;for(const e of Object.values(VOICE_ENGINES))try{e
 // 설정 창 ▶ 미리 듣기(읽는 중이 아닐 때만 부르기)
 function ttsSample(lang){
   ttsStop();
-  try{voiceEngine().speak(lang==="en"?"In the beginning God created the heavens and the earth.":"태초에 하나님이 천지를 창조하시니라",lang,ttsOpt(lang),{})}catch{}
+  try{voiceEngine().speak(LANG_INFO[langOf(lang)].first,lang,ttsOpt(lang),{})}catch{}
 }
 const ttsLearn=(d,base)=>{if(d!=null&&base>0){ttsRatioNow();ttsRatio=Math.min(3,Math.max(.33,ttsRatio*.6+.4*d/base));(st.ttsR||={})[ttsRatioEng]=+(ttsRatio*ttsRatioSpd).toFixed(3);stash("pos",st)}};
 const ttsFailToast=e=>e==="cancel"||toast("읽어 주기가 안 돼요("+e+") — 폰 설정의 '텍스트 음성 변환'을 확인해 주세요");
@@ -647,7 +648,7 @@ const LISTEN_ENGINES={
     ready:()=>!!(self.SpeechRecognition||self.webkitSpeechRecognition),
     start(lang,h){   // h = {text,end,error,begin}. 한 번 듣기. 돌려주는 것 = 끊기 함수
       const R=new (self.SpeechRecognition||self.webkitSpeechRecognition)();let dead=false;
-      R.lang=lang==="en"?"en-US":"ko-KR";R.continuous=LISTEN.cont;R.interimResults=true;R.maxAlternatives=3;
+      R.lang=LANG_INFO[langOf(lang)].tts;R.continuous=LISTEN.cont;R.interimResults=true;R.maxAlternatives=3;
       R.onstart=()=>{if(!dead)h.begin()};
       R.onresult=e=>{if(dead)return;
         // 안드로이드 크롬은 같은 말을 점점 길게 되풀이해 줄 때가 있음 → 앞 것을 품은 글이면 갈아 끼움

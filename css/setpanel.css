@@ -144,3 +144,35 @@ html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고�
 @font-face{font-family:"Poor Story";src:url(../fonts/PoorStory.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Single Day";src:url(../fonts/SingleDay.woff2) format("woff2");font-display:swap}
 @media(prefers-reduced-motion:reduce){#sp,#sp-det,.tog i{transition:none}#sp-bar.nudge i{animation:none}}
+
+/* ── 역본 줄(js/versions.js, 2026-12-30 제이쌤): 왼쪽 [기준 | 대조] + 지금 고른 이름, 오른쪽 역본 칩. 아래에 받기 진행 막대 ── */
+.sp-vers{display:grid;grid-template-columns:82px 1fr;gap:6px 9px;margin-top:6px;padding:8px;border-radius:13px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.vr-l{display:flex;flex-direction:column;gap:7px;min-width:0}
+.vr-seg{display:flex}
+.vr-seg button{flex:1;min-width:0;min-height:34px;height:34px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;font:800 13.5px/1 var(--ui)}
+.vr-seg button:first-child{border-radius:10px 0 0 10px;border-right-width:.5px}.vr-seg button:last-child{border-radius:0 10px 10px 0;border-left-width:.5px}
+.vr-seg button.on{position:relative;z-index:1}
+.vr-now{font:600 10.8px/1.4 var(--ui);color:var(--muted);text-align:center;overflow-wrap:anywhere}
+.vr-l button.vr-src{margin:auto 0 0;min-height:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;font:700 12px/1 var(--ui)}
+.vr-chips{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start;min-width:0}
+.vr-chips button.vr-c{min-width:0;min-height:35px;height:35px;padding:0 2px;flex-direction:column;margin:0;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:3px;font:700 clamp(10.2px,3.2vw,13px)/1 var(--ui);letter-spacing:-.02em;white-space:nowrap}
+.vr-chips button.vr-c[hidden]{display:none}
+.vr-chips button.vr-c small{font:600 9.5px/1 var(--ui);opacity:.72}.vr-chips button.vr-c small:empty{display:none}
+.vr-chips button.vr-c:disabled{opacity:.36}
+.vr-prog{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;font:600 12px/1.4 var(--ui);color:var(--ink)}
+.vr-prog[hidden]{display:none}
+.vr-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.vr-bar i{display:block;height:100%;width:0;background:#d0a74c;transition:width .2s}
+.vr-prog button.vr-again{min-height:32px;height:32px;padding:0 12px;display:flex;align-items:center;justify-content:center;font:700 12.5px/1 var(--ui)}
+.src-list p{margin:12px 0 0;overflow-wrap:anywhere}.src-list b{display:block;font:700 14px/1.4 var(--ui)}.src-list small{display:block;margin-top:2px;font:400 12.5px/1.5 var(--ui);color:var(--muted)}
+/* 대조역본 = 절마다 아래 작은 글씨 / 일본어 글자 모양 / 원래 절 번호(장·절 나눔이 다른 곳만 작게) */
+.v p.ja,.card>p.ja{font-family:"Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","Yu Mincho","MS Mincho",serif;font-weight:400;word-break:normal;line-break:strict}
+#main p.sub{opacity:.72;margin-top:2px;margin-bottom:0;font-size:calc(var(--esize,17px) * var(--efs,1));line-height:calc(1.5 / var(--efs,1));padding-left:calc(1.5px + var(--size) * .04 + max(0px,var(--size) * var(--kink,0) - var(--esize,17px) * var(--efs,1) * var(--eink,0)))}
+#main p.sub.ko,#main p.sub.ja{font-size:var(--esize,17px);line-height:1.55;padding-left:calc(1.5px + var(--size) * .04)}
+#main .card>p.sub{padding-left:calc(5.5px + var(--size) * .04)}
+#main p[data-rf]::before{content:attr(data-rf);margin-right:.35em;font:600 .62em/1 var(--ui);color:var(--muted);vertical-align:.25em}
+.cref.ja{font-family:"Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","Yu Mincho",serif;letter-spacing:.02em}.cref.ja small{font-family:"Hahmlet",serif}
+.cko.ja{font-family:"Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP","Yu Mincho","MS Mincho",serif;font-weight:400;word-break:normal;line-break:strict}
+#tf-ear.dt{opacity:.4}
+.sp-lang{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 10px;border-radius:13px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.sp-lang>b{flex:none;font:800 14.5px/1 var(--ui)}
+.sp-bk .bk-btns{display:flex;gap:6px;flex:1;max-width:190px;margin-left:auto}.sp-bk .bk-btns button{flex:1;min-width:0;height:36px;min-height:36px;padding:0;display:flex;align-items:center;justify-content:center;font:700 13.5px/1 var(--ui);white-space:nowrap}

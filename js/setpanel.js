@@ -117,7 +117,7 @@ ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-
   function openDet(k,at=""){dk=k;font=null;del=false;err="";
     det.classList.toggle("low",at==="low");for(const n of [det,mask])n.classList.toggle("card",at==="card");
     if(at==="low")det.style.setProperty("--lo",Math.round(innerHeight-$("nav").getBoundingClientRect().top+8)+"px");
-    if(k==="speed"){voLang=lang();vo=ttsVoicePart({lang:voLang,playing:isVoice,onSwitch:paintDet})}   // 열 때마다 새로(읽던 절·언어에 맞게)
+    if(k==="speed"){voLang=langOf(lang());vo=ttsVoicePart({lang:voLang,playing:isVoice,onSwitch:paintDet})}   // 열 때마다 새로(읽던 절·언어에 맞게)
     paintDet();db.scrollTop=0;if(k==="color")fxPlay();det.inert=false;det.classList.add("on");mask.classList.add("on");gears();
     if(k==="speed"&&ttsPack.ok)ttsPack.have().then(()=>{if(dk==="speed")paintDet()})}
   function closeDet(){if(!dk)return;dk=font=null;det.inert=true;det.classList.remove("on");mask.classList.remove("on");gears()}

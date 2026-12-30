@@ -45,13 +45,13 @@ const tfRows=()=>$$("#main .v");
 const tfAmenEl=()=>$("#main .tf-amen");
 const tfHB=()=>$("header").getBoundingClientRect().bottom;
 const tfNavTop=()=>$("nav").getBoundingClientRect().top;
-const tfEnd=row=>(row.querySelector("p.ko")||row).getBoundingClientRect().bottom-3;   // 절 끝줄 밑(글자 바로 아래)
+const tfEnd=row=>([...row.querySelectorAll("p")].pop()||row).getBoundingClientRect().bottom-3;   // 절 끝줄 밑(글자 바로 아래)
 // 체크를 기다리는 자리 = 이 절과 다음 절의 한가운데(2026-12-28 제이쌤 — 예전엔 윗절 끝줄에 붙어 있었음). 메모가 있으면 메모 밑. 마지막 절은 끝줄 밑
 const tfRest=row=>{const r=row.getBoundingClientRect(),nx=tfRows()[tfRows().indexOf(row)+1];return nx?(r.bottom+nx.getBoundingClientRect().top)/2:tfEnd(row)};
 const tfSetLine=y=>{tfLineY=y;tfLine.style.transform=`translateY(${y}px)`;tongSoon()};   // 구슬 띠도 줄을 따라
 const tfEase=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-const tfText=v=>verse("ko",st.b,st.c,v);
-const tfSecs=v=>autoSecsBase(tfText(v),"ko")*ttsRatioNow();   // 자동넘김도 읽어주기 목소리 빠르기 그대로(2026-12-24 제이쌤 — 바꿀 때 덜 버벅이게). 처음엔 1 ÷ 읽는 속도   // 한 절 읽는 시간 = 성경읽기·카드 자동읽기와 같은 숫자(AUTO_READ ÷ 읽는 속도)
+const tfText=v=>verse(st.ver,st.b,st.c,v);
+const tfSecs=v=>autoSecsBase(tfText(v),st.ver)*ttsRatioNow();   // 자동넘김도 읽어주기 목소리 빠르기 그대로(2026-12-24 제이쌤 — 바꿀 때 덜 버벅이게). 처음엔 1 ÷ 읽는 속도   // 한 절 읽는 시간 = 성경읽기·카드 자동읽기와 같은 숫자(AUTO_READ ÷ 읽는 속도)
 const tfTp=k=>tfChk.style.setProperty("--tp",Math.pow(Math.max(0,Math.min(1,k)),1.6).toFixed(3));   // 체크 꺾쇠 진하기
 /* 잠깐 멈춤(체크 동그라미를 누르는 동안): 흐름 시계 tfClock이 멈추고, 움직임(tfTween)은 그 자리에서 기다림
    tfOff = 멈춘 동안 동그라미를 옮겨서 글자를 따라 움직인 만큼(스크롤 px) — 움직임이 다시 갈 때 이만큼 더해서 이어 감 */
@@ -111,6 +111,7 @@ function tfPaint(){
   tfLine.classList.toggle("on",run&&tfState!=="idle");
   if(!run||!["end","done"].includes(tfState))tfLine.classList.remove("wide");
   $("#tf-auto").classList.toggle("blink",run&&(tfState==="wait"||tfCan||!!tfPauseAt||tfMode==="ear"&&tfEarIdle));$("#tf-ear").classList.toggle("blink",tfMode==="ear"&&tfEarIdle);   // 체크 기다림·잠깐 멈춤·음성인식 대기 = 자동넘김 버튼도 깜빡
+  $("#tf-ear").classList.toggle("dt",st.ver!=="ko");   // 음성인식은 개역한글만(2026-12-30)
   tongSoon();
 }
 function tfSetMode(m){
@@ -133,6 +134,7 @@ function tfSetMode(m){
 $("#tf-auto").onclick=()=>tfSetMode(tfMode==="man"?"auto":"man");
 $("#tf-tts").onclick=()=>{if(tfMode!=="tts"&&!ttsReady()){toast("이 브라우저는 읽어 주기를 못 해요");return}tfSetMode(tfMode==="tts"?"man":"tts")};   // 켜진 버튼을 다시 누르면 자동넘김까지 함께 꺼짐(2026-12-29 제이쌤)
 $("#tf-ear").onclick=()=>{
+  if(st.ver!=="ko"){toast("음성인식은 기준역본이 개역한글일 때만 돼요",3500);return}
   if(tfMode==="ear"){tfSetMode("man");return}   // 자동넘김까지 함께 꺼짐
   if(!listenReady()){toast("이 브라우저는 목소리를 못 알아들어요. 크롬에서 열어 주세요",4000);return}
   if(st.tfEarHint===2){tfSetMode("ear");return}
@@ -223,7 +225,7 @@ function tfEarTween(v,f,px,carry){
      긴 절이 화면을 다 덮어 첫 줄이 하나도 안 보이면 = 그 절 첫 줄로 올라가서 처음부터. 모두 지나갔으면 알약으로
    · 자동넘김·읽어주기·음성인식끼리 바꿈 = 읽던 절 그대로(읽어주기로 바꾸면 그 절을 처음부터 소리 내어)
    · 같은 장을 다시 그림(again, 글자 크기 등) = 읽던 절 이어서, 제목은 또 안 읽음 */
-const tfP=row=>row.querySelector("p.ko")||row;
+const tfP=row=>row.querySelector("p")||row;   // 기준역본 글
 const tfLH=row=>parseFloat(getComputedStyle(tfP(row)).lineHeight)||30;
 function tfPick(){   // 수동에서 켤 때 시작할 절(없으면 -1 = 다 지나감)
   const rows=tfRows(),hb=tfHB(),nt=tfNavTop();
@@ -283,27 +285,26 @@ function tfVoiceStop(){if(tfVoice||tfTitle){tfVoice=tfTitle=null;ttsStop()}}
 // 장 제목: "데살로니가전서, 제 삼장." / "시편, 제 이십삼편." — 낭독본 규칙(낭독본/역본/개역한글 '장_제목_틀')과 같은 말
 let tfTitleT=null;   // 제목이 얼마나 남았나(js/voice.js titleTimer)
 let tfTitle=null;   // 지금 읽는 제목 {g,cb,held,n}
-const tfNum=n=>{const D="일이삼사오육칠팔구";let o="";for(const [x,u] of [[100,"백"],[10,"십"],[1,""]]){const d=Math.floor(n/x)%10;if(d)o+=(d===1&&u?"":D[d-1])+u}return o};
-const tfTitleText=()=>`${KO[st.b]}, 제, ${tfNum(st.c+1)}${st.b===18?"편":"장"}.`;
+const tfTitleText=()=>ttsTitleText(st.ver,st.b,st.c);
 function tfSayTitle(g,cb){tfVoiceStop();tfTitle={g,cb,held:false,n:0};tfTitlePlay()}
 function tfTitlePlay(){
   const me=tfTitle;if(!me)return;me.held=false;const n=++me.n,ok=()=>tfTitle===me&&me.n===n&&!me.held&&me.g===tfGen;   // 끊은 목소리의 늦은 신호는 무시
   const fail=e=>{if(!ok())return;tfTitle=null;ttsFailToast(e);tfSetMode("auto")};
   ttsStop();tfTitleT=titleTimer(tfTitleText(),TF.titleGap/1000);
-  try{voiceEngine().speak(tfTitleText(),"ko",{...ttsOpt("ko"),title:[st.b,st.c]},{end:()=>{if(!ok())return;tfTitle=null;tfTitleT.end();tfTween(TF.titleGap,()=>{},()=>{if(me.g===tfGen)me.cb()})},error:fail})}catch{fail("speak")}
+  try{voiceEngine().speak(tfTitleText(),st.ver,{...ttsOpt(st.ver),title:[st.b,st.c]},{end:()=>{if(!ok())return;tfTitle=null;tfTitleT.end();tfTween(TF.titleGap,()=>{},()=>{if(me.g===tfGen)me.cb()})},error:fail})}catch{fail("speak")}
 }
 // 읽어주기 모드면 v절을 읽기 시작하고 true(끝나면 cb). 아니면(또는 "(본문 없음)" 같은 절) false — 이때 cb는 안 불러요
 function tfSpeak(v,g,cb){
   tfVoiceStop();tfVoiceDone=-1;
   if(tfMode!=="tts"||ttsSkip(tfText(v)))return false;
-  tfVoice={v,g,cb,base:autoSecsBase(tfText(v),"ko")};tfVoicePlay(0);
+  tfVoice={v,g,cb,base:autoSecsBase(tfText(v),st.ver)};tfVoicePlay(0);
   return true;
 }
 // from = 이 글자부터 읽기(잠깐 멈췄다 이어 읽을 때). 끝나면 cb
 function tfVoicePlay(from){
   const me=tfVoice;if(!me)return;me.from=from;me.t0=tfClock();me.held=false;
   if(from>=tfText(me.v).length){tfVoice=null;tfVoiceDone=me.v;me.cb();return}
-  ttsPlay("ko",st.b,st.c,me.v,
+  ttsPlay(st.ver,st.b,st.c,me.v,
     d=>{if(tfVoice!==me||me.g!==tfGen)return;tfVoice=null;tfVoiceDone=me.v;if(!from)ttsLearn(d,me.base);me.cb()},
     e=>{if(tfVoice!==me||me.g!==tfGen)return;tfVoice=null;ttsFailToast(e);tfSetMode("auto")},from);
 }
@@ -319,11 +320,11 @@ function tfVoiceHold(){
   me.held=true;me.at=i;ttsStop();
 }
 function tfVoiceGo(){if(tfTitle){if(tfTitle.held)tfTitlePlay();return}const me=tfVoice;if(me&&me.held)tfVoicePlay(me.at)}
-const tfDur=v=>(tfMode==="tts"?autoSecsBase(tfText(v),"ko")*ttsRatio:tfSecs(v))*1000;   // 읽어주기면 '예상' 시간(끝은 목소리)
+const tfDur=v=>(tfMode==="tts"?autoSecsBase(tfText(v),st.ver)*ttsRatio:tfSecs(v))*1000;   // 읽어주기면 '예상' 시간(끝은 목소리)
 // ── 미리 준비: 마지막 줄을 2/3쯤 읽었을 때 ──
 // 그때의 '읽은 비율'(0~1) = 1 − 마지막 줄 글자 수의 1/3 ÷ 절 전체 글자 수. 줄은 화면에 보이는 그대로 재요(글자 크기·화면 폭이 달라도 맞게)
 function tfEarlyAt(v){
-  const row=tfRows()[v],p=row&&(row.querySelector("p.ko")||row);if(!p)return 1;
+  const row=tfRows()[v],p=row&&(row.querySelector("p")||row);if(!p)return 1;
   const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),rg=document.createRange(),ch=[];
   for(let n;n=w.nextNode();)if(!n.parentElement.closest("button,.n"))for(let i=0;i<n.length;i++)if(/\S/.test(n.data[i]))ch.push([n,i]);
   let last=0,mid=null;
@@ -335,7 +336,7 @@ function tfEarlyAt(v){
   return ch.length?1-(1-TF.early)*last/ch.length:1;
 }
 // 자동넘김: 한 절 시간(autoSecs)에는 글자 읽는 시간 말고 덤(1.5초, 짧은 절은 최소 4초)이 들어 있어요 → 글자 읽는 시간이 차지하는 비율
-const tfReadPart=v=>Math.min(1,tfText(v).replace(/\s/g,"").length*AUTO_READ.ko/autoSecsBase(tfText(v),"ko"));
+const tfReadPart=v=>Math.min(1,tfText(v).replace(/\s/g,"").length*autoPer(st.ver)/autoSecsBase(tfText(v),st.ver));
 function tfEarly(v,g){
   if(g!==tfGen||v!==tfCur||tfCan||!["drop","run"].includes(tfState))return;
   if(v<tfRows().length-1){tfCan=true;tfChk.classList.add("wait");tfPaint();return}
@@ -365,7 +366,7 @@ function tfDropIn(title=true){
   const rows=tfRows();if(!rows.length)return;
   const g=tfGen;tfState="drop";tfCur=0;tfTp(0);window.scrollTo(0,0);
   const pad=$("#tf-pad");if(pad)pad.style.height="0px";
-  const v0=rows[0],p0=v0.querySelector("p.ko")||v0,cy=tfCY;let e0=tfRest(v0);
+  const v0=rows[0],p0=v0.querySelector("p")||v0,cy=tfCY;let e0=tfRest(v0);
   if(e0<cy&&pad){pad.style.height=(cy-e0)+"px";e0=tfRest(v0)}   // 첫 절이 짧으면 끝줄이 동그라미 높이에 오게 위를 띄움
   const y1=Math.min(cy,p0.getBoundingClientRect().top+(parseFloat(getComputedStyle(p0).lineHeight)||30)),yTop=tfHB()+2;
   tfSetLine(yTop);tfPaint();
@@ -577,7 +578,8 @@ function tfMarks(v){
 // ── 위 손잡이 바 → 설정창(js/setpanel.js, 일반읽기와 같이 쓰는 파일) ──
 const tfPanel=createSetPanel({bar:$("#sp-bar"),orb:tongOrb,isAuto:()=>flowOn,
   onResize:()=>tfRealign(),                                         // 글자 크기·글꼴이 바뀌면 읽던 줄을 다시 맞춤
-  isVoice:()=>tfMode==="tts",
+  isVoice:()=>tfMode==="tts",lang:()=>ttsVer(),
+  extra:el("div",{},bibleRow({onSet:()=>{tfSetMode("man");tfEarForget()},close:()=>tfPanel.close()})),   // 역본 줄(js/versions.js) — 읽던 중이면 수동으로
   beforeDelete:()=>{if(tfMode==="tts")tfSetMode("auto")}});         // AI 엔진을 지우기 전에 읽어주기만 멈춤
 
 // ── 번개: 가끔 아주 가는 번개가 줄을 감싸며 반짝 ──

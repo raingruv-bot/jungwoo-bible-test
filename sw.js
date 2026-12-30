@@ -10,49 +10,50 @@ const APP_SHELL = [
   "./icon-512.png",
   "./card-ribbon.webp?v=3",   // 카드 제목 리본(작아서 미리 저장). 그림을 바꾸면 v 숫자를 올려요(css/cards.css·js/cards.js 두 곳도 같이)
   // 화면 모양(CSS) 파일 — 인터넷 없이도 열리게 미리 저장(2026-12-18). v 숫자 = APP_VERSION(tools/bump_version.py가 같이 올려요)
-  "./css/base.css?v=2026121639",
-  "./css/read.css?v=2026121639",
-  "./css/notes.css?v=2026121639",
-  "./css/marks.css?v=2026121639",
-  "./css/books.css?v=2026121639",
-  "./css/search.css?v=2026121639",
-  "./css/settings.css?v=2026121639",
-  "./css/cards.css?v=2026121639",
-  "./css/orb.css?v=2026121639",
-  "./css/setpanel.css?v=2026121639",
+  "./css/base.css?v=2026121644",
+  "./css/read.css?v=2026121644",
+  "./css/notes.css?v=2026121644",
+  "./css/marks.css?v=2026121644",
+  "./css/books.css?v=2026121644",
+  "./css/search.css?v=2026121644",
+  "./css/settings.css?v=2026121644",
+  "./css/cards.css?v=2026121644",
+  "./css/orb.css?v=2026121644",
+  "./css/setpanel.css?v=2026121644",
   "./img/orb-glass.webp?v=1",   // 진행 구슬 유리덮개(js/orb.js와 같은 번호)
   // 성경 장·절 수(작은 파일). 본문을 받기 전에도 장 넘기기·책 고르기를 해요(2026-12-18)
-  "./data/bible/counts.js?v=2026121639",
+  "./data/bible/counts.js?v=2026121644",
   // 앱 코드(js) 파일 — 기능별로 나뉘어 있어요(2026-12-18). index.html의 목록과 같게
-  "./js/start.js?v=2026121639",
+  "./js/start.js?v=2026121644",
   "./img/start/xmas.webp?v=1",   // 시작 화면 배경(계절 그림을 바꾸면 index.html --st-bg와 같이 고쳐요)
-  "./js/core.js?v=2026121639",
-  "./js/saved.js?v=2026121639",
-  "./js/voice.js?v=2026121639",
-  "./js/voice-worker.js?v=2026121639",
-  "./js/read.js?v=2026121639",
-  "./js/marks.js?v=2026121639",
-  "./js/books.js?v=2026121639",
-  "./js/search.js?v=2026121639",
-  "./js/notes.js?v=2026121639",
-  "./js/cards.js?v=2026121639",
+  "./js/versions.js?v=2026121644",
+  "./js/core.js?v=2026121644",
+  "./js/saved.js?v=2026121644",
+  "./js/voice.js?v=2026121644",
+  "./js/voice-worker.js?v=2026121644",
+  "./js/read.js?v=2026121644",
+  "./js/marks.js?v=2026121644",
+  "./js/books.js?v=2026121644",
+  "./js/search.js?v=2026121644",
+  "./js/notes.js?v=2026121644",
+  "./js/cards.js?v=2026121644",
   "./img/card-dove.webp?v=1",
-  "./js/readauto.js?v=2026121639",
-  "./js/settings.js?v=2026121639",
-  "./js/orb.js?v=2026121639",
-  "./js/setpanel.js?v=2026121639",
-  "./js/nav.js?v=2026121639",
-  "./js/backup.js?v=2026121639",
-  "./js/top.js?v=2026121639",
-  "./js/main.js?v=2026121639"
+  "./js/readauto.js?v=2026121644",
+  "./js/settings.js?v=2026121644",
+  "./js/orb.js?v=2026121644",
+  "./js/setpanel.js?v=2026121644",
+  "./js/nav.js?v=2026121644",
+  "./js/backup.js?v=2026121644",
+  "./js/top.js?v=2026121644",
+  "./js/main.js?v=2026121644"
 ];
 const APP_URL = new URL("./index.html", self.registration.scope).href;
 
-// 성경 본문(한글 4.4MB·영어 4.0MB)도 처음 설치할 때 뒤에서 미리 저장해요 → 인터넷 없이도 두 언어 다 보임(2026-12-17)
-// 2026-12-18부터 책 한 권씩 파일이 나뉘어 있어요: data/bible/ko/01.json(창세기) … 66.json(요한계시록), en도 같아요.
+// 성경 본문은 개역한글(4.4MB)만 처음 설치할 때 뒤에서 미리 저장해요(2026-12-30 제이쌤: 다른 역본은 설정에서 고를 때 js/versions.js가 받아 따로 저장)
+// 2026-12-18부터 책 한 권씩 파일이 나뉘어 있어요: data/bible/ko/01.json(창세기) … 66.json(요한계시록), 다른 역본도 같아요.
 // 앱은 지금 읽는 책만 먼저 받아서 빨리 열리고, 나머지 책은 여기서 천천히 모아 둬요
 // 카드 그림 66장(모두 88MB)은 너무 커서 미리 저장하지 않아요. 한 번 본 그림만 아래 cacheFirst가 보관해요
-const BIBLE_DATA = ["ko", "en"].flatMap(lang =>
+const BIBLE_DATA = ["ko"].flatMap(lang =>
   Array.from({ length: 66 }, (_, b) => `./data/bible/${lang}/${String(b + 1).padStart(2, "0")}.json`));
 
 // 저장해도 되는 답인가(2026-12-29): 로그인 기간이 끝나면 서버가 로그인 화면으로 돌려보내는데, 그 화면을 앱 파일 자리에 저장하면 앱이 망가져요
@@ -134,5 +135,10 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   // 버전 확인 파일은 보관하지 않고 항상 서버에서 새로 확인해요
   if (url.pathname.endsWith("/version.json")) return;
+  // 다른 역본은 js/versions.js가 받아 둔 것(bible-text-v1)을 먼저, 없으면 받기만 하고 여기서는 저장 안 함(두 번 저장되지 않게)
+  if (/\/data\/bible\/(?!ko\/)[a-z]+\//.test(url.pathname)) {
+    event.respondWith(caches.match(request).then(hit => hit || fetch(request)).catch(() => Response.error()));
+    return;
+  }
   event.respondWith(request.mode === "navigate" ? networkFirst(request) : cacheFirst(request));
 });
