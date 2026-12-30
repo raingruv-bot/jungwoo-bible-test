@@ -56,7 +56,3 @@ body.gp-on #orb .hit,body.gp-on #gp-mini{pointer-events:none}
 @keyframes gpDust{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}
 @keyframes gpSpk{from{transform:translate(0,0) scale(.3);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
 @media(prefers-reduced-motion:reduce){#gp *,#gp-cel,#gp-vine{animation:none!important;transition:none!important}}
-/* 시험 버튼(제이쌤 확인 뒤 tong/js/plan.js의 '시험 버튼'과 같이 지우기) */
-#gp-test{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
-#gp-test button{min-height:34px;padding:0 11px;font:700 12.5px/1 var(--ui);display:flex;align-items:center;justify-content:center;opacity:.92}
-#gp-test:not(.on) button:not(:last-child){display:none}

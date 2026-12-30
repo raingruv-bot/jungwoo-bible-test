@@ -71,19 +71,3 @@ async function tongFinish(){
   tongOrb.fresh(...to,tongLevel(...to));
   try{if(nx)await turn(1,true);else await render()}finally{tongOrb.free();tongSoon()}
 }
-
-/* ▼ 시험 버튼(2026-12-27) — 제이쌤이 확인하면 여기부터 끝까지와 css/grape.css의 #gp-test를 지우기. 진짜 기록은 안 바뀜 */
-{
-  const box=el("div",{id:"gp-test"}),go=(t,f)=>box.append(el("button",{type:"button",textContent:t,onclick:()=>{if(!grape.busy)f()}}));
-  const set=(done,days=tongDays())=>{grapeTest={done,days};grape.paint()},now=()=>grapeTest??{done:tongPlan.done.length,days:tongDays()};
-  const next=(d,D)=>{const N=Math.max(1,Math.round(D/12));let i=1;while(Math.floor(i*D/N)<=d)i++;return Math.floor(i*D/N)};   // 지금 송이가 다 차는 날
-  go("한 알 남기기",()=>{const {done,days}=now(),d=done>=days?0:done;set(next(d,days)-1,days)});
-  go("오늘 통독 끝",async()=>{let {done,days}=now();if(done>=days)done=0;set(done,days);
-    tongOrb.fill(st.b,st.c,GRAPE.fill);const p=grape.finish(done+1);grapeTest={done:done+1,days};await p;
-    tongOrb.fresh(st.b,st.c,tongLevel());tongOrb.free();tongSoon()});
-  go("1년 통독 10송이",()=>{set(121,365);grape.view()});
-  go("진짜 기록으로",()=>{grapeTest=null;grape.paint();toast("마친 날 "+tongPlan.done.length+"일")});
-  go("🍇 시험",()=>box.classList.toggle("on"));
-  document.body.append(box);
-}
-/* ▲ 시험 버튼 끝 */

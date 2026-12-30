@@ -125,7 +125,7 @@ function verPair(){
   else if(st.ver!==st.vB||st.vA===st.ver){st.vA=st.ver;if(st.vB===st.ver)st.vB=""}   // 아니면 대조만 켜 둔 것 → 그대로
 }
 // 읽어주기는 하나만 켜져 있을 때만(2026-12-30 제이쌤). 둘 다 켜지면 버튼 d/t, 눌러도 까닭만 알려 줌
-const verBoth=()=>!!st.ver2,verOneToast=()=>toast("읽어주기는 기준·대조 중 하나만 켰을 때 돼요",3500);
+const verBoth=()=>!!st.ver2,verOneToast=(n="읽어주기는")=>toast(n+" 기준·대조 중 하나만 켰을 때 돼요",3500);
 const verDim=(b,on)=>{b.classList.toggle("dt",on);b.setAttribute("aria-disabled",String(on))};
 const verOnA=()=>langs().includes(st.vA),verOnB=()=>!!st.vB&&langs().includes(st.vB);
 
