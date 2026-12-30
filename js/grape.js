@@ -15,6 +15,7 @@ function grapePlan(N){
   const {ch,max,min}=GRAPE,even=(n,k)=>Array.from({length:k+1},(_,i)=>Math.floor(i*n/k));
   let G=Math.max(1,Math.round(N/ch)),C=Math.ceil(G/max);
   if(C>1&&G<C*min){const lo=(C-1)*max,hi=C*min;G=G-lo<hi-G?lo:hi;C=Math.ceil(G/max)}   // 11·12알로 안 나뉘는 수면 가장 가까운 되는 수로(신약 260장: 65알 → 66알 = 11알 6송이)
+  if(G<min)G=Math.min(min,N);   // 아무리 짧은 통독도 한 송이(11알)는 꼭 채워 줌(2026-12-30 제이쌤, 요한복음 21장 = 2장쯤에 한 알)
   const from=even(G,C);
   return {G,st:even(N,G),sz:from.slice(1).map((v,i)=>v-from[i]),from:from.slice(0,-1)};
 }
@@ -285,7 +286,7 @@ function createGrape({orb,total,read}){
   function view(){
     if(busy)return;
     paint();if(sz.length>1){openVine();return}
-    last=null;drawCel(0);cel.querySelector(".day").textContent="이번 송이";document.body.classList.add("gp-on");cel.classList.add("on");celText(`${now.k}/${sz[0]}알`,`${GRAPE.ch}장쯤 읽을 때마다 한 알씩 채워져요${now.got?`<span>다음 알 ${now.got}/${now.of}장</span>`:""}`,"닫기");
+    last=null;drawCel(0);cel.querySelector(".day").textContent="이번 송이";document.body.classList.add("gp-on");cel.classList.add("on");celText(`${now.k}/${sz[0]}알`,`${Math.round(D/pl.G)}장쯤 읽을 때마다 한 알씩 채워져요${now.got?`<span>다음 알 ${now.got}/${now.of}장</span>`:""}`,"닫기");
   }
   mini.onclick=view;
   addEventListener("resize",()=>{if(!busy&&vine.classList.contains("on"))drawVine()});

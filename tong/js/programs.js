@@ -8,8 +8,8 @@
      done.length = 마친 회 수(같은 날짜가 여러 번 들어 있어도 맞음). 포도알은 여기서 세지 않고 읽은 장 수(tongGot)로 계산 = 4장에 한 알(2026-12-30 제이쌤, 규칙·숫자는 js/grape.js GRAPE). 예전 시험 기록 "tong:plan"은 안 건드림 */
 const TONG_MAX=2,TONG_WPM={eye:400,loud:280};   // 동시에 할 수 있는 통독 수, 1분에 읽는 글자 수(눈으로 / 소리 내어)
 const TONG_PROGRAMS=[
-  {id:"john",kick:"WEEKLY JOHN",title:"주간 요한복음",range:"요한복음 21장",books:[[42,42]],syl:34625,opts:[[7,"7일"]],def:7,h:200,bg:"#1d3350",col:"A",pos:"70%",first:true,
-    mag:{mast:"the Weekly",issue:"JOHN · 7-DAY ISSUE",color:"#7a1d1d",cover:"이번 주 특집 · 말씀이 육신이 되다"},
+  {id:"john",kick:"WEEKLY JOHN",title:"주간 요한복음",range:"요한복음 21장",books:[[42,42]],syl:34625,opts:[[6,"6일"]],def:6,h:200,bg:"#1d3350",col:"A",pos:"70%",first:true,
+    mag:{mast:"the Weekly",issue:"JOHN · 6-DAY ISSUE",color:"#7a1d1d",cover:"이번 주 특집 · 말씀이 육신이 되다"},
     desc:"한 주 동안 요한복음 한 권을 읽어요. 통독을 처음 시작하는 분께 가장 좋은 첫걸음이에요."},
   {id:"jesus",kick:"MONTHLY JESUS",title:"월간 지저스",range:"마태·마가·누가·요한 89장",books:[[39,42]],syl:142568,opts:[[14,"2주"],[21,"3주"],[28,"4주"]],def:21,h:230,bg:"#43282b",col:"B",pos:"35%",
     mag:{mast:"MONTHLY",issue:"JESUS · 4 GOSPELS",color:"#14203a",cover:"4인 4색 특집 인터뷰 · 마태 마가 누가 요한"},
