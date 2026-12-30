@@ -2,7 +2,7 @@
    ■ 프로그램 더하기 = TONG_PROGRAMS에 한 덩어리 + 표지 그림 img/tong/<id>.webp(756×1344, 글씨 없는 고전 명화)
      books = 읽는 차례(0부터 센 책 번호 [처음, 끝]) · syl = 개역한글 글자(가~힣) 수 · opts = [날 수, 칩 글] · def = 처음 골라 둔 날 수
      h = 타일 높이 · col = 왼쪽 A/오른쪽 B 줄 · pos = 그림이 잘리는 기준(세로) · bg = 그림이 오기 전 바탕 · up = 그림이 아래쪽에 있으면 글씨를 위로
-     mag = 잡지 표지 타일 {mast 큰 영문, issue 호수 글, color, cover 표지 문구} · first = '처음이라면' 표시
+     mag = 잡지 표지 타일 {mast 큰 영문, issue 호수 글, color, cover 표지 문구(없어도 됨)} — 저마다 다른 출판사 잡지처럼(2026-12-30 제이쌤), 모양은 home.css .mg-<id> · first = '처음이라면' 표시
    ■ 저장 이름 "tong:plans" = {active:[{pid, days, start, done:[1회 분량을 마칠 때마다 그 날짜 = 포도알…], at:[책,장] = 다음에 읽을 장, read:읽은 장 수(합치기용)}], ended:[{…, end:날짜}]} — active는 TONG_MAX개까지
      '현재 분량'은 달력이 아니라 읽은 장으로(2026-12-30 제이쌤): 더 읽으면 그만큼 앞으로 가고 끝나는 날도 당겨짐, 빠진 날이 있으면 늦춰짐.
      포도알은 '1회 분량'마다 한 알(2026-12-30 제이쌤) — 하루에 여러 알, 한 송이도 됨. 그래서 done.length = 마친 회 수, 같은 날짜가 여러 번 들어 있어도 맞음. 예전 시험 기록 "tong:plan"은 안 건드림 */
@@ -15,14 +15,19 @@ const TONG_PROGRAMS=[
     mag:{mast:"MONTHLY",issue:"JESUS · 4 GOSPELS",color:"#14203a",cover:"4인 4색 특집 인터뷰 · 마태 마가 누가 요한"},
     desc:"네 복음서로 예수님의 삶을 한 달 안에 따라가요. 2주, 3주, 4주 중에 골라요."},
   {id:"moses",kick:"THE HEART OF MOSES",title:"모세의 마음으로",range:"창세기~신명기 187장",books:[[0,4]],syl:242383,opts:[[15,"15일"],[30,"30일"],[50,"50일"],[90,"90일"]],def:30,h:260,bg:"#3b3122",col:"A",pos:"70%",
+    mag:{mast:"the heart of Moses",issue:"SLOW READING",color:"#8a4b2a"},
     desc:"모세오경 다섯 권을 모세의 마음으로 읽어요. 보름부터 석 달까지 골라요."},
   {id:"nt",kick:"NEW TESTAMENT",title:"신약 통독",range:"마태복음~요한계시록 260장",books:[[39,65]],syl:315651,opts:[[30,"30일"],[60,"60일"],[100,"100일"]],def:60,h:280,bg:"#22374c",col:"B",pos:"75%",up:true,
+    mag:{mast:"NEW TESTAMENT",issue:"FIELD REPORT · 27 BOOKS",color:"#fff"},
     desc:"신약 27권을 마태복음부터 요한계시록까지 읽어요."},
   {id:"ot",kick:"OLD TESTAMENT",title:"구약 통독",range:"창세기~말라기 929장",books:[[0,38]],syl:1006090,opts:[[100,"100일"],[182,"6개월"],[365,"1년"]],def:365,h:330,bg:"#2f3a26",col:"A",pos:"70%",up:true,
+    mag:{mast:"OLD TESTAMENT",issue:"XXXIX LIBRI",color:"#f0cf86"},
     desc:"구약 39권을 창세기부터 말라기까지 차례대로 읽어요."},
-  {id:"nto",kick:"NEW → OLD",title:"신구약 통독",range:"신약 먼저, 이어서 구약 · 1,189장",books:[[39,65],[0,38]],syl:1321741,opts:[[182,"6개월"],[365,"1년"],[730,"2년"]],def:365,h:360,bg:"#2a2843",col:"B",pos:"65%",up:true,
+  {id:"nto",kick:"NEW → OLD",title:"신구약 통독",range:"신약 먼저, 이어서 구약 · 1,189장",books:[[39,65],[0,38]],syl:1321741,opts:[[182,"6개월"],[365,"1년"],[730,"2년"]],def:365,h:360,bg:"#2a2843",col:"B",pos:"65%",
+    mag:{mast:"NEW → OLD",issue:"문예 · 통독",color:"#2b2118"},
     desc:"마태복음에서 요한계시록까지 읽고, 이어서 창세기에서 말라기까지 읽어요."},
-  {id:"all",kick:"GENESIS → REVELATION",title:"태초부터 계시까지",range:"창세기~요한계시록 66권 · 1,189장",books:[[0,65]],syl:1321741,opts:[[182,"6개월"],[365,"1년"],[730,"2년"]],def:365,h:360,bg:"#3a2c18",col:"A",pos:"50%",
+  {id:"all",kick:"GENESIS → REVELATION",title:"태초부터 계시까지",range:"창세기~요한계시록 · 1,189장",books:[[0,65]],syl:1321741,opts:[[182,"6개월"],[365,"1년"],[730,"2년"]],def:365,h:360,bg:"#3a2c18",col:"A",pos:"50%",
+    mag:{mast:"66",issue:"GENESIS → REVELATION",color:"#f3d58c"},
     desc:"성경 66권을 창세기부터 요한계시록까지 차례대로 읽는 정통 통독이에요."}
 ];
 const tongProg=id=>TONG_PROGRAMS.find(p=>p.id===id);

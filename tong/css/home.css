@@ -75,6 +75,50 @@ i.fin{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #d
 /* 그림이 아래쪽에 있는 타일(programs.js up:true)은 글씨를 위 하늘 자리에(2026-12-30 제이쌤) */
 .th-tile.up .th-t{top:33px;bottom:auto}
 .th-tile.up::after{background:linear-gradient(to bottom,rgba(58,34,12,.74) 0,rgba(66,38,12,.6) 24%,rgba(80,46,14,.3) 38%,rgba(80,46,14,0) 52%)}   /* 그늘은 따뜻한 갈색 — 남색·검정이면 하늘이 먹구름처럼 보임 */
+/* ── 저마다 다른 출판사에서 나온 잡지처럼(2026-12-30 제이쌤) ── 시사 주간지(john, 위 기본 모양)·패션 월간지·느린 삶 잡지·현장 사진 잡지·고전 도록·문예지·기념호
+   영문·제목 글꼴은 tong.html의 '표지 글꼴'(표지에 쓰는 글자만 받음 → 글을 바꾸면 그 줄의 text=에도) */
+/* 패션 월간지: 가는 획·굵은 획이 뚜렷한 큰 제호, 모두 가운데 */
+.mg-jesus .th-mast{text-align:center}.mg-jesus .th-mast b{font:700 min(40px,16cqi)/1.05 "Bodoni Moda",Didot,serif;letter-spacing:-.5px}
+.mg-jesus .th-mast small{border:0;margin-top:1px;padding:0;font:500 7px/1.3 "Noto Sans KR",sans-serif;letter-spacing:min(3px,1.7cqi)}
+.mg-jesus .th-t{align-items:center;text-align:center}.mg-jesus .th-chips{justify-content:center}
+.mg-jesus .th-cover{color:#fff;font-weight:500;letter-spacing:-.2px}
+/* 느린 삶 잡지: 크림색 종이 테두리 안의 사진, 글은 종이 위에 */
+#th button.mg-moses{background:#f4ecda!important}
+.mg-moses img{inset:7px 7px auto;width:calc(100% - 14px);height:calc(100% - 111px);border-radius:7px}.mg-moses::after{display:none}
+.mg-moses .th-mast{top:auto;bottom:79px;text-align:center}.mg-moses .th-mast b{font:italic 600 min(16px,11cqi)/1 "EB Garamond",serif;letter-spacing:0}.mg-moses .th-mast small{display:none}
+.mg-moses .th-t{left:8px;right:8px;bottom:9px;align-items:center;text-align:center;text-shadow:none}
+#th .mg-moses .th-t strong{font-size:min(18px,12.2cqi);color:#33261a;white-space:nowrap}.mg-moses .th-range{color:#6e5c48;margin-top:1px}
+.mg-moses .th-chips{justify-content:center;gap:4px;margin-top:5px}.mg-moses .th-chips i:not(.first,.run,.fin){padding:1px min(7px,3.6cqi);border:1px solid #b99b77;background:none;color:#5b4632;font-size:min(11px,7.2cqi);letter-spacing:-.2px;white-space:nowrap}
+/* 현장 사진 잡지: 꽉 찬 좁고 굵은 제호 + 노란 네모 표 */
+.mg-nt .th-mast{top:9px}.mg-nt .th-mast b{font:400 min(36px,14cqi)/1.15 Anton,Impact,sans-serif;letter-spacing:0;text-shadow:0 1px 4px rgba(40,20,0,.5)}
+.mg-nt .th-mast small{display:inline-block;margin-top:3px;padding:2px 5px;border:0;background:#ffd21f;color:#17130a;font:700 7px/1.3 "Noto Sans KR",sans-serif;letter-spacing:.4px}
+.th-tile.mg-nt .th-t{top:calc(32px + 17cqi)}#th .mg-nt .th-t strong{font:400 min(23px,15cqi)/1.15 "Black Han Sans","Noto Sans KR",sans-serif}
+.mg-nt .th-chips{margin-top:4px}.mg-nt .th-chips i{border-radius:2px}
+/* 고전 도록: 금빛 두 줄 액자, 로마 비문 글씨, 가운데 */
+.mg-ot::before{content:"";position:absolute;z-index:1;inset:6px;border:3px double #d9b566;border-radius:8px;pointer-events:none}
+.mg-ot .th-mast{top:16px;text-align:center}.mg-ot .th-mast b{font:700 min(17px,8.7cqi)/1.2 Cinzel,serif;letter-spacing:.3px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.mg-ot .th-mast small{border:0;margin:1px 0 0;padding:0;font:600 7px/1.3 Cinzel,serif;letter-spacing:2px;opacity:.9}
+.th-tile.mg-ot .th-t{top:48px;left:12px;right:12px;align-items:center;text-align:center}.mg-ot .th-t::before{content:"";width:34px;height:1px;margin-bottom:5px;background:#d9b566}
+#th .mg-ot .th-t strong{letter-spacing:1px}.mg-ot .th-chips{justify-content:center}.mg-ot .th-chips i:not(.first,.run,.fin){background:none;padding:0;color:#ffe9b8}
+/* 문예지: 오른쪽 한지 띠에 세로 제목, 빨간 낙관 */
+.mg-nto img{width:calc(100% - 45px);object-position:24% 65%!important}.mg-nto::after{inset:0 45px 0 0;background:linear-gradient(to bottom,rgba(58,34,12,.28),rgba(58,34,12,0) 30%)}
+.mg-nto .th-t{top:0;right:0;bottom:0;left:auto;width:45px;box-sizing:border-box;padding:12px 0 0;flex-direction:row-reverse;justify-content:center;gap:2px;background:#f2ead8;text-shadow:none}
+#th .mg-nto .th-t strong{writing-mode:vertical-rl;font:400 27px/1 "Song Myung","Gowun Batang",serif;letter-spacing:6px;color:#221a12;white-space:nowrap}
+.mg-nto .th-range{writing-mode:vertical-rl;margin:3px 0 0;font:400 9.5px/1.2 "Gowun Batang",serif;color:#6b5a45;white-space:nowrap}
+.mg-nto .th-t::after{content:"통독";position:absolute;right:8px;bottom:12px;width:28px;height:28px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:5px;background:#b3261e;color:#fff4e4;font:400 11.5px/1 "Song Myung",serif}
+.mg-nto .th-chips{position:absolute;top:36px;left:calc(45px - 100cqi + 9px);width:calc(100cqi - 45px - 14px);margin:0}.mg-nto .th-chips i:not(.first,.run,.fin){padding:2px 6px;font-size:min(11px,6.7cqi);letter-spacing:-.3px;white-space:nowrap}
+.mg-nto .th-mast{top:11px;left:10px;right:52px}.mg-nto .th-mast b{color:#fff;font:700 min(13px,8.3cqi)/1.2 "EB Garamond",serif;letter-spacing:.5px;text-shadow:0 1px 3px rgba(40,20,0,.8)}.mg-nto .th-mast small{display:none}
+/* 기념호: 남색 바탕판에 커다란 금빛 66, 막대 부호 */
+.mg-all img{height:calc(100% - 122px)}.mg-all::after{top:auto;height:122px;background:#101a33;border-top:2px solid #d9b566}
+.mg-all .th-mast{top:auto;bottom:67px;left:9px;display:flex;align-items:flex-end;gap:7px}.mg-all .th-mast b{font:700 min(60px,40cqi)/.76 "Bodoni Moda",Didot,serif;letter-spacing:-3px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.mg-all .th-mast small{margin:0;padding:0;border:0;white-space:normal;font:700 6.8px/1.45 "Noto Sans KR",sans-serif;letter-spacing:.7px;width:62px}
+#th .mg-all .th-t strong{font:800 min(16px,11cqi)/1.2 "Noto Sans KR",sans-serif;letter-spacing:-.5px;white-space:nowrap}.mg-all .th-t{bottom:9px;text-shadow:none}
+.mg-all .th-range{font-size:min(11px,7.1cqi);white-space:nowrap;letter-spacing:-.3px}.mg-all .th-chips{margin-top:4px}.mg-all .th-chips i:not(.first,.run,.fin){background:none;padding:0;font-size:10.5px}
+/* 글 자리가 꽉 찬 두 표지: '진행 중'·'N회 완료'·'처음이라면'은 그림 위쪽 구석 스티커로(밑에 붙으면 글이 밀려 겹침). 왼쪽 = 진행 중, 오른쪽 = 완료 */
+:is(.mg-moses,.mg-all) .th-chips i:is(.first,.run,.fin){position:absolute;bottom:var(--st);left:var(--sx);white-space:nowrap}:is(.mg-moses,.mg-all) .th-chips i.fin{left:auto;right:var(--sx)}
+.th-tile.mg-moses.run .th-chips i.run{padding:2px 7px;font-size:10.5px}.mg-moses.run :is(.th-mast b,.th-chips i:not(.run,.fin)){color:#1d1712}
+.mg-moses{--st:214px;--sx:6px}.mg-all{--st:319px;--sx:-1px}
+#th button.th-tile.mg-moses.run{background:#5d5a56!important}.mg-moses.run .th-t>:not(.th-chips),.mg-moses.run .th-mast,.mg-moses.run .th-chips i:not(.run,.fin){opacity:.8!important}.mg-nto.run .th-t{background:#5d5a56}.mg-nto.run .th-t::after{opacity:.5}.mg-nto.run .th-range,.mg-moses.run .th-range{color:#1d1712}.mg-nto.run .th-t>:not(.th-chips){opacity:.8!important}   /* 종이 바탕 표지가 진행 중(d/t)일 때 */
 /* 진행 중인 통독의 타일 = d/t: 그림·글은 흐리게, "진행 중"만 또렷 */
 #th button.th-tile.run{opacity:1;filter:none;background:#121a2b!important}
 .th-tile.run>:is(img,.th-mast,.th-kick),.th-tile.run .th-t>:not(.th-chips),.th-tile.run .th-chips i:not(.run,.fin){opacity:.38}
