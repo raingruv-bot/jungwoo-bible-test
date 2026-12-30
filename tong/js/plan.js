@@ -53,7 +53,7 @@ const tongDayEnd=(b=st.b,c=st.c)=>!!tongP&&tongPos(b,c)===tongRead(tongP)&&tongI
 const grape=createGrape({orb:tongOrb,base:12,days:()=>tongNow().days,done:()=>tongNow().done.length});
 /* 1회 분량을 마침(tong/js/flow.js tfAmenSaid): 날짜부터 저장하고(축하 중에 앱을 꺼도 포도알은 남음) 축하 화면 → "계속 읽을까요?" → 다음 분량 첫 장 + 음성인식 / 통독 첫 화면.
    통독의 마지막 장이면 그 통독은 ended로 옮기고(카드에서 빠짐) [아멘] 뒤 첫 화면으로 */
-async function tongFinish(){
+async function tongFinish(was="man"){
   const e=tongP,nx=nextPlace(1),to=nx||[st.b,st.c];
   e.done.push(tongDate());
   const all=!nx;
@@ -66,5 +66,5 @@ async function tongFinish(){
   tongOrb.fresh(...to,tongLevel(...to));
   if(!more){tongOrb.free();tongHome();return}   // 오늘은 여기까지 → 통독 첫 화면(다음엔 [바로 읽기]가 다음 분량부터)
   try{await turn(1,true)}finally{tongOrb.free();tongSoon()}
-  if(tfMode!=="ear")$("#tf-ear").click();       // 계속 읽을게요 → 다음 분량 + 음성인식(처음이면 안내 창부터)
+  if(was!=="man"&&tfMode==="man"&&!tongHomeOn())tfSetMode(was);   // 계속 읽을게요 → 다음 분량, 읽던 방식 그대로(수동·자동넘김·읽어주기·음성인식, 2026-12-30 제이쌤)
 }

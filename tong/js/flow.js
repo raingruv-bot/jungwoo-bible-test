@@ -461,7 +461,7 @@ function tfAmenSaid(){
   if(!tfReady)return false;
   const nx=nextPlace(1),end=tongDayEnd();if(!nx&&!end)return false;
   tfReady=false;tfStop();tfState="idle";navigator.vibrate?.(20);
-  if(end){tfSetMode("man");tfReady=false;tongFinish();return true}   // 1회 분량 끝: 자동·읽어주기를 멈추고 황금 포도 축하(tong/js/plan.js)
+  if(end){const was=tfMode;tfSetMode("man");tfReady=false;tongFinish(was);return true}   // 1회 분량 끝: 자동·읽어주기를 멈추고(was = 읽던 방식, 계속 읽으면 그대로 이어 감) 황금 포도 축하(tong/js/plan.js)
   tongOrb.chapter(...nx,tongLevel(...nx),tongSoon);   // 구슬 붓기는 장 넘김과 한꺼번에 시작(2026-12-26 제이쌤 — 큰 구슬이 너무 오래 떠 있지 않게)
   turn(1,true);   // 다음 장은 늘 첫 절부터(장 넘김 자리 기억 안 씀) → render → tfChapter
   return true;
