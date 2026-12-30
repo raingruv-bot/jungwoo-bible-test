@@ -1,0 +1,122 @@
+/* 통독모드 — tong/js/home.js : 통독 첫 화면(2026-12-30 제이쌤 확정 시안) = [현재 나의 통독] 카드 + [통독 프로그램 추천] 타일 + 기간 고르기 창
+   모양은 tong/css/home.css, 목록·계산·저장은 tong/js/programs.js, 읽기 화면은 그대로(오늘 분량만 여기서 고른 통독에서 — tong/js/plan.js).
+   읽기 화면 위를 덮는 창(#th)이에요: tongHome() = 열기, tongOpen(통독) = 닫고 그 통독 읽기, tongStart() = 앱이 켜질 때 한 번(main.js)
+   암송모드도 나중에 이 구조로: 프로그램 목록을 하나 더 만들고 thTile·thColumns를 그대로 쓰면 돼요 */
+/* 「임시」 정한 것 한곳에(제이쌤 답을 받으면 여기만) */
+const TH_TEMP={
+  memo:"암송모드는 지금 만드는 중이에요. 암송도 프로그램 타일로 하나씩 늘어날 거예요.",
+  ended:"마친 통독을 모아 보는 화면은 곧 만들어요."};
+// 읽기 화면 → 첫 화면 ‹ 버튼 자리는 tong/css/home.css #th-go
+const TH_RING={ot:"#8a9a5b",nt:"#cfe0f5"};   // 작은 구슬 띠·진행 막대: 구약 올리브 / 신약 화이트블루
+const th=el("div",{id:"th"});th.setAttribute("role","region");th.setAttribute("aria-label","통독 첫 화면");
+const thBody=el("div",{className:"th-body"}),thFlash=el("div",{className:"th-flash",hidden:true}),thCur=el("section",{className:"th-cur"}),thList=el("section");
+const thShade=el("div",{className:"th-shade"}),thSheet=el("div",{className:"th-sheet"});
+thFlash.setAttribute("role","status");thSheet.setAttribute("role","dialog");thSheet.setAttribute("aria-label","기간 고르기");
+th.append(thBody,thShade);document.body.append(th);
+const thBtn=(cls,onclick,...kids)=>el("button",{type:"button",className:cls,onclick},...kids),thDiv=(cls,...kids)=>el("div",{className:cls},...kids),thSpan=(cls,...kids)=>el("span",{className:cls},...kids);
+const thImg=p=>{const i=el("img",{alt:"",src:`img/tong/${p.id}.webp?v=1`,draggable:false});i.style.objectPosition="center "+p.pos;return i};   // 그림을 바꾸면 v 숫자를 올리기
+let thFlashT=0;
+function thSay(t){thFlash.textContent=t;thFlash.hidden=false;clearTimeout(thFlashT);thFlashT=setTimeout(()=>thFlash.hidden=true,4500)}
+
+thBody.append(
+  thDiv("th-top",el("h1",{textContent:"통독"}),thDiv("th-acts",
+    thBtn("th-memo",()=>thSay(TH_TEMP.memo),"암송모드",el("small",{textContent:"개발중"})),
+    thBtn("th-ended",()=>thSay(TH_TEMP.ended),"마친 통독 ›"))),
+  thCur,thFlash,thList);
+scrollHint(th,{down:false,top:false});
+
+/* ── 현재 나의 통독 ── */
+function thCard(e){
+  const p=tongProg(e.pid),day=tongPortion(e),k=tongDoneToday(e),C=tongList(e.pid).length,ring=TH_RING[day[k][0]<39?"ot":"nt"];
+  const pct=Math.round((tongFrom(e.pid,e.days,e.done.length)+k)/C*100);
+  // 오늘 치를 벌써 마쳤으면 다음 분량은 내일부터 세니까 끝나는 날도 하루 뒤(그래야 시작한 날 + 날 수 − 1 그대로)
+  const left=e.days-e.done.length+(e.done.includes(tongDate())?1:0);
+  const orb=el("div",{className:"th-orb",textContent:`${k}/${day.length}`});orb.setAttribute("aria-label",`오늘 ${day.length}장 중 ${k}장 마침`);orb.setAttribute("role","img");
+  const c=el("article",{className:"th-card"},
+    thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${e.done.length+1}일째 · ${e.days}일 중 · 황금포도 ${tongGrapes(e.days,e.done.length)}`}))),
+    thDiv("th-c2",el("div",{},"오늘 ",el("b",{textContent:tongRange(day)})),thBtn("th-read",()=>tongOpen(e),"오늘 읽기")),
+    thDiv("th-c3",thDiv("th-bar",el("i",{style:`width:${pct}%`})),el("small",{textContent:`전체 ${pct}% · 끝나는 날 ${tongEndDay(left)}`})));
+  c.style.setProperty("--ring",ring);c.style.setProperty("--lv",Math.round(k/day.length*100)+"%");return c;
+}
+function thPaintCur(){
+  const a=tongAll.active;
+  thCur.replaceChildren(thDiv("th-h",el("h2",{textContent:"현재 나의 통독"}),el("span",{textContent:`${a.length} / ${TONG_MAX}`})),
+    ...(a.length?a.map(thCard):[thDiv("th-none",el("b",{textContent:"아직 함께 걷는 통독이 없어요"}),el("p",{},"아래에서 하나 골라 시작해 보세요.",el("br"),"처음이라면 7일짜리 주간 요한복음이 좋아요."))]));
+}
+
+/* ── 프로그램 타일 ── */
+function thTile(p,running,onclick){
+  const chips=thSpan("th-chips",el("i",{textContent:p.opts.map(o=>o[1]).join(" · ")+(p.opts.length>1?"":" · 하루 "+tongCalc(p.id,p.opts[0][0]).perDay)}));
+  if(running)chips.append(el("i",{className:"run",textContent:"읽는 중"}));else if(p.first)chips.append(el("i",{className:"first",textContent:"처음이라면"}));
+  const b=thBtn("th-tile"+(p.mag?" mag":""),onclick,thImg(p),
+    p.mag?thSpan("th-mast",el("b",{textContent:p.mag.mast}),el("small",{textContent:p.mag.issue})):thSpan("th-kick"+(p.kick.length>14?" long":""),p.kick),
+    thSpan("th-t",...(p.mag?[thSpan("th-cover",p.mag.cover)]:[]),el("strong",{textContent:p.title}),thSpan("th-range",p.range),chips));
+  b.style.cssText=`height:${p.h}px;background:${p.bg}`+(p.mag?`;--mast:${p.mag.color};--mw:${p.mag.mast.length>6?16.6:19}cqi`:"");b.setAttribute("aria-label",`${p.title}${running?"(읽는 중)":""} 기간 고르기`);b.dataset.pid=p.id;return b;
+}
+const thColumns=(list,tile,tail)=>thDiv("th-cols",thDiv("",...list.filter(p=>p.col==="A").map(tile)),thDiv("",...list.filter(p=>p.col==="B").map(tile),tail));
+function thPaintList(){
+  const soon=thDiv("th-soon");soon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><b>새 통독이 생기면<br>여기에 늘어나요</b><span>같은 그림체 표지로<br>이어서 놓여요.<br>그룹 통독도 나중에.</span>';
+  thList.replaceChildren(thDiv("th-h2",el("h2",{textContent:"통독 프로그램 추천"}),el("p",{textContent:"짧은 통독부터 차례로 놓았어요. 눌러서 기간을 골라요."})),
+    thColumns(TONG_PROGRAMS,p=>thTile(p,tongAll.active.some(e=>e.pid===p.id),()=>tongSheet(p.id)),soon));
+}
+function thPaint(){thPaintCur();thPaintList()}
+
+/* ── 기간 고르기 창(아래에서 올라옴) ── 닫기 = 창 밖 누르기·아래로 밀기·◁ */
+const thPick={};   // 고른 날 수(앱을 켜 둔 동안 기억)
+let thPid=null,thFrom=null;   // thFrom = 창을 연 타일(닫으면 키보드 자리를 돌려줌)
+function tongSheet(id){
+  thPid=id;thFrom=document.activeElement;thPaintSheet();thShade.inert=false;thShade.classList.add("on");thSheet.scrollTop=0;
+}
+function thPaintSheet(){
+  const id=thPid,p=tongProg(id),days=thPick[id]||p.def,k=tongCalc(id,days),run=tongAll.active.some(e=>e.pid===id),full=tongAll.active.length>=TONG_MAX;
+  const cell=(t,v,cls="",sub)=>thDiv("",el("small",{textContent:t}),el("b",{className:cls,textContent:v}),...(sub?[el("small",{textContent:sub})]:[]));
+  const pic=thDiv("th-pic",thImg(p));pic.style.background=p.bg;
+  const chips=thDiv("th-opts",...p.opts.map(([d,t])=>{const b=thBtn(d===days?"on":"",()=>{thPick[id]=d;thPaintSheet();thSheet.querySelector(".th-opts .on").focus({preventScroll:true})},t);b.setAttribute("aria-pressed",String(d===days));return b}));
+  const go=thBtn("th-start",()=>{
+    if(!tongBegin(id,days))return;
+    tongSheetClose();thPaint();thSay(`${p.title}${thJosa(p.title)} 시작했어요. 맨 위 현재 나의 통독에 놓았어요.`);th.scrollTo({top:0,behavior:calm.matches?"auto":"smooth"});
+  },run?"지금 읽고 있는 통독이에요":full?"두 개까지 함께할 수 있어요":"이 통독 시작하기");go.disabled=run||full;
+  thSheet.replaceChildren(
+    thDiv("th-grab",el("i"),thDiv("th-sh",pic,thDiv("",el("small",{textContent:p.kick}),el("h3",{textContent:p.title}),el("p",{textContent:p.range})))),
+    el("p",{className:"th-desc",textContent:p.desc}),thDiv("th-days",el("small",{textContent:"기간"}),chips),
+    thDiv("th-calc",cell("하루에 읽을 분량",k.perDay,"gold"),cell("하루에 걸리는 시간",`약 ${k.eye}분`,"",`소리 내어 읽으면 약 ${k.loud}분`),cell("끝나는 날",k.end,"s"),cell("황금포도",k.grapes,"s gold")),
+    go,...(full&&!run?[el("p",{className:"th-why",textContent:"지금 두 개를 읽고 있어요. 하나를 마치면 새로 시작할 수 있어요."})]:[]));
+  scrollHint(thSheet);
+}
+const thJosa=t=>(t.charCodeAt(t.length-1)-0xAC00)%28?"을":"를";
+function tongSheetClose(){   // 닫은 게 있으면 true
+  if(!thShade.classList.contains("on"))return false;
+  thShade.classList.remove("on");thShade.inert=true;thSheet.style.transform="";if(kbOn)thFrom?.focus?.({preventScroll:true});return true;
+}
+thShade.append(thBtn("th-out",tongSheetClose),thSheet);thShade.firstChild.setAttribute("aria-label","닫기");thShade.inert=true;
+{let y0=null,x0=0,dy=0,t0=0;   // 아래로 밀어 닫기: 창이 맨 위까지 올라와 있을 때만(내용이 길면 스크롤이 먼저)
+ thSheet.addEventListener("touchstart",e=>{y0=e.touches.length===1&&(thSheet.scrollTop<=0||e.target.closest(".th-grab"))?e.touches[0].clientY:null;x0=e.touches[0].clientX;dy=0;t0=Date.now()},{passive:true});
+ thSheet.addEventListener("touchmove",e=>{
+   if(y0===null)return;const d=e.touches[0].clientY-y0;
+   if(!dy&&(d<8||Math.abs(e.touches[0].clientX-x0)>d)){if(d<-8)y0=null;return}
+   e.preventDefault();dy=Math.max(1,d);thSheet.style.transition="none";thSheet.style.transform=`translateY(${dy}px)`;
+ },{passive:false});
+ const up=()=>{if(y0===null)return;y0=null;thSheet.style.transition="";if(dy>90||dy>30&&dy/(Date.now()-t0)>.5)tongSheetClose();else thSheet.style.transform=""};
+ thSheet.addEventListener("touchend",up);thSheet.addEventListener("touchcancel",up);}
+
+/* ── 열고 닫기 ── */
+const tongHomeOn=()=>th.classList.contains("on");
+function tongHome(){
+  if(tfMode!=="man")tfSetMode("man");tfEarForget();   // 자동넘김·읽어주기·음성인식은 멈춤
+  tfPanel.close();thFlash.hidden=true;thPaint();th.classList.add("on");th.scrollTop=0;setThemeColor("#121a2b");
+}
+function tongHide(){th.classList.remove("on");tongSheetClose();applyLook()}
+// [오늘 읽기]: 오늘 분량 첫 장부터(오늘 몇 장을 이미 마쳤으면 그다음 장부터). 방금 읽던 장이면 보던 자리 그대로
+async function tongOpen(e){
+  const same=tongP===e&&tfKey===st.b+":"+st.c&&tongIdx(st.b,st.c)===tongDoneToday(e);
+  tongP=e;grape.paint();
+  if(!same){
+    [st.b,st.c]=tongPortion(e)[tongDoneToday(e)];
+    tfKey="";tongLast=false;tongOrb.quiet(st.b,st.c,tongLevel());   // 구슬은 조용히 이 통독 것으로(다른 통독 물이 부어지지 않게)
+    $("#main").replaceChildren(el("p",{className:"note",textContent:"성경을 불러오는 중이에요…"}));
+  }
+  tongHide();if(!same)await go(st.b,st.c);
+}
+$("#th-go").onclick=tongHome;
+function tongStart(){if(/[?&]board\b/.test(location.search)){[st.b,st.c]=TONG_NONE.at;render()}else tongHome()}   // 꾸미기판(design-board.html)은 읽기 화면으로 바로
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tongHomeOn())thPaintCur()});   // 날짜가 바뀌었을 수 있음
