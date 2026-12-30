@@ -490,6 +490,7 @@ function tfChapter(){
   const h1=main.querySelector("h1"),pad=el("div",{id:"tf-pad"});h1?h1.after(pad):main.prepend(pad);
   h1?.append(el("small",{textContent:(st.b===18?"Psalm":EN[st.b])+" "+(st.c+1)}));   // 제목 밑 작은 영어(확정 시안)
     // 띄움 칸은 제목 밑, 첫 절 위
+  if(st.b+":"+st.c!==tfKey)tongKeep();   // 읽을 차례를 먼저 저장해야 아래 알약이 '1회 분량 끝'인지 바르게 앎(늦으면 통독 마지막 장의 알약이 안 밀렸음, 2026-12-30)
   const next=nextPlace(1),end=tongDayEnd(),go=next||end,am=el("div",{className:"tf-amen"+(go?"":" last")},el("div",{className:"fill"}),
     el("div",{className:"txt"},el("b",{textContent:go?"아멘,":"아멘"}),go?el("small",{textContent:end?"밀면 1회끝":"밀면 다음"+(next[0]===18?"편":"장")}):""),el("div",{className:"knob",textContent:"›"}));
   am.setAttribute("aria-label",end?"아멘, 밀면 1회 분량 끝":next?"아멘, 밀면 다음 장":"아멘");
@@ -504,7 +505,7 @@ function tfChapter(){
     return;
   }
   tfStop();tfReady=false;tfDone.clear();tfCur=0;tfState="idle";tfTp(0);tfPaint();
-  tongLast=false;tongKeep();tongOrb.chapter(st.b,st.c,tongLevel(),tongSoon);   // 구슬이 커지며 띠가 안으로 부어지고 새 장 숫자로
+  tongLast=false;tongOrb.chapter(st.b,st.c,tongLevel(),tongSoon);   // 구슬이 커지며 띠가 안으로 부어지고 새 장 숫자로
   if(tfMode==="ear")tfEarFrom(0);else tfEarForget();
   if(tfMode!=="man"){const g=tfGen;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(g===tfGen)tfDropIn()}))}
 }

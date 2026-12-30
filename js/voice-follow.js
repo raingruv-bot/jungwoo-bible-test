@@ -148,7 +148,10 @@ function vfFeed(text,final=false,alts=[],ses=0){
     if(vf)vfBlank();
   }
   if(!vf)return;
-  if(vf.v>=vf.n){vfEnd();return}
+  if(vf.v>=vf.n){vfEnd();
+    // 마지막 절 끝과 '아멘'이 한 덩어리로 왔으면 그 아멘도 들은 것(절이 아멘으로 끝나는 장은 아멘이 두 번 이어질 때, 2026-12-30)
+    if([text,...alts].some(t=>vfAmens(vfLast(t,vf.ownAmen?6:5))>=(vf.ownAmen?2:1))){vf.amen=99;vf.on.onAmen?.()}
+    return}
   if(vf.pos!==p0)vf.on.onPos?.(vf.v,Math.max(0,Math.min(1,(vf.pos-vf.at[vf.v])/vfLen(vf.v))));
 }
 const vfInfo=()=>vf&&{v:vf.v,pos:vf.pos,score:vf.score,end:vf.end,cov:vf.v<vf.n?vfCov(vf.v):1,tail:vf.v<vf.n?vfTail(vf.v):1,hit:vf.hit,at:vf.at};
