@@ -56,7 +56,19 @@ function thCard(e){
 function thPaintCur(){
   const a=tongAll.active;
   thCur.replaceChildren(thDiv("th-h",el("h2",{textContent:"현재 나의 통독"}),el("span",{textContent:`${a.length} / ${TONG_MAX}`})),
-    ...(a.length?a.map(thCard):[thDiv("th-none",el("b",{textContent:"아직 함께 걷는 통독이 없어요"}),el("p",{},"아래에서 하나 골라 시작해 보세요.",el("br"),"처음이라면 7일짜리 주간 요한복음이 좋아요."))]));
+    ...(a.length?a.map(thCard):thResting()?[thDiv("th-none",el("b",{textContent:"현재 진행 중인 통독이 없어요"})),
+      thBtn("th-invite",()=>thList.scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"}),el("span",{textContent:"오늘 새로운 통독을 시작해 볼까요?"}))]:[thDiv("th-none",el("b",{textContent:"아직 함께 걷는 통독이 없어요"}),el("p",{},"아래에서 하나 골라 시작해 보세요.",el("br"),"처음이라면 7일짜리 주간 요한복음이 좋아요."))]));
+}
+/* 통독을 끝내고 쉬는 중(끝낸 통독은 있고 진행 중은 없음, 2026-12-30 제이쌤): "오늘 새로운 통독을…" 팝업이 숨쉬듯 빛나고,
+   화면에 보이는 프로그램 타일이 "골라 주세요" 하듯 아무거나 하나씩 돌아가며 빛남. 빠르기는 TH_CALL(한 번 빛나는 시간은 home.css thCall) */
+const TH_CALL=1300;let thCallT=0,thCalled=null;
+const thResting=()=>!tongAll.active.length&&tongAll.ended.some(tongOkPlan);
+function thCall(){
+  clearTimeout(thCallT);if(!tongHomeOn()||!thResting()||calm.matches)return;
+  thCallT=setTimeout(thCall,TH_CALL);if(document.hidden||thShade.classList.contains("on"))return;
+  const see=$$("#th .th-tile").filter(b=>{const r=b.getBoundingClientRect();return Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>r.height*.4}),all=see.filter(b=>!b.classList.contains("call")&&b!==thCalled);
+  const b=all[Math.random()*all.length|0]||see.find(x=>!x.classList.contains("call"));if(!b)return;
+  thCalled=b;b.classList.add("call");b.addEventListener("animationend",()=>b.classList.remove("call"),{once:true});
 }
 
 /* ── 프로그램 타일 ── */
@@ -131,7 +143,7 @@ thShade.append(thBtn("th-out",tongSheetClose),thSheet);thShade.firstChild.setAtt
 const tongHomeOn=()=>th.classList.contains("on");
 function tongHome(){
   if(tfMode!=="man")tfSetMode("man");tfEarForget();   // 자동넘김·읽어주기·음성인식은 멈춤
-  tfPanel.close();thFlash.hidden=true;thPaint();th.classList.add("on");th.scrollTop=0;setThemeColor("#121a2b");
+  tfPanel.close();thFlash.hidden=true;thPaint();th.classList.add("on");th.scrollTop=0;setThemeColor("#121a2b");clearTimeout(thCallT);thCallT=setTimeout(thCall,1200);
 }
 function tongHide(){th.classList.remove("on");tongSheetClose();applyLook()}
 // [바로 읽기]: 다음에 읽을 장부터. 방금 읽던 장이면 보던 자리 그대로
