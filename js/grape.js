@@ -166,7 +166,8 @@ function createGrape({orb,total,read}){
     cs.setAttribute("viewBox",`0 0 ${W} ${H}`);cs.innerHTML=c.h;pourAll(cs);geo={...c,cx,top};
     cel.querySelector(".day").style.top=Math.max(84,H*88/740)+"px";cel.querySelector(".txt").style.top=H*490/740+"px";
   }
-  function celText(h,p,btn){cel.querySelector("h2").textContent=h;cel.querySelector("p").innerHTML=p;okC.textContent=btn;okC.style.display=btn?"":"none";cel.classList.add("say")}
+  function celText(h,p,btn){const t=cel.querySelector("h2");t.textContent=h;t.style.cssText="white-space:nowrap";for(let s=27;t.scrollWidth>t.clientWidth&&s>18;)t.style.fontSize=--s+"px";   // 긴 제목은 한 줄에 들어가게 조금 작게
+    cel.querySelector("p").innerHTML=p;okC.textContent=btn;okC.style.display=btn?"":"none";cel.classList.add("say")}
   function finish(r,more=null){
     if(busy)return Promise.resolve();
     busy=true;ask=more;
@@ -177,7 +178,7 @@ function createGrape({orb,total,read}){
     plan(to);goal=n;const k1=now.k;plan(a);todo=[];
     for(let i=now.k;i<k1;i++){const c=home(i),t=todo.at(-1);if(t?.ci===c)t.list.push(i-from[c]);else todo.push({ci:c,list:[i-from[c]]})}
     if(!todo.length)todo.push({ci:cur(),list:[]});
-    document.fonts?.load('700 27px "Hahmlet"',"포도알 한두세네이열렸어요황금송완성통독주나무에번째가물차오르고있");
+    document.fonts?.load('700 27px "Hahmlet"',"포도알 한두세네이열렸어요황금송완성통독주나무에번째가말씀의매차오르고있");
     await sleep(GRAPE.fill);orb.pulse();await sleep(GRAPE.pulse);
     cel.querySelector(".day").textContent=`통독 ${round}회째 · 1회 분량 끝`;document.body.classList.add("gp-on");
     show(round,true);
@@ -202,7 +203,7 @@ function createGrape({orb,total,read}){
     await sleep(GRAPE.text);
     if(!list.length){
       const rem=G.of-G.got;
-      celText("금물이 차오르고 있어요",`이번 포도알 <b>${G.got}</b>/<b>${G.of}</b>장<span>${rem}장만 더 읽으면 포도알 한 알!</span>`,ask?"":"아멘");askSoon();return;
+      celText("말씀의 열매가 차오르고 있어요",`이번 포도알 <b>${G.got}</b>/<b>${G.of}</b>장<span>${rem}장만 더 읽으면 포도알 한 알!</span>`,ask?"":"아멘");askSoon();return;
     }
     if(!full){
       const rem=end-idx,msg=rem>=4?"어서 한 송이를 채워 보아요!":rem>1?`${rem}알만 더 채우면 황금포도 한 송이!`:"한 알만 더 채우면 한 송이가 완성돼요!";
