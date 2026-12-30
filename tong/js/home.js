@@ -24,13 +24,31 @@ thBody.append(
   thCur,thFlash,thList);
 scrollHint(th,{down:false,top:false});
 
+/* ── 물음 창(js/voice.js aiDlg에 첫 화면 색만) ── btns = [[글, 할 일, 강조]…], onX = ×·창 밖·◁ */
+function thAsk(cls,title,kids,btns,onX){
+  const d=aiDlg(title,onX);d.set(...kids,aiBtns(...btns.map(([t,fn,on])=>[t,()=>{d.close();fn()},on])));
+  $(".ai-dlg").classList.add("th-ask",cls);
+}
+// 1회 분량을 마친 축하 화면 위에(tong/js/plan.js tongFinish). 답 = 계속 읽으면 true
+const thMore=()=>new Promise(r=>thAsk("th-more","통독 분량을 다 읽으셨어요!",[el("p",{},"정말 멋져요!",el("br"),"이 기세를 몰아 계속 읽어 가 볼까요?")],
+  [["계속 읽을게요",()=>r(true),true],["오늘은 여기까지",()=>r(false)]],()=>r(false)));
+// 카드의 × = 통독 포기: 한 번 더 묻고, 기록을 지움
+function thQuit(e){
+  const p=tongProg(e.pid);
+  thAsk("th-quit","정말로 통독을 포기하려 하시나요?",[el("p",{className:"th-what",textContent:`${p.title} · 황금포도 ${tongGrapes(e.days,e.done.length)}`}),
+    el("p",{textContent:"이미 읽었던 분량의 기록이 모두 초기화되어 사라집니다. 신중하게 생각하고 결정하시길 권면드립니다."})],
+    [["포기 안 해요",()=>{},true],["정말로 포기하기",()=>{
+      tongAll.active=tongAll.active.filter(x=>x!==e);if(tongP===e){tongP=null;grape.paint()}
+      tongSave();thPaint();thSay(`${p.title} 통독을 내려놓았어요. 언제든 다시 시작할 수 있어요.`)}]]);
+}
+
 /* ── 현재 나의 통독 ── */
 function thCard(e){
   const p=tongProg(e.pid),day=tongPortion(e),k=tongDoneToday(e),C=tongList(e.pid).length,ring=TH_RING[day[k][0]<39?"ot":"nt"];
   const pct=Math.round(tongRead(e)/C*100);
   const orb=el("div",{className:"th-orb",textContent:`${k}/${day.length}`});orb.setAttribute("aria-label",`현재 분량 ${day.length}장 중 ${k}장 마침`);orb.setAttribute("role","img");
   const c=el("article",{className:"th-card"},
-    thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}회째 · ${e.days}회 중 · 황금포도 ${tongGrapes(e.days,e.done.length)}`}))),
+    thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}회째 · ${e.days}회 중 · 황금포도 ${tongGrapes(e.days,e.done.length)}`})),xBox(()=>thQuit(e),`${p.title} 포기하기`)),
     thDiv("th-c2",el("div",{},"현재 ",el("b",{textContent:tongRange(day)})),thBtn("th-read",()=>tongOpen(e),"바로 읽기")),
     thDiv("th-c3",thDiv("th-bar",el("i",{style:`width:${pct}%`})),el("small",{textContent:`전체 ${pct}% · 끝나는 날 ${tongEnd(e)}`})));
   c.style.setProperty("--ring",ring);c.style.setProperty("--lv",Math.round(k/day.length*100)+"%");return c;
@@ -122,7 +140,7 @@ async function tongOpen(e){
   tongP=e;grape.paint();
   if(!same){
     [st.b,st.c]=tongList(e.pid)[tongRead(e)];
-    tfKey="";tongLast=false;tongOrb.quiet(st.b,st.c,tongLevel());   // 구슬은 조용히 이 통독 것으로(다른 통독 물이 부어지지 않게)
+    tfKey="";tongLast=false;tongOrb.quiet(st.b,st.c,tongLevel());tongOrb.level(tongLevel());   // 구슬은 조용히 이 통독 것으로(다른 통독 물이 부어지지 않게)
     $("#main").replaceChildren(el("p",{className:"note",textContent:"성경을 불러오는 중이에요…"}));
   }
   tongHide();if(!same)await go(st.b,st.c);
