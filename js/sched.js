@@ -3,7 +3,8 @@
    차례: ① 저장·시간·날짜  ② 디데이 글  ③ 그날의 일정 모으기  ④ 메인(주간·월간)  ⑤ 첫 설정  ⑥ 일정 넣기 창  ⑦ 열고 닫기·◁
    저장 "schedule" = {asked 첫 설정을 이미 물었는지, sameTimeForAll, view:"week"|"month" 마지막에 본 쪽,
      services:[{day:"mon"~"sun", kind:"dawn"|"noon"|"eve", label, time:"19:00"}], serve:[{label, days:[…], time}],
-     custom:[{id, kind:"bday"|"meet"|"anniv"|"etc"|"dday", title, year, month, day, lunar, time, repeat:"once"|"week"|"month"|"year", previewDays:0|3|7, ddMode:"minus"|"plus", yearly}]}
+     custom:[{id, kind:"bday"|"meet"|"anniv"|"etc", title, year, month, day, lunar, time, repeat:"once"|"week"|"month"|"year", previewDays:0|3|7, dd 디데이로 지정했는지, ddNext 해마다 다음 날로 다시 셀지(저장할 때 앞날이었던 매년 일정)}]}
+     (2026-12-31 제이쌤: 디데이는 종류가 아니라 어떤 일정에나 붙이는 표시. 옛 kind "dday"는 scClean이 기념일·그 밖의 일 + dd로 바꿈)
      폰 안에만. 시간은 "19:00"으로 저장하고 보여 줄 때만 "오후 7:00". 통독·암송은 저장하지 않고 그때그때 계산(js/programs.js·js/recite.js)
    아직 안 하는 것(메모): 폰 달력 가져오기·알림(APK 뒤), 같은 교회 시간 추천·교회 홈페이지에서 시간 읽기·전국 교회 시간표(서버나 AI가 생길 때).
    previewDays = 첫 화면 '다가오는 일정'에 며칠 전부터 보일지. 예배·봉사도 첫 화면에 보임(2026-12-31 제이쌤, js/first.js hmSched) */
@@ -16,8 +17,8 @@ const SC_MIN=240,SC_MAX=1380,SC_STEP=30;   // 오전 4:00 ~ 오후 11:00, 30분�
 /* 봉사·모임에서 고르는 것(2026-12-31 제이쌤: 기도회·QT + 여러 교회 사역 안내를 조사해 더함): [묶음 이름, 꼬리표(SC_TAG), 항목들]. 더하려면 여기 한 낱말만 */
 const SC_SERVES=[["기도·말씀","pray",["기도회","중보기도","QT","성경공부·제자훈련"]],["모임","group",["구역·셀 모임","남·여전도회","청년·부서 모임"]],["봉사·연습","serve",["찬양팀 연습","성가대 연습","주일학교 교사","안내·새가족","방송·음향","식당 봉사","차량·주차","청소·꽃꽂이","전도·심방"]]];
 const SC_SERVE=SC_SERVES.flatMap(g=>g[2]),SC_SERVE_MAX=10,scServeTag=label=>SC_SERVES.find(g=>g[2].includes(label))?.[1]||"serve";   // 직접 입력한 것은 '봉사'
-const SC_TAG={worship:["예배","#8a6a22"],serve:["봉사","#2f5f8a"],pray:["경건","#6a4f8f"],group:["모임","#3f6f6a"],tong:["통독","#5f6e33"],recite:["암송","#94690f"],bday:["생일","#b5476a"],meet:["약속","#5b6275"],anniv:["기념일","#94690f"],etc:["그 밖","#5f6e33"],dday:["디데이","#1f2a44"]};
-const SC_ADD=[["bday","생일","누구 생일인가요?","예) ○○ 집사님","year"],["meet","약속","무슨 약속인가요?","예) 교회 식구들과 점심","once"],["anniv","기념일","무슨 날인가요?","예) 세례 받은 날","year"],["etc","그 밖의 일","무슨 일인가요?","예) 구역 예배 준비","once"],["dday","디데이","무슨 날인가요?","예) 성탄절","once"]];
+const SC_TAG={worship:["예배","#8a6a22"],serve:["봉사","#2f5f8a"],pray:["경건","#6a4f8f"],group:["모임","#3f6f6a"],tong:["통독","#5f6e33"],recite:["암송","#94690f"],bday:["생일","#b5476a"],meet:["약속","#5b6275"],anniv:["기념일","#94690f"],etc:["그 밖","#5f6e33"]};
+const SC_ADD=[["bday","생일","누구 생일인가요?","예) ○○ 집사님","year"],["meet","약속","무슨 약속인가요?","예) 교회 식구들과 점심","once"],["anniv","기념일","무슨 날인가요?","예) 세례 받은 날","year"],["etc","그 밖의 일","무슨 일인가요?","예) 구역 예배 준비","once"]];
 const SC_REP=[["once","한 번만"],["week","매주"],["month","매월"],["year","매년"]],SC_PRE=[[0,"그날만"],[3,"3일 전부터"],[7,"일주일 전부터"]];
 const scMin=s=>{const [h,m]=s.split(":").map(Number);return h*60+m},scHm=t=>`${String(t/60|0).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`;
 const scTime=s=>{const t=scMin(s),h=t/60|0;return `${h<12?"오전":"오후"} ${h%12||12}:${String(t%60).padStart(2,"0")}`};   // "19:00" → "오후 7:00"
@@ -25,14 +26,15 @@ const scMove=(s,d)=>scHm(Math.max(SC_MIN,Math.min(SC_MAX,scMin(s)+d*SC_STEP)));
 const scLabel=(day,kind)=>kind==="dawn"?"새벽예배":day==="sun"?(kind==="noon"?"주일 낮예배":"주일 저녁예배"):day==="wed"?"수요예배":day==="fri"?"금요기도회":"저녁예배";
 const scYmd=(y,m,d)=>`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,scDim=(y,m)=>new Date(y,m,0).getDate();   // 그 달의 날 수
 const scLong=s=>{const x=hmDate(s);return `${x.y}년 ${x.m}월 ${x.d}일 ${SC_DAYS[x.w][2]}`};
+const scOldDd=x=>x.kind!=="dday"?x:x.ddMode==="plus"?{...x,kind:"anniv",repeat:"year",dd:true,ddNext:false}:x.yearly===false?{...x,kind:"anniv",repeat:"once",dd:true}:{...x,kind:"anniv",repeat:"year",dd:true,ddNext:true};   // 옛 디데이
 function scClean(o){   // 빠지거나 깨진 칸이 있어도(옛 기록 파일 등) 화면이 멈추지 않게
   o=o&&typeof o==="object"&&!Array.isArray(o)?o:{};
   const arr=x=>Array.isArray(x)?x.filter(e=>e&&typeof e==="object"):[],s=(x,n=30)=>typeof x==="string"?x.trim().slice(0,n):"",tm=(x,d)=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x)?x:d,int=(x,a,z)=>Number.isInteger(x)&&x>=a&&x<=z;
   return {...o,asked:o.asked===true,sameTimeForAll:o.sameTimeForAll!==false,view:o.view==="month"?"month":"week",
     services:arr(o.services).filter(x=>SC_KEYS.includes(x.day)&&SC_KIND[x.kind]).map(x=>({day:x.day,kind:x.kind,label:s(x.label)||scLabel(x.day,x.kind),time:tm(x.time,SC_KIND[x.kind])})),
     serve:arr(o.serve).map(x=>({label:s(x.label),days:SC_KEYS.filter(k=>Array.isArray(x.days)&&x.days.includes(k)),time:tm(x.time,"19:00")})).filter(x=>x.label&&x.days.length).slice(0,SC_SERVE_MAX),
-    custom:arr(o.custom).filter(x=>SC_ADD.some(a=>a[0]===x.kind)&&s(x.title)&&int(x.month,1,12)&&int(x.day,1,31)).map((x,i)=>({id:s(x.id)||"c"+i+x.month+x.day+x.kind,kind:x.kind,title:s(x.title),year:int(x.year,1900,2200)?x.year:new Date().getFullYear(),month:x.month,day:x.day,lunar:x.lunar===true,
-      time:x.kind==="meet"||x.kind==="etc"?tm(x.time,"12:30"):null,repeat:SC_REP.some(r=>r[0]===x.repeat)?x.repeat:"once",previewDays:[0,3,7].includes(x.previewDays)?x.previewDays:3,ddMode:x.ddMode==="plus"?"plus":"minus",yearly:x.yearly!==false}))};
+    custom:arr(o.custom).map(scOldDd).filter(x=>SC_ADD.some(a=>a[0]===x.kind)&&s(x.title)&&int(x.month,1,12)&&int(x.day,1,31)).map((x,i)=>({id:s(x.id)||"c"+i+x.month+x.day+x.kind,kind:x.kind,title:s(x.title),year:int(x.year,1900,2200)?x.year:new Date().getFullYear(),month:x.month,day:x.day,lunar:x.lunar===true,
+      time:x.kind==="meet"||x.kind==="etc"?tm(x.time,"12:30"):null,repeat:SC_REP.some(r=>r[0]===x.repeat)?x.repeat:"once",previewDays:[0,3,7].includes(x.previewDays)?x.previewDays:3,dd:x.dd===true,ddNext:x.ddNext===true}))};
 }
 const scRead=()=>scClean(load("schedule",null)),scSave=D=>stash("schedule",D);
 const scEdit=fn=>{const D=scRead();fn(D);scSave(D);return D};   // 늘 새로 읽어 고치고 바로 저장
@@ -48,26 +50,33 @@ function scJong(w){
   const c=(w.replace(/[^0-9A-Za-z가-힣]+$/,"").slice(-1)||w.slice(-1)),n=c.charCodeAt(0)-0xAC00;
   return n>=0&&n<=11171?n%28:/[178lLrR]/.test(c)?8:/[036mMnN]/.test(c)?1:0;
 }
-const scRo=w=>[0,8].includes(scJong(w))?"로":"으로",scYe=w=>scJong(w)?"이에요":"예요",scI=w=>scJong(w)?"이":"가";
-function scTarget(ev,t=rcDate()){   // 디데이가 가리키는 날
-  const at=y=>scYmd(y,ev.month,Math.min(ev.day,scDim(y,ev.month)));
-  if(ev.ddMode==="minus"&&ev.yearly){const y=+t.slice(0,4);return at(y)>=t?at(y):at(y+1)}
-  return at(ev.year);
+const scRo=w=>[0,8].includes(scJong(w))?"로":"으로",scYe=w=>scJong(w)?"이에요":"예요";
+/* 디데이가 가리키는 날: 되풀이하는 일정(생일·음력·매주·매월, 앞날로 넣은 매년)은 다음에 돌아오는 날, 나머지는 적은 그날.
+   그날이 아직이면 "…까지 N일", 지났으면 "…부터 N일째"로 저절로 바뀜 */
+function scTarget(ev,t=rcDate()){
+  const base=scYmd(ev.year,ev.month,Math.min(ev.day,scDim(ev.year,ev.month)));
+  if(ev.lunar){
+    const one=ev.repeat==="once",y=one?ev.year:+t.slice(0,4),L=(one?[y-1,y]:[y-1,y,y+1]).map(k=>lunarToSolar(k,ev.month,ev.day)).filter(Boolean);
+    return (one?L.find(s=>+s.slice(0,4)===y):L.find(s=>s>=t))||base;
+  }
+  if(ev.repeat==="week"||ev.repeat==="month"||ev.repeat==="year"&&(ev.kind==="bday"||ev.ddNext)){
+    let s=ev.kind!=="bday"&&base>t?base:t;
+    for(let i=0;i<367;i++,s=rcPlus(s,1))if(scHit(ev,s))return s;
+  }
+  return base;
 }
-function scDd(ev,t=rcDate(),name=ev.title){   // {n, text, past 지나 버린 '한 번만' 디데이}
-  const g=scTarget(ev,t),num=n=>n.toLocaleString("ko-KR");
-  if(ev.ddMode==="plus"){const n=rcDays(g,t)+1;return {n,text:n<1?"아직 시작 전이에요":`${name}${scRo(name)}부터 ${num(n)}일째`}}
-  const n=rcDays(t,g);return {n,past:n<0,text:n===0?`오늘이 ${name}${scYe(name)}!`:n<0?`${name}${scI(name)} 지났어요`:`${name}까지 ${num(n)}일`};
+const scName=ev=>ev.kind==="bday"&&!/생일|생신/.test(ev.title)?ev.title+" 생일":ev.title;
+function scDd(ev,t=rcDate(),name=scName(ev)){   // {n 남은 날(지났으면 음수), text}
+  const n=rcDays(t,scTarget(ev,t)),num=n=>n.toLocaleString("ko-KR");
+  return {n,text:n===0?`오늘이 ${name}${scYe(name)}!`:n>0?`${name}까지 ${num(n)}일`:`${name}${scRo(name)}부터 ${num(1-n)}일째`};
 }
 const SC_STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z"/></svg>';
-/* 디데이 알약 한 줄(첫 화면 '오늘 받을 열매' 위, 일정관리 주간 맨 위): 넘치면 옆으로 밀어서 봄. 다가오는 날(가까운 순) → 지난 날(최근 순).
-   이미 지나 버린 '한 번만' 디데이는 첫 화면엔 안 보이고 일정관리에만(지울 수 있게 맨 끝) */
-function ddRow({home=false}={}){
-  const L=scRead().custom.filter(x=>x.kind==="dday").map(ev=>({ev,...scDd(ev)})).filter(x=>!home||!x.past);
-  const rank=x=>x.past?2:x.ev.ddMode==="plus"?1:0;
-  L.sort((a,b)=>rank(a)-rank(b)||(rank(a)===2?b.n-a.n:a.n-b.n));
+/* 디데이 알약 한 줄(첫 화면 '오늘 받을 열매' 위, 일정관리 주간 맨 위): 넘치면 옆으로 밀어서 봄. 다가오는 날(가까운 순) → 지난 날(최근 순) */
+function ddRow(){
+  const L=scRead().custom.filter(x=>x.dd).map(ev=>({ev,...scDd(ev)}));
+  L.sort((a,b)=>(a.n<0)-(b.n<0)||(a.n<0?b.n-a.n:a.n-b.n));
   if(!L.length)return null;
-  const box=el("div",{className:"dd-in"},...L.map(x=>{const up=x.ev.ddMode==="minus",b=fsBtn("dd "+(up?"up":"on")+(x.past?" past":""),()=>scAdd(x.ev),...(up?[fsHtml("ic",SC_STAR)]:[]),x.ev.ddMode==="plus"&&x.n<1?`${x.ev.title}, ${x.text}`:x.text);b.dataset.id=x.ev.id;return b}));
+  const box=el("div",{className:"dd-in"},...L.map(x=>{const up=x.n>=0,b=fsBtn("dd "+(up?"up":"on"),()=>scAdd(x.ev),...(up?[fsHtml("ic",SC_STAR)]:[]),x.text);b.dataset.id=x.ev.id;return b}));
   const row=el("div",{className:"dd-row"},box);row.setAttribute("role","group");row.setAttribute("aria-label","디데이, 옆으로 밀어서 더 보기");
   const fade=()=>row.classList.toggle("more",box.scrollLeft<box.scrollWidth-box.clientWidth-4);
   box.addEventListener("scroll",fade,{passive:true});requestAnimationFrame(fade);document.fonts?.ready.then(fade);
@@ -77,7 +86,6 @@ function ddRow({home=false}={}){
 /* ── ③ 그날(date)의 일정 ── [{k 꼬리표, text, time, go}]. 시간 없는 것(생일 등) → 시간순 → 통독 → 암송 */
 function scHit(ev,s){   // 넣은 일정 ev가 날짜 s에 있나
   const {y,m,d,w}=hmDate(s),clamp=(yy,mm)=>Math.min(ev.day,scDim(yy,mm));
-  if(ev.kind==="dday")return ev.ddMode==="minus"&&ev.yearly?m===ev.month&&d===clamp(y,m):s===scYmd(ev.year,ev.month,clamp(ev.year,ev.month));
   if(ev.lunar)return (ev.repeat!=="once"||y===ev.year)&&(lunarToSolar(y,ev.month,ev.day)===s||lunarToSolar(y-1,ev.month,ev.day)===s);
   if(ev.repeat==="year"&&(ev.kind==="bday"||ev.kind==="anniv"))return m===ev.month&&d===clamp(y,m);   // 생일·기념일은 해가 없음
   const base=scYmd(ev.year,ev.month,clamp(ev.year,ev.month));if(s<base)return false;
@@ -86,7 +94,7 @@ function scHit(ev,s){   // 넣은 일정 ev가 날짜 s에 있나
 function scOn(){return sc.classList.contains("on")}
 function scDay(s,D,daily=true){
   const t=rcDate(),key=SC_KEYS[hmDate(s).w],out=[];
-  for(const ev of D.custom)if(scHit(ev,s))out.push({k:ev.kind,text:ev.kind==="bday"&&!/생일|생신/.test(ev.title)?ev.title+" 생일":ev.title,time:ev.time,pre:ev.previewDays,go:()=>scAdd(ev)});
+  for(const ev of D.custom)if(scHit(ev,s))out.push({k:ev.kind,text:scName(ev),time:ev.time,pre:ev.previewDays,go:()=>scAdd(ev)});
   for(const v of D.services)if(v.day===key)out.push({k:"worship",text:v.label,time:v.time,go:()=>scOne(v)});
   for(const v of D.serve)if(v.days.includes(key))out.push({k:scServeTag(v.label),text:v.label,time:v.time,go:()=>scSet("serve")});
   out.sort((a,b)=>(a.time||"").localeCompare(b.time||""));
@@ -137,7 +145,7 @@ function scPaint(){
     kids.push(el("div",{className:"sc-cal"},...SC_DAYS.map((d,i)=>el("span",{className:hmWk(i).trim(),textContent:d[1]})),...Array.from({length:rows*7},(_,i)=>{
       const s=rcPlus(from,i),x=hmDate(s),its=scDay(s,D,false),b=fsBtn((s===t?"today ":s<t?"past ":"")+(x.m!==m?"out ":"")+(hmWk(x.w).trim()+" ")+(s===scSel?"on":""),pick(s),s===t?"오늘":String(x.d),scDots(its));
       b.setAttribute("aria-label",scLong(s)+(its.length?`, 일정 ${its.length}개`:""));b.setAttribute("aria-pressed",String(s===scSel));b.dataset.d=s;return b})));
-    kids.push(el("div",{className:"sc-key"},...["worship","serve","pray","group","bday","meet","anniv","dday"].map(k=>el("span",{},el("i",{style:"background:"+SC_TAG[k][1]}),SC_TAG[k][0])),el("p",{textContent:"통독·암송은 날마다 있어 점은 빼요"})));
+    kids.push(el("div",{className:"sc-key"},...["worship","serve","pray","group","bday","meet","anniv","etc"].map(k=>el("span",{},el("i",{style:"background:"+SC_TAG[k][1]}),SC_TAG[k][0])),el("p",{textContent:"통독·암송은 날마다 있어 점은 빼요"})));
     const its=scDay(scSel,D),x=hmDate(scSel);
     kids.push(el("section",{className:"sc-list"},el("h2",{className:hmWk(x.w).trim(),textContent:`${x.m}월 ${x.d}일 ${SC_DAYS[x.w][2]}${scSel===t?" · 오늘":""}`}),...(its.length?its.map(scItem):[el("p",{className:"ol-empty",textContent:"일정이 없어요"})])));
   }
@@ -261,11 +269,12 @@ function scSure(name,fn){   // 지우기는 한 번 더 묻기
 function scAdd(ev){
   if(!scOn()){scSel=rcDate();scOpen(true)}   // 첫 화면의 디데이 알약을 누름
   const t=rcDate(),base=hmDate(scSel>t?scSel:t);
-  const d=ev?{...ev,time:ev.time||"12:30"}:{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:"bday",title:"",year:base.y,month:base.m,day:base.d,lunar:false,time:"12:30",repeat:"year",previewDays:3,ddMode:"minus",yearly:true};
+  const d=ev?{...ev,time:ev.time||"12:30"}:{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:"bday",title:"",year:base.y,month:base.m,day:base.d,lunar:false,time:"12:30",repeat:"year",previewDays:3,dd:false,ddNext:false};
+  if(d.dd&&d.ddNext)d.year=+scTarget(d,t).slice(0,4);   // 해마다 다시 세는 디데이는 다음 돌아오는 해로 보여 줌
   const end=()=>{scDown();if(scHomeBack){scHomeBack=false;scClose()}else scPaint()};
   const step=(label,fn)=>tapHold(Object.assign(fsBtn("pm flat",null,label[0]),{ariaLabel:label.slice(1)}),fn);
-  const noYear=()=>d.kind==="bday"||d.kind==="anniv",timed=()=>d.kind==="meet"||d.kind==="etc",dd=()=>d.kind==="dday";
-  const dim=()=>noYear()?d.lunar?30:scDim(d.repeat==="once"?d.year:2024,d.month):dd()&&d.ddMode==="minus"&&d.yearly?scDim(2024,d.month):scDim(d.year,d.month);   // 2024 = 2월이 29일까지인 해
+  const noYear=()=>d.kind==="bday"||d.kind==="anniv",timed=()=>d.kind==="meet"||d.kind==="etc",dd=()=>d.dd&&d.kind!=="bday"&&!d.lunar;   // dd = 디데이라 해까지 고르는 중(지난 날도 됨)
+  const dim=()=>noYear()&&!dd()?d.lunar?30:scDim(d.repeat==="once"?d.year:2024,d.month):scDim(d.year,d.month);   // 2024 = 2월이 29일까지인 해
   // 약속·그 밖의 일(과 한 번뿐인 생일·기념일)은 지나간 날로 안 가게 해를 맞춤
   const soon=()=>{if(dd()||noYear()&&d.repeat!=="once")return;
     if(noYear()&&d.lunar){const y=+t.slice(0,4),s=[y-1,y,y+1].map(k=>lunarToSolar(k,d.month,d.day)).find(x=>x&&x>=t);if(s)d.year=+s.slice(0,4);return}
@@ -274,11 +283,12 @@ function scAdd(ev){
   const chip=(on,label,fn)=>{const b=fsBtn("fs-chip"+(on?" on":""),fn,label);b.setAttribute("aria-pressed",String(on));return b};
   const seg=(name,...bs)=>{const g=el("div",{className:"seg2"},...bs.map(([on,tx,fn])=>{const b=fsBtn(on?"on":"",()=>{fn();paint()},tx);b.setAttribute("aria-pressed",String(on));return b}));g.setAttribute("role","group");g.setAttribute("aria-label",name);return g};
   const ti=pfInput("sc-title",{value:d.title,maxLength:30,oninput:()=>{d.title=ti.value;say()}});
-  const yl=el("b"),ml=el("b"),dl=el("b"),info=el("p",{className:"mid info"}),dtx=el("b"),yb=[];let ck=null;
+  const yl=el("b"),ml=el("b"),dl=el("b"),info=el("p",{className:"mid info"}),dtx=el("b");
+  const ddNext=()=>dd()&&d.repeat==="year"&&scYmd(d.year,d.month,Math.min(d.day,scDim(d.year,d.month)))>=t;   // 앞날로 넣은 매년 일정 = 지나면 다음 해로 다시 셈
   function say(){   // 숫자·미리 보기만 고침(누르고 있는 [−][+]가 안 사라지게)
-    d.day=Math.min(d.day,dim());yl.textContent=(dd()&&d.ddMode==="minus"&&d.yearly?scTarget(d).slice(0,4):d.year)+"년";ml.textContent=d.month+"월";dl.textContent=d.day+"일";
-    if(dd()){const nm=d.title.trim()||(d.ddMode==="minus"?"성탄절":"세례 받은 날");dtx.textContent=scDd(d,t,nm).text;yb.forEach(b=>b.disabled=d.ddMode==="minus"&&d.yearly);return}
-    if(timed()||noYear()&&d.repeat==="once"&&!d.lunar)info.textContent=scLong(scYmd(d.year,d.month,d.day));
+    d.day=Math.min(d.day,dim());yl.textContent=d.year+"년";ml.textContent=d.month+"월";dl.textContent=d.day+"일";
+    if(d.dd){d.ddNext=ddNext();dtx.textContent=scDd({...d,title:d.title.trim()||{bday:"○○ 집사님",meet:"약속",anniv:"기념일",etc:"그날"}[d.kind]},t).text}
+    if(timed()||(dd()||d.repeat==="once")&&!d.lunar)info.textContent=scLong(scYmd(d.year,d.month,d.day));
     else if(d.lunar){const y=+t.slice(0,4),s=[y-1,y,y+1].map(k=>lunarToSolar(k,d.month,d.day)).find(x=>x&&x>=t);info.textContent=s?`다음은 양력 ${scLong(s)}이에요`:""}
     else info.textContent="해마다 이 날에 넣어요";
   }
@@ -287,30 +297,27 @@ function scAdd(ev){
     else if(k==="m"){d.month+=n;if(d.month<1){d.month=12;if(!noYear()&&!dd())d.year--}else if(d.month>12){d.month=1;if(!noYear()&&!dd())d.year++}}
     else{const z=dim();d.day+=n;if(d.day<1)d.day=z;else if(d.day>z)d.day=1}
     d.day=Math.min(d.day,dim());soon();say()};
-  const num=(lab,k,a,b)=>{const x=step("−"+a,mv(k,-1)),y=step("+"+b,mv(k,1));if(k==="y")yb.splice(0,2,x,y);return el("div",{className:"num"},x,lab,y)};
+  const num=(lab,k,a,b)=>{const x=step("−"+a,mv(k,-1)),y=step("+"+b,mv(k,1));return el("div",{className:"num"},x,lab,y)};
   function form(){
-    const K=SC_ADD.find(a=>a[0]===d.kind);ti.placeholder=dd()&&d.ddMode==="plus"?"예) 세례 받은 날":K[3];
-    const kinds=el("div",{className:"pf-3 kinds"},...SC_ADD.map(([k,n,,,rep])=>{const b=fsBtn("fs-chip"+(d.kind===k?" on":""),()=>{
-      if(d.kind===k)return;d.kind=k;d.repeat=rep;d.lunar=false;if(k==="dday"){d.ddMode="minus";d.yearly=true;d.month=12;d.day=25;d.year=+t.slice(0,4)}else if(!ev){d.year=base.y;d.month=base.m;d.day=base.d}soon();paint()},el("i",{style:"background:"+SC_TAG[k][1]}),n);b.setAttribute("aria-pressed",String(d.kind===k));b.dataset.k=k;return b}));
+    const K=SC_ADD.find(a=>a[0]===d.kind);ti.placeholder=K[3];
+    const kinds=el("div",{className:"pf-2 kinds"},...SC_ADD.map(([k,n,,,rep])=>{const b=fsBtn("fs-chip"+(d.kind===k?" on":""),()=>{
+      if(d.kind===k)return;d.kind=k;d.repeat=rep;d.lunar=false;if(!ev&&!d.dd){d.year=base.y;d.month=base.m;d.day=base.d}soon();paint()},el("i",{style:"background:"+SC_TAG[k][1]}),n);b.setAttribute("aria-pressed",String(d.kind===k));b.dataset.k=k;return b}));
     const out=[kinds,el("label",{htmlFor:"sc-title",textContent:K[2]}),ti,el("div",{className:"x"},el("b",{className:"lab",textContent:"날짜"}),...(noYear()?[seg("양력 음력",[!d.lunar,"양력",()=>{d.lunar=false;soon()}],[d.lunar,"음력",()=>{d.lunar=true;if(!["once","year"].includes(d.repeat))d.repeat="year";soon()}])]:[]))];
-    if(dd())out.push(seg("디데이 세는 방법",[d.ddMode==="minus","다가오는 날까지",()=>{if(d.ddMode==="minus")return;Object.assign(d,{ddMode:"minus",year:+t.slice(0,4),month:12,day:25})}],[d.ddMode==="plus","지난 날부터",()=>{if(d.ddMode==="plus")return;const x=hmDate(t);Object.assign(d,{ddMode:"plus",year:x.y,month:x.m,day:x.d})}]),num(yl,"y","한 해 앞으로","한 해 뒤로"));
+    if(dd())out.push(num(yl,"y","한 해 앞으로","한 해 뒤로"));
     out.push(el("div",{className:"pf-2"},num(ml,"m","달 앞으로","달 뒤로"),num(dl,"d","하루 앞으로","하루 뒤로")));
-    if(dd()){
-      out.push(el("div",{className:"pf-say dd"},el("span",{textContent:"첫 화면과 일정관리 맨 위에 이렇게 보여요"}),dtx));
-      if(d.ddMode==="minus"){const b=fsBtn("chk"+(d.yearly?" on":""),()=>{d.yearly=!d.yearly;if(!d.yearly)d.year=+scTarget({...d,yearly:true}).slice(0,4);paint()},el("i",{textContent:d.yearly?"✓":""}),el("span",{textContent:"매년 돌아오는 날이에요 (지나면 다음 해로 다시 세기)"}));b.setAttribute("aria-pressed",String(d.yearly));out.push(b)}
-    }else{
-      out.push(info);
-      if(timed())out.push(el("div",{className:"x"},el("b",{className:"lab",textContent:"시간"}),scClock(()=>d.time,x=>d.time=x)));
-      out.push(el("b",{className:"lab",textContent:"되풀이"}),el("div",{className:"wrapr"},...SC_REP.filter(([k])=>!d.lunar||k==="once"||k==="year").map(([k,n])=>chip(d.repeat===k,n,()=>{d.repeat=k;soon();paint()}))),
-        el("b",{className:"lab",textContent:"첫 화면에 미리 보여 주기"}),el("div",{className:"wrapr"},...SC_PRE.map(([k,n])=>chip(d.previewDays===k,n,()=>{d.previewDays=k;paint()}))),
-        el("p",{className:"foot",textContent:"고른 날부터 첫 화면 '다가오는 일정'에 보여요."}));
-    }
+    out.push(info);
+    const ck=fsBtn("chk dd-ck"+(d.dd?" on":""),()=>{d.dd=!d.dd;soon();paint()},el("i",{textContent:d.dd?"✓":""}),el("span",{textContent:"디데이로 지정"}));ck.setAttribute("aria-pressed",String(d.dd));
+    out.push(ck);if(d.dd)out.push(el("div",{className:"pf-say dd"},dtx));
+    if(timed())out.push(el("div",{className:"x"},el("b",{className:"lab",textContent:"시간"}),scClock(()=>d.time,x=>d.time=x)));
+    out.push(el("b",{className:"lab",textContent:"되풀이"}),el("div",{className:"wrapr"},...SC_REP.filter(([k])=>!d.lunar||k==="once"||k==="year").map(([k,n])=>chip(d.repeat===k,n,()=>{d.repeat=k;soon();paint()}))),
+      el("b",{className:"lab",textContent:"첫 화면에 미리 보여 주기"}),el("div",{className:"wrapr"},...SC_PRE.map(([k,n])=>chip(d.previewDays===k,n,()=>{d.previewDays=k;paint()}))),
+      el("p",{className:"foot",textContent:"고른 날부터 첫 화면 '다가오는 일정'에 보여요."}));
     say();return out;
   }
   const save=()=>{
     d.title=ti.value.trim();if(!d.title){toast(d.kind==="bday"?"누구 생일인지 적어 주세요":"이름을 적어 주세요");ti.focus();return}
-    const x={...d,time:timed()?d.time:null};scEdit(D=>{const i=D.custom.findIndex(c=>c.id===x.id);if(i<0)D.custom.push(x);else D.custom[i]=x});
-    if(!ev&&timed()){scSel=scYmd(d.year,d.month,d.day);scMonth=scSel.slice(0,7)}   // 넣은 날이 보이게
+    const x={...d,time:timed()?d.time:null,ddNext:d.dd&&ddNext()};scEdit(D=>{const i=D.custom.findIndex(c=>c.id===x.id);if(i<0)D.custom.push(x);else D.custom[i]=x});
+    if(!ev&&timed()&&scYmd(d.year,d.month,d.day)>=t){scSel=scYmd(d.year,d.month,d.day);scMonth=scSel.slice(0,7)}   // 넣은 날이 보이게
     end();toast(ev?"고쳤어요":"일정에 넣었어요")};
   soon();paint();
   scUp("add",ev?"일정 고치기":"일정 넣기",el("h2",{textContent:ev?"일정 고치기":"어떤 일정인가요?"}),body,

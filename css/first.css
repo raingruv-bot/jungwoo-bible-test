@@ -76,14 +76,12 @@ html:has(:is(#hm,#oi,#sc).on){overflow:hidden}   /* 밑에 깔린 읽기 화면�
 .hm-today{display:flex;flex-direction:column;gap:10px}
 .hm-h{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}.hm-h .ic{transform:rotate(-8deg)}.hm-h svg{width:30px;height:34px}.hm-h h2{font:700 26px/1.15 Gaegu,cursive}.hm-h>span:last-child{color:#4a5168;font-weight:500}
 .hm-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#hm :is(button.hm-card,button.hm-qt){position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;min-height:150px;padding:12px 10px;text-align:left}
+#hm :is(button.hm-card,button.hm-qt){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:72px;padding:8px 6px;text-align:center}
 #hm button.hm-card{border:1.5px solid #c9a85c;border-radius:14px}
 #hm button.hm-qt{border:0;border-radius:4px;background:#fff;box-shadow:0 2px 6px rgba(31,42,68,.18)}
 .hm-qt .ol-tape{top:-8px;width:50px;height:16px;margin-left:-25px;background:rgba(220,192,127,.85);transform:rotate(-4deg)}
-.hm-2 small{white-space:nowrap;letter-spacing:-.06em;font-size:16px;font-weight:700;color:#6b5626}.hm-card strong{font:700 19px/1.35 "Noto Serif KR",serif}
-.hm-2 em{margin-top:auto;font-style:normal;font-weight:400;line-height:1.4;color:#4a3d1c;white-space:pre-line}
-.hm-qt q{font:400 16px/1.5 "Noto Serif KR",serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;flex:none}
-@keyframes hmGlow{0%,100%{box-shadow:0 0 6px rgba(201,168,92,.45)}50%{box-shadow:0 0 18px rgba(201,168,92,.95)}}
+.hm-2 small{white-space:nowrap;letter-spacing:-.06em;font-size:16px;font-weight:700;color:#6b5626}.hm-2 strong{font:700 18px/1.35 "Noto Serif KR",serif;letter-spacing:-.03em;white-space:nowrap}
+@keyframes hmGlow{0%,100%{box-shadow:0 2px 6px rgba(31,42,68,.2),0 0 6px rgba(201,168,92,.45)}50%{box-shadow:0 2px 6px rgba(31,42,68,.2),0 0 18px rgba(201,168,92,.95)}}
 /* 읽는 통독이 없을 때: 느리고 깊게 숨쉬는 빛 */
 @keyframes hmInvite{0%,100%{box-shadow:0 0 4px rgba(226,180,80,.35);background-color:#fffaf0}50%{box-shadow:0 0 0 2px rgba(226,180,80,.55),0 0 24px 5px rgba(240,190,80,.8);background-color:#fff1c9}}
 #hm button.invite{animation:hmInvite 3.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){#hm button.invite{animation:none;box-shadow:0 0 14px rgba(226,180,80,.8)}}
@@ -96,13 +94,21 @@ html:has(:is(#hm,#oi,#sc).on){overflow:hidden}   /* 밑에 깔린 읽기 화면�
 .ol-day.sun .dt,.ol-day.sun .dt span,.ol .sun>h3,.ol h2.sun{color:#b23a33}
 .ol-day.sat .dt,.ol-day.sat .dt span,.ol .sat>h3,.ol h2.sat{color:#17707a}
 .ol-day .its{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+/* 앞날 통독·암송 네모 단추와 한 줄 일정: 한 날이 한 줄에(안 들어가면 다음 줄로) */
+.hm-soon .its{flex-direction:row;flex-wrap:wrap;gap:5px}.hm-soon .ol-day{gap:6px}.hm-soon .ol-day .dt{width:42px;padding-top:2px}
+#hm button.hm-sq{flex:none;width:46px;height:46px;min-height:0;padding:0;gap:1px;font-weight:700}.hm-sq svg{width:19px;height:21px}
+#hm button.hm-ev{flex:1 1 auto;display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;max-width:100%;min-height:46px;padding:0 8px;text-align:left;font-weight:400;white-space:nowrap;letter-spacing:-.04em}
+.hm-ev>i{flex:none;width:5px;height:26px;border-radius:3px}.hm-ev .tag{flex:none;padding:1px 7px;border-radius:7px;color:#fff;font-weight:700}.hm-ev .tx{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.hm-ev b{flex:none;color:#4a3d1c}
+/* 첫 화면·일정관리의 타일은 모두 그림자(2026-12-31 제이쌤) */
+#hm :is(button.hm-card.done,button.hm-qt,button.hm-row,button.hm-sq,button.hm-ev,button.dd),#sc :is(.sc-it,button.dd,.sc-week button,.sc-cal){box-shadow:0 2px 6px rgba(31,42,68,.2)}
+.hm-late{filter:drop-shadow(0 2px 4px rgba(31,42,68,.2))}
 .ol-empty{padding:12px;border:1px dashed #d8c9a6;border-radius:12px;background:#fffaf0;color:#565b6b}
 #hm nav.hm-nav{position:relative;inset:auto;flex:none;height:78px;box-sizing:border-box;padding:0 4px 4px;display:flex;align-items:center;background:#fffaf0;border:0;border-top:2px dashed #e0d2b2;border-radius:0 0 18px 18px}
 #hm .hm-nav button{flex:1 1 auto;min-width:44px;height:66px;padding:0;border:0;background:none;display:flex;flex-direction:column;gap:3px;justify-content:center;white-space:nowrap;letter-spacing:-.03em}
 .hm-nav svg{width:26px;height:26px}
 #hm .hm-nav button.mid{flex:none;width:92px;height:92px;margin-top:-38px;border:5px solid #fffaf0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3dfa8,#d9b866 70%);box-shadow:0 3px 10px rgba(31,42,68,.3);font-weight:700;gap:0}.hm-nav .mid svg{width:34px;height:34px}
 /* 디데이 한 줄: 넘치면 옆으로 밀기, 오른쪽 끝은 더 있을 때만 흐림 */
-.dd-row{position:relative;margin:0 -14px;min-width:0}.dd-in{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-left:14px;padding:2px 14px;scrollbar-width:none}.dd-in::-webkit-scrollbar{display:none}
+.dd-row{position:relative;margin:0 -14px;min-width:0}.dd-in{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-left:14px;padding:2px 14px 9px;margin-bottom:-7px;scrollbar-width:none}.dd-in::-webkit-scrollbar{display:none}
 .dd-row::after{content:"";position:absolute;inset:0 0 0 auto;width:40px;background:linear-gradient(90deg,rgba(248,242,228,0),#f8f2e4);pointer-events:none;opacity:0;transition:opacity .2s}.dd-row.more::after{opacity:1}
 :is(#hm,#sc) button.dd{flex:none;gap:6px;padding:0 14px;border-radius:22px;white-space:nowrap;font-weight:700;scroll-snap-align:start}
 :is(#hm,#sc) button.dd.up{border:0;background:#1f2a44;color:#f6c453}.dd svg{width:15px;height:15px;fill:#f6c453;stroke:none}

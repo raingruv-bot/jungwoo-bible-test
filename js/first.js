@@ -145,16 +145,20 @@ function tongVisit(pid){try{if(pid)sessionStorage.setItem("tongGo",pid);else ses
 const hmRow=(ic,small,text,fn,cls="")=>fsBtn("hm-row "+cls,fn,fsHtml("ic",ic),el("span",{className:"tx"},...(small?[el("small",{textContent:small})]:[]),el("span",{textContent:text})),el("i",{textContent:"›"}));
 const hmNew=(D,t)=>{   // 오늘 외울 새 구절 수: 오늘 새로 받을 몫(rcGive)까지 넣어 셈. 저장은 안 함(복사본 D)
   rcGive(D,t);return D.items.filter(i=>!i.lv).length};
-function hmFruitText(e){
-  const k=tongDoneToday(e),n=tongPortion(e).length,f=tongFruit(e);
-  return k?`${n}${tongProg(e.pid).parts?"곳":"장"} 중 ${k} 읽었어요`:`다 읽으면\n${f?`말씀의 열매 ${f}알`:"말씀의 열매가 차올라요"}`;
-}
 /* 오늘의 말씀(QT): 암송 프로그램 구절(data/recite.json)을 날마다 하나씩 차례로(2026-12-31 제이쌤) */
 function hmQt(t){
   const V=(rcProgs||[]).flatMap(p=>p.verses);return V.length?V[((rcDays("2026-01-01",t)%V.length)+V.length)%V.length]:null;
 }
-// 그날(k일 뒤)의 넣은 일정 줄: 예배·봉사는 k 3까지, 생일·약속 등은 previewDays까지(그날 = 0). 디데이는 위에 알약이 있어 뺌. 누르면 일정관리의 그날로
-const hmSched=(s,k,D)=>scDay(s,D,"set").filter(i=>i.k!=="dday"&&k<=(i.pre??3)).map(i=>scItem({...i,go:()=>scOpen(false,s)}));
+// 그날(k일 뒤)의 넣은 일정 줄: 예배·봉사는 k 3까지, 생일·약속 등은 previewDays까지(그날 = 0). 누르면 일정관리의 그날로
+const hmSched=(s,k,D)=>scDay(s,D,"set").filter(i=>k<=(i.pre??3)).map(i=>hmEv({...i,go:()=>scOpen(false,s)},!k));
+// 일정 한 줄(2026-12-31 제이쌤 "봉사·예배도 한 줄로"): 오늘 것은 꼬리표까지, 앞날 것은 색 막대 + 이름 + 시간("오후 7시")
+const hmTime=s=>scTime(s).replace(":00","시");
+function hmEv(i,tag){
+  const [name,color]=SC_TAG[i.k],b=fsBtn("hm-ev",i.go,tag?el("span",{className:"tag",style:"background:"+color,textContent:name}):el("i",{style:"background:"+color}),el("span",{className:"tx",textContent:i.text}),...(i.time?[el("b",{textContent:hmTime(i.time)})]:[]));
+  b.dataset.k=i.k;b.setAttribute("aria-label",[name,i.text,i.time?scTime(i.time):""].filter(Boolean).join(", "));return b;
+}
+// 앞날 통독·암송 = 작은 네모 단추 "(포도)통" "(별)암". 자세한 것은 누르면
+const hmSq=(ic,t,label,fn)=>{const b=fsBtn("hm-sq",fn,fsHtml("ic",ic),el("span",{textContent:t}));b.setAttribute("aria-label",label);return b};
 // 오늘의 말씀은 카드 화면으로(2026-12-31 제이쌤). 닫으면(js/cards.js closeCards) 첫 화면으로 돌아오고, 성경 읽기에서 보던 자리는 그대로
 let hmCardKeep=null;
 async function hmCard(v){
@@ -170,8 +174,8 @@ async function hmPaint(){
   const run=++hmRun,t=rcDate(),{y,m,d}=hmDate(t),plans=(tongAll=tongLoad()).active,D=rcRead(),due=rcDue(D).length,out=[];
   // 앗, 아직 못 한 것: 어제 쉰 통독 · 날이 지난 암송 복습(없으면 칸도 없음)
   const y1=rcPlus(t,-1),md=s=>{const x=hmDate(s);return `${x.m}/${x.d}`},late=[],sch=scRead();
-  // 맨 윗줄: "양정우 선교사님의 / ★ 오늘        2026년(줄 바꿈)12월 31일 (목)"(날짜는 오른쪽 끝, 2026-12-31 제이쌤)
-  out.push(el("div",{className:"hm-top"},el("p",{textContent:callName()+"의"}),el("h1",{},fsHtml("ic",FS_STAR),el("span",{textContent:"오늘"}),el("small",{},`${y}년`,el("br"),`${m}월 ${d}일 (${HM_W[hmDate(t).w]})`))));
+  // 맨 윗줄: "양정우 선교사님의 / 오늘        2026년(줄 바꿈)12월 31일 (목)"(날짜는 오른쪽 끝, 2026-12-31 제이쌤)
+  out.push(el("div",{className:"hm-top"},el("p",{textContent:callName()+"의"}),el("h1",{},el("span",{textContent:"오늘"}),el("small",{},`${y}년`,el("br"),`${m}월 ${d}일 (${HM_W[hmDate(t).w]})`))));
   for(const e of plans)if(e.start<=y1&&!e.done.includes(y1)&&!e.done.includes(t))late.push([md(y1)+" 통독",`${tongProg(e.pid).title}, 오늘 이어서`,"읽기 ›",()=>tongVisit(e.pid)]);
   const over=rcOver(D,t).filter(i=>i.due<t);
   if(over.length)late.push([md(over[0].due)+" 암송",`복습 ${rcRef(over[0])}${over.length>1?` 외 ${over.length-1}`:""}`,"복습 ›",()=>rcOpen(true,hmShow)]);
@@ -179,22 +183,25 @@ async function hmPaint(){
     ...late.map(([a,b,c,fn])=>fsBtn("",fn,el("span",{},el("b",{textContent:a}),` · ${b}`),el("i",{textContent:c}))))));
   // 오늘 일정: 예배·봉사·모임·약속·생일(2026-12-31 제이쌤 — 넣은 일정이 첫 화면에도 바로 보이게). 통독·암송은 아래 카드로
   const today=hmSched(t,0,sch);if(today.length)out.push(el("section",{className:"hm-sched",ariaLabel:"오늘 일정"},el("h2",{textContent:"오늘 일정"}),...today));
-  const dd=ddRow({home:true});if(dd)out.push(dd);   // 디데이 한 줄(js/sched.js)
+  const dd=ddRow();if(dd)out.push(dd);   // 디데이 한 줄(js/sched.js)
   // 오늘 받을 열매
-  const [e,...more]=plans,card=!e?fsBtn("hm-card invite",()=>tongVisit(),el("small",{textContent:"오늘 통독"}),el("strong",{textContent:"통독을 시작해 볼까요?"}),el("em",{textContent:"통독 고르기 ›"}))
-    :fsBtn("hm-card"+(e.done.includes(t)?" done":" glow"),()=>tongVisit(e.pid),el("small",{textContent:e.done.includes(t)?"오늘 통독 ✓":"오늘 통독"}),el("strong",{textContent:tongRange(tongPortion(e))}),el("em",{textContent:e.done.includes(t)?"오늘 분량을 마쳤어요.\n더 읽어도 좋아요 ›":hmFruitText(e)}));
+  // 오늘 통독·오늘의 말씀은 작게(2026-12-31 제이쌤: 설명 없이 [더 읽기]와 "시편 23:5"만, 읽을 사람은 눌러서)
+  const [e,...more]=plans,did=e?.done.includes(t),begun=e&&(e.done.length||tongGot(e)>0);
+  const card=fsBtn("hm-card "+(!e?"invite":did?"done":"glow"),()=>tongVisit(e?.pid),el("small",{textContent:did?"오늘 통독 ✓":"오늘 통독"}),el("strong",{textContent:!e?"시작해 볼까요?":begun?"더 읽기 ›":"읽기 ›"}));
+  if(e)card.setAttribute("aria-label",`오늘 통독, ${tongRange(tongPortion(e))}${did?", 오늘 분량을 마쳤어요":""}, ${begun?"더 읽기":"읽기"}`);
   card.dataset.pid=e?.pid||"";
-  const qText=el("q",{textContent:"…"}),qRef=el("em",{textContent:"묵상하기 ›"}),qt=fsBtn("hm-qt",()=>{},el("span",{className:"ol-tape"}),el("small",{textContent:"오늘의 말씀 · QT"}),qText,qRef);
+  const qRef=el("strong",{textContent:"…"}),qt=fsBtn("hm-qt",()=>{},el("span",{className:"ol-tape"}),el("small",{textContent:"오늘의 말씀"}),qRef);
   const rec=el("div",{className:"hm-rec"});
   out.push(el("section",{className:"hm-today",ariaLabel:"오늘 받을 열매"},el("div",{className:"hm-h"},fsHtml("ic",FS_GRAPE),el("h2",{},el("mark",{textContent:"오늘 받을 열매"}))),
     el("div",{className:"hm-2"},card,qt),
-    ...more.map(x=>hmRow(FS_GRAPE,(x.done.includes(t)?"오늘 통독 ✓ · ":"오늘 통독 · ")+tongProg(x.pid).title,tongRange(tongPortion(x)),()=>tongVisit(x.pid))),rec));
+    ...more.map(x=>hmRow(FS_GRAPE,"",`${tongProg(x.pid).title}${x.done.includes(t)?" ✓":""} · 더 읽기`,()=>tongVisit(x.pid),"s")),rec));
   // 다가오는 일정: 예배·봉사·통독·암송은 사흘 앞까지, 넣은 일정은 '미리 보여 주기'에서 고른 날부터(길게는 이레 앞)
   const soon=[1,2,3,4,5,6,7].map(k=>{
-    const s=rcPlus(t,k),x=hmDate(s),its=hmSched(s,k,sch);
+    const s=rcPlus(t,k),x=hmDate(s),its=[],evs=hmSched(s,k,sch);
     if(k<=3){   // 앞날 통독·암송은 누르면 그 첫 화면으로(뒤 분량을 건너뛰어 읽지 않게, 2026-12-31 제이쌤)
-    for(const p of plans){const q=tongAhead(p,k);if(q)its.push(hmRow(FS_GRAPE,"","통독 · "+tongRange(q),()=>tongVisit(),"s"))}
-    const r=D.items.filter(i=>i.lv>0&&i.due===s);if(r.length)its.push(hmRow(FS_STAR,"",`암송 복습 · ${rcRef(r[0])}${r.length>1?` 외 ${r.length-1}`:""}`,()=>rcOpen(false,hmShow),"s"));}
+    const qs=plans.map(p=>tongAhead(p,k)).filter(Boolean);if(qs.length)its.push(hmSq(FS_GRAPE,"통","통독, "+qs.map(tongRange).join(", "),()=>tongVisit()));
+    const r=D.items.filter(i=>i.lv>0&&i.due===s);if(r.length)its.push(hmSq(FS_STAR,"암",`암송 복습, ${rcRef(r[0])}${r.length>1?` 외 ${r.length-1}`:""}`,()=>rcOpen(false,hmShow)));}
+    its.push(...evs);
     return its.length?el("div",{className:"ol-day"+hmWk(x.w)},el("div",{className:"dt"},el("b",{textContent:`${x.m}/${x.d}`}),el("span",{textContent:HM_W[x.w]})),el("div",{className:"its"},...its)):null}).filter(Boolean);
   out.push(el("section",{className:"hm-soon",ariaLabel:"다가오는 일정"},el("h2",{textContent:"다가오는 일정"}),...(soon.length?soon:[el("p",{className:"ol-empty",textContent:"통독이나 암송을 시작하거나 일정을 넣으면 여기에 보여요."})])));
   const y0=hmIn.scrollTop;hmIn.replaceChildren(...out);hmIn.scrollTop=y0;
@@ -206,11 +213,8 @@ async function hmPaint(){
   if(!rcProgs?.length)await rcLoadProgs();
   if(run!==hmRun)return;
   recPaint();const v=hmQt(t);
-  if(!v){qText.textContent="인터넷에 연결되면 말씀이 보여요";return}
-  try{await book("ko",v.b)}catch{}
-  if(run!==hmRun)return;
-  const tx=data.ko?.[v.b]?.[v.c]?.[v.v1];if(!tx){qText.textContent="말씀을 불러오지 못했어요";return}
-  qText.textContent=tx;qRef.textContent=rcRef(v)+" 묵상하기 ›";qt.setAttribute("aria-label",`오늘의 말씀 ${rcKo(v)}. ${tx} 묵상하기`);qt.dataset.ref=[v.b,v.c,v.v1].join();
+  if(!v){qRef.textContent="인터넷 연결 뒤에";return}
+  qRef.textContent=`${KO[v.b]} ${v.c+1}:${v.v1+1}${v.v2>v.v1?"~"+(v.v2+1):""}`;qt.setAttribute("aria-label",`오늘의 말씀, ${rcKo(v)} 읽기`);qt.dataset.ref=[v.b,v.c,v.v1].join();
   qt.onclick=()=>hmCard(v);
 }
 
