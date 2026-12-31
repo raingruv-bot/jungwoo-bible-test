@@ -2,7 +2,7 @@
    위 설정창 맨 아래 줄(js/top.js)에서 불러요. 폰 저장(localStorage)에 있는 것을 파일 하나로 저장하고, 그 파일을 골라 합쳐요. 인터넷으로 보내지 않아요.
    · 합치는 것: 메모·형광펜·마이노트(saved), 통독 기록(tong:plan = 예전 시험 기록, tong:plans = 진행 중·마친 통독), 최근 검색, 다시 읽기 번호, 암송(recite) — 어느 쪽 것도 안 잃게
    · 파일 것으로 바꾸는 것: 화면 설정(look·pos), 통독 읽던 자리(tong:pos), 내 정보(profile)·예배·봉사 시간표(schedule, 넣은 일정은 합침) — 파일에 없으면(옛 파일) 지금 것 그대로
-   · 가져온 뒤엔 시작 화면이 아니라 보던 화면·보던 자리로(2026-12-31 제이쌤, bkHere·bkBack). 새 폰처럼 창세기 1장 맨 위면 파일에 있던 자리로
+   · 가져온 뒤엔 첫 화면이 아니라 보던 화면·보던 자리로(2026-12-31 제이쌤, bkHere·bkBack). 새 폰처럼 창세기 1장 맨 위면 파일에 있던 자리로
    · 테스트 앱 파일은 테스트 앱에만, 진짜 앱 파일은 진짜 앱에만(env가 다르면 막음)
    새 저장 이름을 만들면 BK_KEYS에도 넣기 */
 const BK_KEYS=["saved","tong:plan","tong:plans","pos","tong:pos","look","recentQ","aiFix","recite","profile","schedule"];

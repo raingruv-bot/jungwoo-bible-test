@@ -42,7 +42,7 @@ const TONG_PROGRAMS=[
   {id:"nto",kick:"NEW → OLD",title:"신구약 통독",range:"신약 먼저, 이어서 구약 · 1,189장",books:[[39,65],[0,38]],syl:1321741,opts:[[182,"6개월"],[273,"9개월"]],def:273,h:360,bg:"#2a2843",col:"B",pos:"65%",up:true,
     mag:{mast:"New & Old",issue:"NEW FIRST, THEN OLD",color:"#f6e7c4"},
     desc:"마태복음에서 요한계시록까지 읽고, 이어서 창세기에서 말라기까지 읽어요."},
-  {id:"all",kick:"GENESIS → REVELATION",title:"태초부터 계시까지",range:"창세기~요한계시록 66권 · 1,189장",books:[[0,65]],syl:1321741,opts:[[182,"6개월"],[273,"9개월"]],pace:[[297,"하루 4장",4],[148,"하루 8장",8],[99,"하루 12장",12]],def:273,h:360,bg:"#3a2c18",col:"A",pos:"50%",
+  {id:"all",kick:"GENESIS → REVELATION",title:"태초부터 계시까지",range:"창세기~요한계시록 66권 · 1,189장",books:[[0,65]],syl:1321741,opts:[[60,"2개월"],[91,"3개월"],[182,"6개월"],[273,"9개월"]],pace:[[297,"하루 4장",4],[198,"하루 6장",6],[148,"하루 8장",8],[118,"하루 10장",10],[99,"하루 12장",12]],def:273,h:360,bg:"#3a2c18",col:"A",pos:"50%",
     mag:{mast:"BIBLE",issue:"GENESIS → REVELATION",color:"#4b3413"},
     desc:"성경 66권을 창세기부터 요한계시록까지 차례대로 읽는 정통 통독이에요."},
   {id:"nton",kick:"ONE YEAR · NEW → OLD → NEW",title:"1년 신·구·신",range:"신약 → 구약 → 다시 신약 · 1,449장",books:[[39,65],[0,38],[39,65]],syl:1637392,opts:[[182,"6개월"],[273,"9개월"],[362,"1년","362일 · 하루 4장"]],def:362,h:380,bg:"#24382e",col:"B",pos:"55%",
@@ -132,7 +132,7 @@ function tongBegin(id,days){
   const e={pid:id,days,start:tongDate(),done:[],at:0};
   tongAll.active.push(e);tongSave();return e;
 }
-/* ── 하루 분량(4·8·12장, 2026-12-31 첫 인사) ── '태초부터 계시까지'를 그 분량으로 */
+/* ── 하루 분량(4·6·8·10·12장, 2026-12-31) ── '태초부터 계시까지'를 그 분량으로 */
 const TONG_PACE=tongProg("all").pace;
 // 읽던 자리는 그대로 두고 기간만 바꿈. 마친 회 수(done)는 새 기간에서 이미 지난 분량 수에 맞춤(안 맞추면 불러올 때 자리가 앞으로 튐)
 function tongRepace(e,days){

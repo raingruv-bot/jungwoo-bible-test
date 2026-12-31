@@ -21,9 +21,9 @@ function topPaint(){
 const topSoon=()=>{if(!topRaf)topRaf=requestAnimationFrame(()=>{topRaf=0;topPaint()})};
 addEventListener("scroll",topSoon,{passive:true});addEventListener("resize",topSoon);
 new MutationObserver(topSoon).observe($("#main"),{childList:true});
-// 시작 화면이 걷힌 뒤 구슬이 나타나 커졌다 작아져요(js/first.js hmOff가 불러요)
+// 첫 화면이 걷힌 뒤 구슬이 나타나 커졌다 작아져요(js/first.js hmOff가 불러요)
 function topStart(){topOn=true;topSoon()}
-if(!$("#start")&&!window.hmComing)topStart();
+if(!$("#boot"))topStart();
 // 장 넘김이 시작될 때(read.js turn): 다 읽고 다음 장으로 가면 붓기를 장 넘김과 한꺼번에
 function topTurn([b,c],d){
   if(!topOn)return;

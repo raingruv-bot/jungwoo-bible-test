@@ -327,7 +327,7 @@ function showCardHint(){
 function closeCards(){
   if(cardV===null)return;
   closeWheel(true);closeAutoBack();stopAuto();autoStart=null;const v=cardV;cardV=null;cardDrawVersion++;clearTimeout(cardHintTimer);cardHintTimer=0;$("#cards").hidden=true;document.documentElement.style.overflow="";
-  sel.clear();return render(v);
+  sel.clear();if(hmCardKeep)return hmCardBack();return render(v);
 }
 // 카드 글자 크기 ±10%(70~150%). 긴 절을 내려 읽던 자리는 그대로
 function cardResize(delta){
@@ -513,6 +513,7 @@ function autoFonts(extra=""){
 // 카드 '뒤로'(버튼·폰 ◁·Esc): 자동읽기로 자리가 바뀌었으면 어디로 돌아갈지 물어요
 function cardBack(){
   if(cardV===null)return;
+  if(hmCardKeep){closeCards();return}   // 첫 화면 '오늘의 말씀'에서 온 카드 = 묻지 않고 첫 화면으로(js/first.js)
   const s=autoStart;
   if(autoOn&&autoVoice){cardBackReading();return}   // 🔊 읽는 중 = 읽기 화면에서 그 절부터 이어 읽기
   if(!s||(s.b===st.b&&s.c===st.c&&s.v===cardV)){closeCards();return}

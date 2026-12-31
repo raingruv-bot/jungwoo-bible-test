@@ -57,11 +57,11 @@ window.addEventListener("popstate",event=>{
     return;
   }
   if(closeTopLayer())return;   // 열린 창이 있으면 그것만 닫고 앱은 그대로
-  if($("#start")||hmOn()||oiOn()){   // 시작 화면·첫 화면·첫 인사 첫 장에서 ◁ = 앱 끝내기
+  if(hmOn()||oiOn()){   // 첫 화면·첫 인사 첫 장에서 ◁ = 앱 끝내기
     if(window.confirm("앱을 종료할까요?"))exitApp();
     return;
   }
-  raStop();hideHint();hmShow();   // 읽기 화면에서 닫을 창이 없으면 첫 화면으로(2026-12-31, 예전엔 시작 화면)
+  raStop();hideHint();hmShow();   // 읽기 화면에서 닫을 창이 없으면 첫 화면으로(2026-12-31, js/first.js)
 });
 document.addEventListener("keydown",e=>{
   // Esc = 맨 위 창 하나 닫기(폰 ◁와 같은 closeTopLayer, 2026-12-21 키보드). 카드 화면은 아래 예전 방식
@@ -99,7 +99,7 @@ document.addEventListener("keydown",e=>{
 })();
 applyLook();
 if(!bkBack())render();   // 읽기 안내(#hint)는 첫 화면의 [성경 읽기]를 처음 누를 때(js/first.js hmRead)
-if(window.hmComing){try{sessionStorage.removeItem("hmGo")}catch{}hmShow()}   // 기록을 가져온 뒤면 보던 자리로(js/backup.js)
+if($("#boot")){hmStart();$("#boot").remove()}   // 앱을 열면 첫 화면(처음 한 번은 첫 인사). 기록을 가져온 뒤엔 #boot가 없어 보던 자리로(js/backup.js)
 
 /* 버전 확인: 깃허브의 version.json 번호가 이 앱의 번호보다 크면 "새 버전" 안내창을 띄워요.
    업데이트를 올릴 때마다 APP_VERSION(index.html 아래쪽)과 version.json의 번호를 똑같이 올려 주세요. (예: 2026121401 → 2026121402)

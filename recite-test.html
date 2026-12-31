@@ -38,7 +38,7 @@ const again='if(rcCardEl.classList.contains("on"))rcCardClose();else if(rcSkyEl.
 app.onload=async()=>{
   const w=app.contentWindow;run=s=>w.eval(s);
   for(let i=0;i<100;i++){try{if(run("typeof rcOpen==='function'&&!!data.ko[st.b]"))break}catch{}await new Promise(r=>setTimeout(r,100))}
-  w.document.querySelector("#start")?.remove();await go("hmOff();topStart();await rcOpen()");   // 시작 화면·첫 화면 없이 암송만
+  w.document.querySelector("#boot")?.remove();await go("hmOff();topStart();await rcOpen()");   // 첫 화면 없이 암송만
   setInterval(()=>{try{paint()}catch{}},1500);
 };
 document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>go(`localStorage.setItem("reciteTest:day",(+localStorage.getItem("reciteTest:day")||0)+(${b.dataset.d}));${again}`));
