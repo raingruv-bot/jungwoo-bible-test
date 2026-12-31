@@ -64,12 +64,13 @@ html:has(:is(#hm,#oi,#sc).on){overflow:hidden}   /* 밑에 깔린 읽기 화면�
 /* ── 첫 화면 ── */
 .hm-top{text-align:center}.hm-top small{font:500 16px/1.4 "Noto Sans KR",sans-serif;color:#8a6a22}
 .hm-top h1{font:700 20px/1.3 "Gowun Batang",serif;letter-spacing:-.02em;overflow-wrap:anywhere}.hm-top h1 span{color:#4a3d1c}.hm-top h1 b{font-size:33px;letter-spacing:-.02em}.hm-top::after{content:"";display:block;width:60px;height:2px;margin:7px auto 0;background:#c9a85c}
-#hm .hm-paper{top:calc(env(safe-area-inset-top,0px) + 72px)}.oneul.hm-peek{position:absolute;z-index:-1;left:50%;top:-68px;width:80px;height:96px;margin-left:-40px}
+#hm .hm-paper{top:calc(env(safe-area-inset-top,0px) + 72px)}.oneul.hm-peek{position:absolute;z-index:1;right:8px;top:-68px;width:80px;height:96px}
 .hm-sched{display:flex;gap:6px}.hm-sched h2{flex:none;width:42px;font:700 17px/46px "Gowun Batang",serif;text-align:center}.hm-sched .its{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .hm-paper{position:absolute;top:calc(env(safe-area-inset-top,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:max(10px,calc(50% - 280px));right:max(10px,calc(50% - 280px));display:flex;flex-direction:column}
 .hm-in{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:16px;padding:20px 14px 22px;border-radius:18px 18px 0 0}
 .hm-in::-webkit-scrollbar{display:none}.hm-in>*{flex:none}
-#hm .hm-in{padding-bottom:36px}
+/* 글은 오늘이 발 아래에서 시작하고, 스크롤해도 거기서 스르르 사라져 오늘이와 안 겹침 */
+#hm .hm-in{margin-top:24px;padding-top:8px;padding-bottom:36px;-webkit-mask-image:linear-gradient(transparent,#000 8px);mask-image:linear-gradient(transparent,#000 8px)}
 .hm-late{position:relative}.torn{padding:10px 12px 18px;background:#fde3df;clip-path:polygon(0 0,100% 0,100% 88%,94% 100%,86% 90%,77% 100%,68% 91%,58% 100%,49% 90%,40% 100%,31% 91%,22% 100%,13% 90%,5% 100%,0 92%)}
 .torn h2{font:700 17px/1.5 "Gowun Batang",serif;color:#a3322c}
 #hm .torn button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:0;border:0;background:none;color:#3a2a2a;font-weight:400;text-align:left}.torn b,.torn i{color:#a3322c}.torn i{flex:none;font-style:normal;font-weight:500}

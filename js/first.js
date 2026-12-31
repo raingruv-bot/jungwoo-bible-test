@@ -137,7 +137,7 @@ const HM_NAV=[
 const hmNav=el("nav",{className:"hm-nav"},...HM_NAV.map(([name,t,fn,svg],i)=>{const b=fsBtn(i===2?"mid":"",fn,fsHtml("ic",`<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`),el("span",{textContent:t}));b.setAttribute("aria-label",name);b.dataset.go=["find","tong","read","recite","sched"][i];return b}));
 scrollHint(hmIn,{top:false});scrollHint(oi,{top:false});   // 더있어요 신호: 아래로 더 있으면 맨 아래가 흐려짐
 hmNav.setAttribute("aria-label","아래 메뉴");
-const hmPeek=oneul("hm-peek");   // 종이 뒤에서 빼꼼. 오늘 통독을 마치면 기뻐하는 모습으로(hmPaint)
+const hmPeek=oneul("hm-peek");   // 종이 앞 오른쪽 위에 서 있음(글씨와 안 겹치게). 오늘 통독을 마치면 기뻐하는 모습으로(hmPaint)
 hm.append(el("div",{className:"ol-paper hm-paper"},hmPeek,hmIn,hmNav));document.body.append(hm);
 const hmOn=()=>hm.classList.contains("on");
 const hmDate=s=>{const [y,m,d]=s.split("-").map(Number);return {y,m,d,w:(new Date(y,m-1,d).getDay()+6)%7}};   // w: 월 0 … 주일 6
