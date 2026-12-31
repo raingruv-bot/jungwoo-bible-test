@@ -29,6 +29,7 @@ const BACK_KEY="__jeongwooBibleExit",BACK_KEEP=8;
 const backDepth=s=>{const v=s&&typeof s==="object"?s[BACK_KEY]:0;return typeof v==="number"?v:v?1:0};   // 글자 값 = 예전 버전이 심은 것
 let backAt=backDepth(history.state),backLeaving=false;   // backLeaving = 앱을 끝내거나 다른 화면으로 가는 중
 function backFill(to=BACK_KEEP){if(!backLeaving)while(backAt<to)history.pushState({[BACK_KEY]:++backAt},"")}
+history.scrollRestoration="manual";   // ◁로 창을 닫을 때 크롬이 옛 기록의 스크롤 자리로 되돌려 읽던 곳이 장 맨 위로 튀던 것(2026-12-31)
 backFill(1);
 for(const t of["pointerup","click","keydown"])addEventListener(t,e=>{if(e.isTrusted&&navigator.userActivation?.isActive!==false)backFill()},true);   // isTrusted = 진짜 손가락만(코드가 대신 누른 click()은 뺌)
 const cardVerseCount=vCount;

@@ -117,3 +117,21 @@ button.star-tab.on .tw{fill:#ffd24d}
 :root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs.nt{--tab-glow:rgba(190,215,245,.42)}
 :root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs.st{--tab-glow:rgba(255,255,255,.38);--tl:#f4f4f4;border-bottom-color:#f4f4f4;box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),0 -8px 0 var(--bg),0 3px 7px -2px rgba(255,255,255,.5)}
 :root:is([data-skin="navy"],[data-skin="ink"],[data-skin="espresso"]) .book-tabs>button.star-tab.on{border-color:#f4f4f4;box-shadow:0 0 0 1px #f4f4f4,0 0 12px 2px rgba(255,255,255,.55)}
+/* 초성 서랍(2026-12-31 제이쌤, js/books.js choDrawer): 탭 밑 선에서 내려옴. .cho = 목록을 밀며 나오는 진짜, .cho-peek = 목록 위로 살랑 보이는 끝자락 */
+#sheet:has(.cho){overscroll-behavior:none;overflow-anchor:none}
+.cho,.cho-peek>div{margin:0 calc((100% - 100vw) / 2)}
+.cho{position:relative;height:10px;margin-top:-10px;overflow:hidden}   /* 높이 = 나온 만큼 + 탭 밑 여백 10px */
+.cho.pin{position:sticky;top:var(--cho-top,59px);z-index:2}
+.cho[hidden],.cho-peek[hidden]{display:none}
+.cho[hidden]~.stars-pane{margin-top:0}
+.cho-in{position:absolute;left:0;right:0;bottom:10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px 16px 14px;background:var(--panel);border-bottom:1px solid var(--line);border-radius:0 0 16px 16px}
+.cho-in>button{min-height:38px;padding:0;font:700 17px/1 "Hahmlet","Noto Serif KR",serif;color:var(--gold-t)}
+.cho-in>button:last-of-type{font-size:14px}
+.nt>.cho-in>button,.nt>div>.cho-in>button{color:var(--plat-t)}
+.cho-in>button.on{background:var(--gold-fill);color:var(--gold-ink);border-color:var(--gold-line);box-shadow:0 0 0 1px var(--gold-line),0 0 10px 1px var(--gold-glow)}
+.nt>.cho-in>button.on{background:var(--plat-fill);color:var(--plat-ink);border-color:var(--plat-line);box-shadow:0 0 0 1px var(--plat-line),0 0 10px 1px var(--plat-glow)}
+.cho-in>i{position:absolute;left:50%;bottom:5px;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:color-mix(in srgb,var(--ink) 30%,transparent)}
+.cho-peek{position:sticky;top:var(--cho-top,59px);height:0;margin:-10px 0 10px;z-index:2;pointer-events:none}
+.cho-peek>div{position:relative;height:60px;overflow:hidden}
+.cho-peek .cho-in{bottom:100%;transition:transform .26s ease-out;box-shadow:0 3px 8px rgba(0,0,0,.16)}
+@media(prefers-reduced-motion:reduce){.cho-peek .cho-in{transition:none}}
