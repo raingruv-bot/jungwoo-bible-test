@@ -1,5 +1,5 @@
 /* 통독모드 — tong/js/home.js : 통독 첫 화면(2026-12-30 제이쌤 확정 시안) = [현재 나의 통독] 카드 + [통독 프로그램 추천] 타일 + 기간 고르기 창
-   모양은 tong/css/home.css, 목록·계산·저장은 tong/js/programs.js, 읽기 화면은 그대로(오늘 분량만 여기서 고른 통독에서 — tong/js/plan.js).
+   모양은 tong/css/home.css, 목록·계산·저장은 js/programs.js, 읽기 화면은 그대로(오늘 분량만 여기서 고른 통독에서 — tong/js/plan.js).
    읽기 화면 위를 덮는 창(#th)이에요: tongHome() = 열기, tongOpen(통독) = 닫고 그 통독 읽기, tongStart() = 앱이 켜질 때 한 번(main.js)
    타일·올라오는 창의 뼈대는 js/tiles.js(암송 첫 화면 js/recite.js와 같이 씀) */
 // 읽기 화면 → 첫 화면 ‹ 버튼 자리는 tong/css/home.css #th-go
@@ -46,7 +46,7 @@ function thCard(e){
   const orb=el("div",{className:"th-orb",textContent:`${k}/${day.length}`});orb.setAttribute("aria-label",`현재 분량 ${day.length}${tongProg(e.pid).parts?"곳":"장"} 중 ${k}${tongProg(e.pid).parts?"곳":"장"} 마침`);orb.setAttribute("role","img");
   const c=el("article",{className:"th-card"},
     thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}회째 · ${e.days}회 중 · 황금포도 ${tongGrapes(e.pid,tongGot(e))}`})),xBox(()=>thQuit(e),`${p.title} 포기하기`)),
-    thDiv("th-c2",el("div",{},"현재 ",el("b",{},...tongRange(day).split(" ").flatMap((w,i)=>[i?" ":"",el("span",{style:"white-space:nowrap",textContent:w})]))),thBtn("th-read",()=>tongOpen(e),"바로 읽기")),
+    thDiv("th-c2",el("div",{},"현재 ",el("b",{},...tongRange(day).split(" ").flatMap((w,i)=>[i?" ":"",el("span",{style:"white-space:nowrap",textContent:w})]))),...(p.pace?[thBtn("th-pace",()=>tongSheet(e.pid),"분량 바꾸기")]:[]),thBtn("th-read",()=>tongOpen(e),"바로 읽기")),
     thDiv("th-c3",thDiv("th-bar",el("i",{style:`width:${pct}%`})),el("small",{textContent:`전체 ${pct}% · 끝나는 날 ${tongEnd(e)}`})));
   c.style.setProperty("--ring",ring);c.style.setProperty("--lv",Math.round(k/day.length*100)+"%");return c;
 }
@@ -103,18 +103,20 @@ function thEnded(){
   scrollHint(thSheet);thShowSheet("끝낸 통독");
 }
 function thPaintSheet(){
-  const id=thPid,p=tongProg(id),days=thPick[id]||p.def,k=tongCalc(id,days),run=tongAll.active.some(e=>e.pid===id),full=tongAll.active.length>=TONG_MAX;
+  const id=thPid,p=tongProg(id),now=tongAll.active.find(e=>e.pid===id),run=!!now,opts=[...p.opts,...p.pace||[]],days=thPick[id]||now?.days||p.def,k=tongCalc(id,days),full=tongAll.active.length>=TONG_MAX;
   const cell=thCell;
   const pic=thDiv("th-pic",thImg(p));pic.style.background=p.bg;
-  const chips=thDiv("th-opts",...p.opts.map(([d,t])=>{const b=thBtn(d===days?"on":"",()=>{thPick[id]=d;thPaintSheet();thSheet.querySelector(".th-opts .on").focus({preventScroll:true})},t);b.setAttribute("aria-pressed",String(d===days));return b}));
+  const chips=thDiv("th-opts",...opts.map(([d,t])=>{const b=thBtn(d===days?"on":"",()=>{thPick[id]=d;thPaintSheet();thSheet.querySelector(".th-opts .on").focus({preventScroll:true})},t);b.setAttribute("aria-pressed",String(d===days));return b}));
+  const swap=run&&p.pace&&days!==now.days;   // 읽는 중에 하루 분량만 바꾸기(읽던 자리는 그대로, 2026-12-31)
   const go=thBtn("th-start",()=>{
+    if(swap){tongRepace(now,days);if(tongP===now)grape.paint();delete thPick[id];tongSheetClose();thPaint();thSay(`1회 분량을 ${tongCalc(id,days).perDay}으로 바꿨어요. 읽던 자리는 그대로예요.`);return}
     if(!tongBegin(id,days))return;
     tongSheetClose();thPaint();thSay(`${p.title}${thJosa(p.title)} 시작했어요. 맨 위 현재 나의 통독에 놓았어요.`);th.scrollTo({top:0,behavior:calm.matches?"auto":"smooth"});
-  },run?"지금 읽고 있는 통독이에요":full?"두 개까지 함께할 수 있어요":"이 통독 시작하기");go.disabled=run||full;
+  },swap?"이 분량으로 바꾸기":run?"지금 읽고 있는 통독이에요":full?"두 개까지 함께할 수 있어요":"이 통독 시작하기");go.disabled=!swap&&(run||full);
   thSheet.replaceChildren(
     thDiv("th-grab",el("i"),thDiv("th-sh",pic,thDiv("",el("small",{textContent:p.kick}),el("h3",{textContent:p.title}),el("p",{textContent:p.range})))),
     el("p",{className:"th-desc",textContent:p.desc}),thDiv("th-days",el("small",{textContent:"기간"}),chips),
-    thDiv("th-calc",cell("1회 분량",k.perDay,"gold",p.opts.find(o=>o[0]===days)?.[2]),cell("1회에 걸리는 시간",`약 ${k.eye}분`,"",`소리 내어 읽으면 약 ${k.loud}분`),cell("끝나는 날(하루 1회)",k.end,"s"),cell("황금포도",k.grapes,"s gold")),
+    thDiv("th-calc",cell("1회 분량",k.perDay,"gold",opts.find(o=>o[0]===days&&typeof o[2]==="string")?.[2]),cell("1회에 걸리는 시간",`약 ${k.eye}분`,"",`소리 내어 읽으면 약 ${k.loud}분`),cell("끝나는 날(하루 1회)",k.end,"s"),cell("황금포도",k.grapes,"s gold")),
     go,...(full&&!run?[el("p",{className:"th-why",textContent:"지금 두 개를 읽고 있어요. 하나를 마치면 새로 시작할 수 있어요."})]:[]));
   scrollHint(thSheet);
 }
@@ -145,5 +147,8 @@ async function tongOpen(e){
   tongHide();if(!same)await go(st.b,st.c);
 }
 $("#th-go").onclick=tongHome;
-function tongStart(){if(/[?&]board\b/.test(location.search)){[st.b,st.c]=tongPiece(tongI=0);render()}else tongHome()}   // 꾸미기판(design-board.html)은 읽기 화면으로 바로
+function tongStart(){
+  let to=null;try{to=sessionStorage.getItem("tongGo");sessionStorage.removeItem("tongGo")}catch{}   // 첫 화면(js/first.js)의 '오늘 통독'을 누르고 왔으면 그 통독을 바로 펼침
+  const e=to&&tongAll.active.find(x=>x.pid===to);if(e){tongHome();tongOpen(e);return}
+  if(/[?&]board\b/.test(location.search)){[st.b,st.c]=tongPiece(tongI=0);render()}else tongHome()}   // 꾸미기판(design-board.html)은 읽기 화면으로 바로
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tongHomeOn())thPaintCur()});   // 날짜가 바뀌었을 수 있음

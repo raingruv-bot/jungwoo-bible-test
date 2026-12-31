@@ -1,5 +1,5 @@
 /* 통독모드 — tong/js/plan.js : 지금 읽는 통독의 오늘 분량 + 왼쪽 위 진행 구슬 + 황금 포도
-   어떤 통독을 하는지는 첫 화면(tong/js/home.js)에서 고르고, 목록·계산·저장은 tong/js/programs.js에 있어요(2026-12-30, 예전 가짜 일정 TONG_PLAN 대신) */
+   어떤 통독을 하는지는 첫 화면(tong/js/home.js)에서 고르고, 목록·계산·저장은 js/programs.js에 있어요(2026-12-30, 예전 가짜 일정 TONG_PLAN 대신) */
 let tongP=null;   // 지금 읽는 통독(tongAll.active 중 하나). 첫 화면에서 [바로 읽기]를 누르면 정해짐
 const TONG_NONE={pid:"nt",days:60,done:[],at:0};   // 아직 안 골랐을 때(꾸미기판도) 쓰는 저장 안 되는 견본
 const tongNow=()=>tongP||TONG_NONE;

@@ -37,7 +37,7 @@ function viewFromNotes(b,c,v){
   return go(b,c,v);
 }
 
-/* 폰 뒤로가기(◁) 공통 규칙: 맨 위에 열린 창부터 하나씩 닫아요. 닫을 게 하나도 없으면 시작 화면으로, 시작 화면에서 ◁면 "앱을 종료할까요?"
+/* 폰 뒤로가기(◁) 공통 규칙: 맨 위에 열린 창부터 하나씩 닫아요. 닫을 게 하나도 없으면 첫 화면으로, 첫 화면·시작 화면에서 ◁면 "앱을 종료할까요?"
    새 창(팝업·시트)을 만들면 여기에 한 줄 추가해 주세요. 닫은 게 있으면 true */
 function closeTopLayer(){
   const ask=$(".ask-shade");if(ask){ask.click();return true}            // "바꾼 설정을 취소할까요?" → 물음만 닫고 설정 계속
@@ -50,6 +50,8 @@ function closeTopLayer(){
     closePop();return true}
   if(!$("#search").hidden){const s=$("#search");s.hidden=true;s.textContent="";if(backTo==="search")hideBack();return true}   // 검색 창
   if(!$("#sheet").hidden){const s=$("#sheet");if(s._backToBooks&&s.querySelector(".ch-head")){s._backToBooks=false;openBooks();return true}if(s._choOff?.())return true;s.hidden=true;return true}   // 책·장 고르기, 별 목록 — 장 고르기를 책 목록에서 왔으면 ◁ = 책 다시 고르기
+  if(hmBack())return true;                                               // 일정관리·첫 인사·내 정보 → 한 칸 앞으로(js/first.js)
+  if(hmAny())return false;                                               // 첫 화면: 밑에 깔린 읽기 화면은 건드리지 않음 → 종료 물음
   if(tab==="read"&&sel.size){sel.clear();refresh();paintBar();return true}   // 고른 구절이 있으면 선택부터 풀기
   if(backTo&&(navBack(backTo)||!$("#back").hidden)){$("#back").click();return true}          // 마이노트·검색·별에서 들어온 읽기 화면 → 돌아가기
   if(tab==="notes"){$("[data-tab=read]").click();return true}             // 마이노트 → 성경 읽기

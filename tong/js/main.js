@@ -60,12 +60,12 @@ window.addEventListener("popstate",event=>{
   if(closeTopLayer())return;   // 열린 창이 있으면 그것만 닫고 앱은 그대로
   toStart();   // ★ 통독모드: 첫 화면에서 닫을 창이 없으면 묻지 않고 바로 시작 화면으로(2026-12-21 제이쌤)
 });
-// ★ 통독모드 → 시작 화면(index.html). 시작 화면에서 들어왔으면 한 칸 뒤로(그 시작 화면 그대로),
+// ★ 통독모드 → 첫 화면(index.html, 2026-12-31 — 예전엔 시작 화면). 거기서 들어왔으면 한 칸 뒤로(그 시작 화면 그대로),
 //   통독모드 주소로 바로 열었으면 시작 화면 주소로 바꿔 열어요
 function toStart(){
   let fromStart=false;
   try{const r=new URL(document.referrer);fromStart=r.origin===location.origin&&!r.pathname.endsWith("tong.html")}catch{}
-  backLeaving=true;
+  backLeaving=true;try{sessionStorage.setItem("hmGo","1")}catch{}   // 시작 화면 말고 첫 화면(js/first.js)으로
   const home=()=>location.replace("./"+location.search);
   if(fromStart&&history.length>1)history.go(-backAt-1);   // 남은 받침(js/cards.js)까지 한꺼번에 지나 시작 화면으로
   else if(backAt){addEventListener("popstate",home,{once:true});history.go(-backAt)}

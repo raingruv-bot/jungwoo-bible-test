@@ -28,7 +28,7 @@ const RC={
     progs:{star16:{perDay,start,last}} = 시작한 프로그램(last = 새 구절을 마지막으로 받은 날), streak:{n,upto} = 연속 일수(upto까지 셈함), mic:1 = 음성인식 안내를 봄}
    구절 글은 저장하지 않음(열 때 본문에서 읽음). 늘 폰 저장에서 새로 읽어 고치고 바로 저장(다른 화면에서 바꾼 것을 덮지 않게) */
 const RC_TEST=/[?&]rctest\b/.test(location.search),RC_KEY=RC_TEST?"reciteTest:v1":"recite";   // rctest = 시험 페이지(recite-test.html): 저장도 날짜도 따로
-const rcDate=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,"0")).join("-");   // 폰 시간으로(tong/js/programs.js tongDate와 같음)
+const rcDate=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,"0")).join("-");   // 폰 시간으로(js/programs.js tongDate와 같음)
 const rcPlus=(s,n)=>{const [y,m,d]=s.split("-").map(Number);return rcDate(new Date(y,m-1,d+n))};
 const rcToday=()=>rcPlus(rcDate(),RC_TEST?+localStorage.getItem("reciteTest:day")||0:0);
 const rcDays=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);   // a에서 b까지 며칠
@@ -480,10 +480,8 @@ async function rcTell(i){   // 별을 누르면: 주소 + 글 + [복습]
 }
 function rcSkyClose(){rcSkyEl.classList.remove("on");rcSkyEl.textContent="";if(rcEl.classList.contains("on"))rcPaint();rcTheme()}
 
-// 시작 화면 [암송모드] 버튼 안 작은 글: 떠오른 별이 있을 때만
-function rcBadge(){const b=$("#start .st-recite>span");if(!b)return;const n=rcDueCount();b.querySelector("small")?.remove();if(n)b.append(el("small",{textContent:`✦ 별 ${n}개가 떠올랐어요`}))}
 
-/* ── ⑧ 여닫기 ── rcOpen() = 암송 첫 화면(시작 화면 [암송모드]), 둘째 값 = 첫 화면을 닫은 뒤 할 일, rcOpen(true) = 오늘 복습 바로 시작 */
+/* ── ⑧ 여닫기 ── rcOpen() = 암송 첫 화면(첫 화면 [암송]·일정관리), 둘째 값 = 첫 화면을 닫은 뒤 할 일, rcOpen(true) = 오늘 복습 바로 시작 */
 const rcOn=()=>[rcEl,rcSkyEl,rcCardEl].some(x=>x.classList.contains("on"));
 function rcHush(){   // 다른 화면의 자동넘김·읽어주기·음성인식은 멈춤
   if(typeof tfSetMode==="function"){if(tfMode!=="man")tfSetMode("man");tfEarForget()}
@@ -510,6 +508,5 @@ addEventListener("keydown",e=>{   // 키보드: Esc = 닫기, ←→ = 옆 구�
 },true);
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){if(rcS?.play){rcQuiet();rcGuide()}}   // 화면이 꺼지면 듣기 멈춤(읽어주기와 같게)
-  else{if(R){rcLock=null;rcWake(true)}else if(rcEl.classList.contains("on"))rcPaint();rcBadge()}   // 날짜가 바뀌었을 수 있음
+  else{if(R){rcLock=null;rcWake(true)}else if(rcEl.classList.contains("on"))rcPaint()}   // 날짜가 바뀌었을 수 있음
 });
-rcBadge();

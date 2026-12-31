@@ -1,11 +1,11 @@
 /* 별성경 — js/backup.js : 내 기록 내보내기·가져오기(2026-12-29 제이쌤 — 앱 주소가 바뀌어도 메모를 옮길 수 있게)
    위 설정창 맨 아래 줄(js/top.js)에서 불러요. 폰 저장(localStorage)에 있는 것을 파일 하나로 저장하고, 그 파일을 골라 합쳐요. 인터넷으로 보내지 않아요.
    · 합치는 것: 메모·형광펜·마이노트(saved), 통독 기록(tong:plan = 예전 시험 기록, tong:plans = 진행 중·마친 통독), 최근 검색, 다시 읽기 번호, 암송(recite) — 어느 쪽 것도 안 잃게
-   · 파일 것으로 바꾸는 것: 화면 설정(look·pos), 통독 읽던 자리(tong:pos)
+   · 파일 것으로 바꾸는 것: 화면 설정(look·pos), 통독 읽던 자리(tong:pos), 내 정보(profile)·예배·봉사 시간표(schedule, 넣은 일정은 합침) — 파일에 없으면(옛 파일) 지금 것 그대로
    · 가져온 뒤엔 시작 화면이 아니라 보던 화면·보던 자리로(2026-12-31 제이쌤, bkHere·bkBack). 새 폰처럼 창세기 1장 맨 위면 파일에 있던 자리로
    · 테스트 앱 파일은 테스트 앱에만, 진짜 앱 파일은 진짜 앱에만(env가 다르면 막음)
    새 저장 이름을 만들면 BK_KEYS에도 넣기 */
-const BK_KEYS=["saved","tong:plan","tong:plans","pos","tong:pos","look","recentQ","aiFix","recite"];
+const BK_KEYS=["saved","tong:plan","tong:plans","pos","tong:pos","look","recentQ","aiFix","recite","profile","schedule"];
 const BK_ENV=()=>IS_TEST?"test":"main",BK_NAME={test:"테스트 앱",main:"별성경 앱"};
 const bkCount=a=>Array.isArray(a)?a.length:0;
 function bkMake(){
@@ -30,7 +30,7 @@ function bkVerse(a,b){   // 같은 절이 양쪽에 다 있음: 색은 나중에
 }
 /* 통독 기록 합치기(2026-12-30): 같은 통독(같은 프로그램·기간·시작한 날)이면 마친 날을 합치고, 읽던 자리는 더 많이 읽은 쪽.
    한쪽에서 마쳤으면 마친 것으로. 진행 중은 두 개까지라 넘치거나 같은 프로그램이 겹치면 kept에 따로 남겨 둠(지우지 않음, 화면엔 안 보임) */
-const BK_ACTIVE=2;   // tong/js/programs.js TONG_MAX와 같게
+const BK_ACTIVE=2;   // js/programs.js TONG_MAX와 같게
 const bkPlans=p=>["active","ended","kept"].flatMap(k=>(Array.isArray(p?.[k])?p[k]:[]).filter(e=>bkObj(e)&&typeof e.pid==="string"&&Number.isInteger(e.days)&&e.days>0).map(e=>[k,{...e,done:bkDays(e)}]));
 const bkDays=p=>(Array.isArray(p?.done)?p.done:[]).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x));
 function bkPlanMerge(mine,file){
@@ -62,6 +62,8 @@ function bkMerge(data){   // 새로 저장할 값들
   }
   if(bkObj(data["tong:plans"]))out["tong:plans"]=bkPlanMerge(load("tong:plans",{}),data["tong:plans"]);
   if(bkObj(data.recite))out.recite=rcMerge(load("recite",null),data.recite);   // 암송: 구절마다 더 많이 외운 쪽(js/recite.js)
+  if(bkObj(data.profile))out.profile=pfMerge(load("profile",null),data.profile);   // js/first.js
+  if(bkObj(data.schedule))out.schedule=scMerge(load("schedule",null),data.schedule);   // js/sched.js
   for(const k of ["pos","tong:pos","look"])if(bkObj(data[k]))out[k]=data[k];
   if(Array.isArray(data.recentQ))out.recentQ=[...new Set([...recentQ(),...data.recentQ.filter(x=>typeof x==="string")])].slice(0,5);
   if(bkObj(data.aiFix))out.aiFix={...data.aiFix,...load("aiFix",{})};
@@ -86,7 +88,7 @@ function bkAsk(j){
   const at=new Date(j.at),n=Array.isArray(j.data.saved)?j.data.saved.filter(bkItem).length:0,days=bkCount(j.data["tong:plan"]?.done)+bkPlans(j.data["tong:plans"]).reduce((n,[,e])=>n+e.done.length,0);
   const d=aiDlg("내 기록 가져오기",null);
   d.set(el("p",{textContent:(isNaN(at)?"":`${at.getFullYear()}년 ${at.getMonth()+1}월 ${at.getDate()}일에 내보낸 파일이에요. `)+`구절 ${n}개${days?`, 통독 기록 ${days}회`:""}${bkCount(j.data.recite?.items)?`, 암송 ${bkCount(j.data.recite.items)}구절`:""}이 들어 있어요.`}),
-    el("p",{className:"ai-why",textContent:"메모·형광펜·마이노트·통독·암송 기록은 지금 것과 합쳐요. 화면 설정은 파일에 있는 것으로 바뀌고, "+(bkFresh()?"파일에 있던 읽던 자리로 가요.":"지금 보던 자리로 돌아와요.")+""}),
+    el("p",{className:"ai-why",textContent:"메모·형광펜·마이노트·통독·암송 기록과 넣어 둔 일정은 지금 것과 합쳐요. 화면 설정과 내 정보·예배 시간표는 파일에 있는 것으로 바뀌고, "+(bkFresh()?"파일에 있던 읽던 자리로 가요.":"지금 보던 자리로 돌아와요.")+""}),
     aiBtns(["가져오기",()=>{
       d.close();
       const here=bkHere(n),out=bkMerge(j.data);if(out.pos&&!bkFresh())out.pos={...out.pos,b:st.b,c:st.c};

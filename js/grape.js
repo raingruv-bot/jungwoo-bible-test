@@ -11,7 +11,7 @@
    시간(ms): fill 금물 차기 · pulse 구슬 톡 · cover 어두워지기 · roll 굴러가기 · squash 찌그러짐 · gap 여러 알일 때 다음 알이 늦게 출발하는 틈 · rise 금물이 차오르기 · sway 출렁임까지 기다림 · text 글이 나올 때까지 · fly 포도나무로 날기 */
 const GRAPE={ch:4,max:12,min:11,fill:800,pulse:420,cover:500,roll:1500,squash:220,gap:350,rise:1100,sway:180,text:650,fly:2000,ask:1800,dust:24,hangDust:28};
 /* 전체 장 수 N → {G 알 수, st 알마다 첫 장(0부터, 맨 뒤에 N), sz 송이마다 알 수, from 송이마다 첫 알}. 장도 알도 고르게(차이는 1까지) */
-// 둘째 칸(없어도 됨): floor = 이 통독만 알 수를 버림 · cut(k) = 알 경계를 직접 정함(절 단위 조각이 있는 통독, tong/js/programs.js tongGrapeOpt)
+// 둘째 칸(없어도 됨): floor = 이 통독만 알 수를 버림 · cut(k) = 알 경계를 직접 정함(절 단위 조각이 있는 통독, js/programs.js tongGrapeOpt)
 function grapePlan(N,{floor=false,cut=null}={}){
   const {ch,max,min}=GRAPE,even=(n,k)=>Array.from({length:k+1},(_,i)=>Math.floor(i*n/k));
   let G=Math.max(1,(floor?Math.floor:Math.round)(N/ch)),C=Math.ceil(G/max);

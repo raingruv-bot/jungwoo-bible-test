@@ -76,8 +76,8 @@ if(IS_TEST){
      cards 카드성경 · settings 화면 설정 · nav 돌아가기·◁ · main 버튼·시작·새 버전
    빨리 열리게(5단계): 글꼴 목록(구글)을 기다리는 동안 js 파일과 지난번에 읽던 책 본문을 미리 받기 시작해요.
    컴퓨터의 틀 바깥 창(__framed)과 너무 옛 브라우저(__oldBrowser)에서는 앱을 켜지 않으니 받지도 않아요. */
-const APP_VERSION=2026121707;
-const APP_JS=["versions","voice-follow","core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","setpanel","nav","backup","top","tiles","recite","main"];
+const APP_VERSION=2026121710;
+const APP_JS=["versions","voice-follow","core","saved","voice","read","marks","books","search","notes","cards","readauto","settings","orb","setpanel","nav","backup","top","tiles","recite","grape","programs","lunar","first","sched","main"];
 if(!window.__framed&&!window.__oldBrowser)(()=>{
   const pre=(href,as)=>{const l=document.createElement("link");l.rel="preload";l.as=as;l.href=href;if(as==="fetch")l.crossOrigin="anonymous";document.head.append(l)};
   APP_JS.forEach(n=>pre(`js/${n}.js?v=${APP_VERSION}`,"script"));
@@ -97,24 +97,23 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 <!-- 글꼴 서버에 미리 연결해 두면 글꼴이 조금 더 빨리 와요(2026-12-18) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700;800&family=DotGothic16&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;700&family=Gowun+Dodum&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=EB+Garamond:wght@400;600;700;800&family=Almendra:wght@400;700&family=Inter:wght@400;700&family=Literata:opsz,wght@7..72,400&family=Noto+Sans+KR:wght@400;500;700;800&family=DotGothic16&family=Noto+Serif+KR:wght@400;700&family=Song+Myung&family=Gaegu:wght@700&display=swap">
 <!-- 스타일(CSS)은 css 폴더에 기능별로. 순서를 바꾸면 화면이 달라질 수 있음. ?v= 는 APP_VERSION과 같게(올릴 때 같이) -->
-<link rel="stylesheet" href="css/base.css?v=2026121707">
-<link rel="stylesheet" href="css/read.css?v=2026121707">
-<link rel="stylesheet" href="css/notes.css?v=2026121707">
-<link rel="stylesheet" href="css/marks.css?v=2026121707">
-<link rel="stylesheet" href="css/books.css?v=2026121707">
-<link rel="stylesheet" href="css/search.css?v=2026121707">
-<link rel="stylesheet" href="css/settings.css?v=2026121707">
-<link rel="stylesheet" href="css/cards.css?v=2026121707">
-<link rel="stylesheet" href="css/orb.css?v=2026121707">
-<link rel="stylesheet" href="css/setpanel.css?v=2026121707">
-<link rel="stylesheet" href="tong/css/home.css?v=2026121707">
-<link rel="stylesheet" href="css/recite.css?v=2026121707">
-<!-- ▼ 시작 화면(2026-12-21 제이쌤): 앱을 열면 먼저 [성경읽기] / [통독모드(개발중)] / [암송모드(개발중)] 버튼.
-     성경읽기 = 한 번 누르면 이 화면이 걷히고 지금의 읽기 화면(밑에서 이미 열려 있음).
-     통독모드 = 3초 꾹 눌러야 tong.html(통독모드 클론, tong/ 폴더)로 이동. 누르는 동안 버튼이 왼쪽부터 채워지고, 중간에 떼면 취소.
-     암송모드도 3초 꾹(2026-12-31 제이쌤) → 이 파일 안에서 암송 첫 화면(js/recite.js), 거기서 ◁·×는 다시 시작 화면.
+<link rel="stylesheet" href="css/base.css?v=2026121710">
+<link rel="stylesheet" href="css/read.css?v=2026121710">
+<link rel="stylesheet" href="css/notes.css?v=2026121710">
+<link rel="stylesheet" href="css/marks.css?v=2026121710">
+<link rel="stylesheet" href="css/books.css?v=2026121710">
+<link rel="stylesheet" href="css/search.css?v=2026121710">
+<link rel="stylesheet" href="css/settings.css?v=2026121710">
+<link rel="stylesheet" href="css/cards.css?v=2026121710">
+<link rel="stylesheet" href="css/orb.css?v=2026121710">
+<link rel="stylesheet" href="css/setpanel.css?v=2026121710">
+<link rel="stylesheet" href="tong/css/home.css?v=2026121710">
+<link rel="stylesheet" href="css/recite.css?v=2026121710">
+<link rel="stylesheet" href="css/first.css?v=2026121710">
+<!-- ▼ 시작 화면(2026-12-21 제이쌤): 앱을 열면 먼저 나오는 계절 그림 + 제목.
+     (2026-12-31 제이쌤) 버튼은 [시작하기] 하나 → 첫 화면(js/first.js, 처음 한 번은 오늘이 첫 인사부터). 통독·암송은 첫 화면 아래 버튼을 한 번 누르면 바로(예전 3초 꾹은 없앰).
      시작 화면은 이 파일(index.html)에만 있어요. tong.html에는 없음 -->
 <style>
 #start{position:fixed;inset:0;z-index:9990;background:#161a22;color:#fbf6ea;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -135,13 +134,6 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 #start .st-bar{width:110px;height:3px;border-radius:2px;background:#f0cf7a;margin:18px auto 0}
 #start button.st-go{position:relative;overflow:hidden;width:240px;min-height:62px;border-radius:18px;font:700 22px/1.2 var(--ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 16px;touch-action:none;-webkit-touch-callout:none}
 #start button.st-read{background:#f0d58f;border-color:#f6e2ac;color:#3a2e18;box-shadow:0 0 0 1px #f6e2ac,0 0 14px 1px #f0d58f88}
-#start button.st-dev{font-size:19px;background:#ffffff1c;border-color:#ffffff55;color:#fbf6ea;box-shadow:0 2px 4px #0002}
-#start button.st-dev>span{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-/* 꾹 누르는 동안 왼쪽부터 3초 동안 채워짐(.hold). 떼면 빨리 비워짐 */
-#start .st-fill{position:absolute;inset:0;background:#f0d58f;opacity:.4;transform:scaleX(0);transform-origin:left center;transition:transform .25s ease}
-#start button.st-dev.hold .st-fill{transform:scaleX(1);transition:transform 3s linear}
-#start button.st-dev.hold{transform:none}
-#start .st-recite small{font-size:12.5px;font-weight:500;color:#ffe3a0}
 </style>
 <div id="start" role="dialog" aria-label="시작 화면">
   <canvas id="st-fx" aria-hidden="true"></canvas>
@@ -151,9 +143,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
     <div class="st-bar"></div>
   </div>
   <div class="st-btns">
-    <button type="button" class="st-go st-read">성경읽기</button>
-    <button type="button" class="st-go st-dev st-tong" aria-label="통독모드(개발중)"><i class="st-fill"></i><span>통독모드(개발중)</span></button>
-    <button type="button" class="st-go st-dev st-recite" aria-label="암송모드(개발중)"><i class="st-fill"></i><span>암송모드(개발중)</span></button>
+    <button type="button" class="st-go st-read">시작하기</button>
   </div>
   <canvas id="st-fx2" aria-hidden="true"></canvas>
 </div>
@@ -161,29 +151,15 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 (()=>{
   const box=document.getElementById("start");
   if(window.__framed||window.__oldBrowser){box.remove();return}   // 컴퓨터 틀 바깥 창·옛 브라우저는 시작 화면 없음(틀 안쪽 창에 뜸)
-  const HOLD_MS=3000;   // 통독모드·암송모드: 이만큼 꾹 눌러야 들어가요
-  const read=box.querySelector(".st-read");
-  window.startBox=box;try{if(sessionStorage.getItem("bkDone")!==null)box.remove()}catch{}   // 기록을 가져와 다시 열린 것 → 시작 화면 없이 보던 화면으로(js/backup.js bkBack)
-  let first=true;   // 읽기 안내는 앱을 켠 뒤 처음 한 번만
-  window.showStart=()=>{document.body.prepend(box);if(typeof rcBadge==="function")rcBadge();window.startFx?.()};   // 읽기 화면에서 폰 ◁(js/main.js) → 시작 화면 다시
-  read.onclick=()=>{box.remove();
-    if(first&&typeof hideHint==="function"){hideHint();showHint()}first=false;if(typeof topStart==="function")topStart()};   // 읽기 화면 안내(#hint)는 시작 화면이 걷힌 뒤 처음부터 다시 보여 줘요
-  const stops=[],hold=(b,go)=>{   // b를 3초 꾹 누르면 go(). 키보드도 Enter·스페이스 꾹
-    let timer=0,who=null;
-    const stop=()=>{clearTimeout(timer);timer=0;who=null;b.classList.remove("hold")};stops.push(stop);
-    const start=k=>{if(timer)return;who=k;b.classList.add("hold");timer=setTimeout(()=>{timer=0;navigator.vibrate?.(30);go(stop)},HOLD_MS)};
-    b.addEventListener("pointerdown",e=>{b.setPointerCapture?.(e.pointerId);start("p")});
-    ["pointerup","pointercancel","lostpointercapture"].forEach(t=>b.addEventListener(t,()=>{if(who==="p")stop()}));
-    b.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!e.repeat){e.preventDefault();start("k")}});
-    b.addEventListener("keyup",e=>{if(who==="k"&&(e.key==="Enter"||e.key===" "))stop()});
-    b.addEventListener("blur",()=>{if(who==="k")stop()})};
-  hold(box.querySelector(".st-tong"),()=>{location.href="tong.html"+location.search});
-  hold(box.querySelector(".st-recite"),stop=>{stop();if(typeof rcOpen!=="function")return;box.remove();rcOpen(false,window.showStart)});   // 닫으면 다시 시작 화면
+  window.startBox=box;
+  const has=k=>{try{return sessionStorage.getItem(k)!==null}catch(e){return false}};
+  if(has("bkDone"))box.remove();   // 기록을 가져와 다시 열린 것 → 시작 화면 없이 보던 화면으로(js/backup.js bkBack)
+  else if(has("hmGo")){box.remove();window.hmComing=true}   // 통독에서 ◁로 돌아온 것 → 시작 화면 없이 첫 화면으로(tong/js/main.js toStart, js/main.js)
+  box.querySelector(".st-read").onclick=()=>{if(typeof hmStart!=="function")return;box.remove();hmStart()};
   box.addEventListener("contextmenu",e=>e.preventDefault());   // 길게 누를 때 폰 메뉴가 뜨지 않게
-  addEventListener("pageshow",e=>{if(e.persisted)stops.forEach(f=>f())});   // 통독모드에서 ◁로 돌아왔을 때 채움이 남지 않게
 })();
 </script>
-<script src="js/start.js?v=2026121707" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
+<script src="js/start.js?v=2026121710" async></script>   <!-- 시작 화면 움직임(별에서 떨어지는 빛꿀·금가루) -->
 
 <!-- (2026-12-26 제이쌤) 위는 얇은 손잡이 바 하나(js/setpanel.js, 끌어 내리면 설정창) + 왼쪽 위 진행 구슬(js/orb.js, 누르면 책 고르기).
      예전 위 메뉴는 옛 코드가 찾기 때문에 숨겨만 둠. [한글|Eng]는 설정창 안으로 옮겨 가요(js/top.js) -->
@@ -236,7 +212,7 @@ if(!window.__framed&&!window.__oldBrowser)(()=>{
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data/bible/counts.js?v=2026121707"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
+<script src="data/bible/counts.js?v=2026121710"></script>   <!-- 성경 장·절 수(본문을 받기 전에도 장 넘기기·책 고르기) -->
 <script>
 /* 앱 코드(js 폴더)를 위의 APP_JS 순서대로 불러요(코드 나누기 4단계, 2026-12-18) */
 if(!window.__framed&&!window.__oldBrowser)document.write(APP_JS.map(n=>'<script src="js/'+n+'.js?v='+APP_VERSION+'"><\/script>').join(""));
