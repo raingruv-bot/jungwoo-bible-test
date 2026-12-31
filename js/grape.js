@@ -16,7 +16,7 @@ function grapePlan(N,{floor=false,cut=null}={}){
   const {ch,max,min}=GRAPE,even=(n,k)=>Array.from({length:k+1},(_,i)=>Math.floor(i*n/k));
   let G=Math.max(1,(floor?Math.floor:Math.round)(N/ch)),C=Math.ceil(G/max);
   if(C>1&&G<C*min){const lo=(C-1)*max,hi=C*min;G=G-lo<hi-G?lo:hi;C=Math.ceil(G/max)}   // 11·12알로 안 나뉘는 수면 가장 가까운 되는 수로(신약 260장: 65알 → 66알 = 11알 6송이)
-  if(G<min)G=Math.min(min,N);   // 아무리 짧은 통독도 한 송이(11알)는 꼭 채워 줌(2026-12-30 제이쌤, 요한복음 21장 = 2장쯤에 한 알)
+  // 짧은 통독도 4장에 한 알 그대로(2026-12-31 제이쌤): 요한복음 21장 = 5알 한 송이. 송이를 채우려고 알을 늘리지 않음
   const from=even(G,C);
   return {G,st:cut?cut(G):even(N,G),sz:from.slice(1).map((v,i)=>v-from[i]),from:from.slice(0,-1)};
 }

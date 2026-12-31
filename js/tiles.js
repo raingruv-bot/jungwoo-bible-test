@@ -5,7 +5,7 @@ const thBtn=(cls,onclick,...kids)=>el("button",{type:"button",className:cls,oncl
    img = 표지 그림, chips = 칩 목록(노드), cls = 더할 이름, off = 못 누름(진행 중), label = 읽어 주는 이름 */
 function thTileBox(p,{img,chips=[],onclick,cls="",off=false,label=p.title}){
   const b=thBtn("th-tile"+(p.mag?" mag mg-"+p.id:"")+(p.up?" up":"")+(cls?" "+cls:""),onclick,img,
-    p.mag?thSpan("th-mast",el("b",{},...p.mag.mast.split(/(&)/).map(x=>x==="&"?el("i",{textContent:x}):x)),el("small",{textContent:p.mag.issue})):thSpan("th-kick"+(p.kick.length>14?" long":""),p.kick),
+    p.mag?thSpan("th-mast",el("b",{},...p.mag.mast.split(/(&)/).map(x=>x==="&"?el("i",{textContent:x}):x)),el("small",{textContent:p.mag.issue})):thSpan("th-kick"+(p.kick.length>14?" long":""),p.kick.length>22?p.kick.replace(" · ","\n"):p.kick),
     thSpan("th-t",...(p.mag?.cover?[thSpan("th-cover",p.mag.cover)]:[]),el("strong",{textContent:p.title}),thSpan("th-range",p.range),thSpan("th-chips",...chips)));
   b.style.cssText=`height:${p.h}px;background:${p.bg}`+(p.mag?`;--mast:${p.mag.color}`:"");b.setAttribute("aria-label",label);b.dataset.pid=p.id;b.disabled=off;return b;
 }
