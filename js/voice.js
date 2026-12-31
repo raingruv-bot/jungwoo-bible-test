@@ -486,6 +486,15 @@ function ttsWarm(ref,title){
     aiGet(aiItem({ref,ver:ttsVer()}),false);if(!title)aiAhead({ref,ver:ttsVer()});
   })}).catch(()=>{});
 }
+// 이 절들의 소리를 지금 만들어 둠(암송 1계단: 카드를 여는 순간, 2026-12-31 제이쌤). 다른 카드 것이 줄에 서 있으면 버림
+function ttsWarmList(refs,ver="ko"){
+  if(voiceEngineId()!=="ai")return;
+  aiHaveAll().then(h=>{if(!h||aiJob)return;
+    const its=refs.map(ref=>aiItem({ref,ver},"")),want=new Set(its.map(aiKey));
+    for(let i=aiQueue.length-1;i>=0;i--){const q=aiQueue[i];if(!want.has(q.k)){aiQueue.splice(i,1);aiBufs.delete(q.k);q.res(null)}}
+    for(const it of its)aiGet(it,false);
+  }).catch(()=>{});
+}
 const ttsAI=()=>voiceEngineId()==="ai";
 // 읽어 주기 창의 AI 부분(성경읽기·카드·통독이 같이 씀). mark = 바뀌었다고 [적용]에 알림
 const aiSeg=(items,cur,pick)=>el("div",{className:"ai-seg",style:"--n:"+Math.min(3,items.length)},...items.map(([v,t])=>el("button",{type:"button",className:"opt"+(cur===v?" on":""),textContent:t,onclick:()=>pick(v)})));

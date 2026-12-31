@@ -236,7 +236,7 @@ async function rcDraw(dir=0){
     el("div",{className:"cbody",onscroll:()=>rcMore()},cin),more,thDiv("rc-guide"),
     thDiv("rc-stairs",...RC.names.map((t,k)=>{const s=thBtn("rc-stair",()=>rcStep(k+1),el("span",{textContent:t}));s.style.setProperty("--h",30+k*10+"px");s.setAttribute("aria-label",`${k+1}계단 ${t}`);return s})),
     el("p",{className:"rc-foot",textContent:"한 계단을 마치면 다음 칸이 열려요 · 옆으로 밀면 다음 구절"}));
-  rcPaintCard();document.fonts?.ready.then(()=>{if(run===rcRun&&R)rcFit()});
+  rcPaintCard();rcWarm();document.fonts?.ready.then(()=>{if(run===rcRun&&R)rcFit()});
 }
 function rcUnlock(k){   // k계단까지 열기(저장)
   const S=rcS;if(k<=S.top||k>RC.steps)return;S.top=k;const D=rcRead(),it=rcPut(D,S.v,R.prog||"mine");if(!it.lv)it.top=k;rcDay(D);rcSave(D);rcStairs();
@@ -248,7 +248,7 @@ function rcStep(k){
   if(!rcS||k>rcS.top)return;rcQuiet();
   if(R.review&&k<RC.steps&&rcS.mode!=="show")rcS.hint=3;   // 복습 중에 아래 계단을 봤으면 힌트를 본 것
   rcS.step=k;rcS.said="";rcS.blank=0;rcS.mode="";rcS.pre="";if(!R.review)rcS.hint=0;
-  const D=rcRead(),it=rcPut(D,rcS.v,R.prog||"mine");if(!it.lv){it.step=k;it.top=rcS.top}rcDay(D);rcSave(D);rcPaintCard();
+  const D=rcRead(),it=rcPut(D,rcS.v,R.prog||"mine");if(!it.lv){it.step=k;it.top=rcS.top}rcDay(D);rcSave(D);rcPaintCard();rcWarm();
 }
 // 어절 나누기 · 가릴 어절 고르기(같은 구절은 늘 같은 차례로 가려짐, 단계가 올라가면 앞 단계 것 + 더)
 const rcWords=t=>t.split(/\s+/).filter(Boolean);
@@ -289,7 +289,7 @@ function rcGuide(){
   if(S.mode==="listen"){g.replaceChildren(t("듣고 있어요. 소리 내어 외워 보세요"),thDiv("rc-bs",btn("그만 듣기",()=>{rcQuiet();S.mode="";rcPaintCard()},"stop"),btn("확인",()=>rcShow(""),"")));return}
   const say=R.review&&k===RC.steps&&S.hint?["","첫 글자 힌트예요","빈칸 힌트예요","전체 글이에요"][S.hint]:RC.guide[k-1];
   if(k===1&&done&&!S.play)g.replaceChildren(t(S.oops?"소리가 안 나오면 눈으로 읽고 넘어가도 돼요":"잘 들으셨어요"),thDiv("rc-bs",btn("한 번 더 듣기",()=>rcPlay(1),"play"),next(true)));
-  else if(k===1)g.replaceChildren(thDiv("rc-play",btn("",()=>rcPlay(),S.play?"stop":"play","round"),thDiv("",t(RC.guide[0]),t(S.play?S.once?"한 번 더 듣는 중":`${S.play} / ${RC.repeat}번째 듣는 중`:`${RC.repeat}번 반복 · 빠르기 ${(st.ttsSpd||1).toFixed(1)}배`,"sub")))),g.querySelector("button").setAttribute("aria-label",S.play?"멈추기":"듣기");
+  else if(k===1)g.replaceChildren(thDiv("rc-play",btn("",()=>rcPlay(),S.play?"stop":"play","round"),thDiv("",t(RC.guide[0]),t(S.play?S.wait?"목소리를 준비하고 있어요…":S.once?"한 번 더 듣는 중":`${S.play} / ${RC.repeat}번째 듣는 중`:`${RC.repeat}번 반복 · 빠르기 ${(st.ttsSpd||1).toFixed(1)}배`,"sub")))),g.querySelector("button").setAttribute("aria-label",S.play?"멈추기":"듣기");
   else if(k===3)g.replaceChildren(t(say),thDiv("rc-bs",btn(S.blank<RC.blank.length-1?"더 가리기":"조금만 가리기",()=>{S.blank=(S.blank+1)%RC.blank.length;rcPaintCard()}),next(S.blank===RC.blank.length-1)));
   else if(k===2){const ear=listenReady();g.replaceChildren(t(S.said||say),thDiv("rc-bs",...(ear?[btn(S.said?"한 번 더 읽기":"읽으며 확인",rcListen,"mic",S.said?"":"main")]:[]),next(!ear||!!S.said)))}
   else if(k===4)g.replaceChildren(t(say),thDiv("rc-bs",next(true)));
@@ -315,12 +315,15 @@ function rcMore(){
 addEventListener("resize",()=>{if(R)rcFit()});
 
 // 1계단 듣기: AI 낭독(안 받았으면 기기 음성)으로 RC.repeat번, 사이 1초
+const rcRefs=S=>S.texts.map((t,i)=>t?[S.v.b,S.v.c,S.v.v1+i]:0).filter(Boolean);
+// 1계단은 어차피 들을 것이니 카드를 여는 순간 소리를 만들어 둠(제이쌤 2026-12-31). 카드가 뜨는 움직임이 끝난 뒤에
+function rcWarm(){const S=rcS;clearTimeout(S.w);if(S.step===1)S.w=setTimeout(()=>{if(rcS===S&&S.step===1&&!S.play&&R)ttsWarmList(rcRefs(S))},300)}
 // 다 들으면 [한 번 더 듣기 | 다음 단계로](제이쌤 2026-12-31). once = 한 번만 더
 async function rcPlay(once=0){
   const S=rcS;if(S.play){rcQuiet();rcGuide();return}
   const oops=()=>{S.oops=1;S.top=Math.max(S.top,2);rcStairs();rcGuide()};   // 소리를 못 내는 폰도 막히지 않게
   if(!ttsReady()){toast("이 브라우저는 소리 내어 읽기를 못 해요");oops();return}
-  S.once=once;S.oops=0;
+  S.once=once;S.oops=0;S.wait=0;
   const run=rcRun;S.play=1;rcGuide();
   const web=ttsAI()&&!(await ttsPack.have());if(run!==rcRun||!S.play)return;
   const vs=S.texts.map((t,i)=>t?S.v.v1+i:-1).filter(v=>v>=0);let i=0;
@@ -332,6 +335,7 @@ async function rcPlay(once=0){
     ttsWebOnly=web;try{ttsPlay("ko",S.v.b,S.v.c,vs[i++],next,e=>{if(rcS===S&&S.play){rcQuiet();ttsFailToast(e);oops()}})}finally{ttsWebOnly=false}
   };
   next();
+  if(!web&&ttsAI()){const look=()=>{if(rcS!==S||!S.play)return;const w=ttsLen()===0?1:0;if(w!==S.wait){S.wait=w;rcGuide()}setTimeout(look,150)};setTimeout(look,150)}   // 아직 만드는 중이면 그렇다고 알려 줌
 }
 /* 2계단 [읽으며 확인]은 글을 보며 읽고 들린 낱말이 금빛, 다 읽으면 3계단이 열림(제이쌤 2026-12-31). 5계단 [말하기로 확인]: 듣기(js/voice.js) → 맞추기(js/voice-follow.js, 통독과 같은 숫자) → 들린 낱말이 금빛 → 끝까지 외우면 [기억남]이 눌린 채로 */
 function rcListen(){
@@ -487,7 +491,7 @@ function rcHush(){   // 다른 화면의 자동넘김·읽어주기·음성인�
 }
 let rcAfter=null;
 async function rcOpen(review,after=null){
-  rcAfter=after;rcHush();rcEl.classList.add("on");rcEl.scrollTop=0;rcTheme();rcPaint();
+  rcAfter=after;rcHush();rcEl.classList.add("on");rcEl.scrollTop=0;rcTheme();rcPaint();ttsWarm();   // AI 엔진은 암송 첫 화면에서 미리 켜 둠
   if(!rcProgs?.length){await rcLoadProgs();if(rcEl.classList.contains("on"))rcPaint()}
   if(review===true)rcReview();
 }
