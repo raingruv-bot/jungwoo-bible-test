@@ -111,7 +111,7 @@ function scDay(s,D,daily=true){
 }
 const scDots=its=>{const c=[...new Set(its.map(i=>SC_TAG[i.k][1]))].slice(0,3);return el("span",{className:"dots",ariaHidden:"true"},...c.map(x=>el("i",{style:"background:"+x})))};
 function scItem(i){
-  const b=fsBtn("sc-it",i.go,el("span",{className:"tag",style:"background:"+SC_TAG[i.k][1],textContent:SC_TAG[i.k][0]}),el("span",{className:"tx",textContent:i.text}),...(i.time?[el("b",{textContent:scTime(i.time)})]:[]));b.dataset.k=i.k;return b;
+  const b=fsBtn("sc-it",i.go,el("span",{className:"tag",style:"background:"+SC_TAG[i.k][1],textContent:SC_TAG[i.k][0]}),el("span",{className:"tx",textContent:i.text}),...(i.time?[el("b",{textContent:hmTime(i.time)})]:[]));b.dataset.k=i.k;return b;
 }
 
 /* ── ④ 메인 ── */
@@ -156,7 +156,7 @@ function scPaint(){
 let scSheetKind="";   // "" | ask | add | one
 function scUp(kind,name,...kids){scSheetKind=kind;scSheet.className="ol-sheet "+kind;scSheet.setAttribute("aria-label",name);scSheet.replaceChildren(el("i",{className:"grab"}),...kids);scSheet.style.transform="";scShade.classList.add("on");scSheet.scrollTop=0}
 function scDown(){scShade.classList.remove("on");scSheet.replaceChildren();scSheet.style.transform="";scSheetKind=""}
-const scSaid=(t)=>el("div",{className:"sc-say"},oneul("face"),el("h2",{textContent:t}));
+const scSaid=(t)=>el("div",{className:"sc-say"},oneul("face","wait"),el("h2",{textContent:t}));
 function scAsk(){   // 여쭙기: 처음 한 번만
   scUp("ask","예배 스케줄 여쭙기",el("div",{className:"ol-tape pink"}),scSaid("참석하시는 예배 스케줄을 여쭤봐도 될까요?"),
     el("p",{textContent:"알려 주시면 예배 드리는 날을 일정에 미리 넣어 드릴게요. 이 폰 안에만 저장돼요."}),
@@ -246,7 +246,7 @@ const scPicked=()=>({services:W.days.length?SC_KEYS.filter(d=>W.days.includes(d)
   serve:W.has?W.serve.map(({label,days,time})=>({label,days:SC_KEYS.filter(k=>days.includes(k)),time})):[]});
 function scSavePage(){
   const P=scPicked(),rows=SC_DAYS.map(([d,t])=>[d,t,[...P.services.filter(v=>v.day===d).map(v=>["예배",v]),...P.serve.filter(v=>v.days.includes(d)).map(v=>[SC_TAG[scServeTag(v.label)][0],v])].sort((a,b)=>a[1].time.localeCompare(b[1].time))]).filter(r=>r[2].length);
-  return [el("div",{className:"sc-say"},oneul("face"),el("div",{},el("h2",{textContent:"이렇게 넣어 둘게요"}),el("p",{textContent:"매주 이 요일에 일정으로 보여 드려요"}))),el("h1",{className:"s"},el("mark",{textContent:"매주 일정"})),
+  return [el("div",{className:"sc-say"},oneul("face","joy"),el("div",{},el("h2",{textContent:"이렇게 넣어 둘게요"}),el("p",{textContent:"매주 이 요일에 일정으로 보여 드려요"}))),el("h1",{className:"s"},el("mark",{textContent:"매주 일정"})),
     ...(rows.length?rows.map(([d,t,L])=>el("div",{className:"ol-day wk"+(d==="sun"||d==="sat"?" "+d:"")},el("div",{className:"dt"},el("b",{textContent:d==="sun"?"주일":t})),el("div",{className:"its"},...L.map(([g,v])=>el("div",{className:"sc-it"},el("span",{className:"tag",style:"background:"+Object.values(SC_TAG).find(x=>x[0]===g)[1],textContent:g}),el("span",{className:"tx",textContent:v.label}),el("b",{textContent:scTime(v.time)}))))))
       :[el("p",{className:"ol-empty",textContent:"아직 넣을 일정이 없어요. 언제든 [예배·봉사 설정]에서 넣을 수 있어요."})]),
     el("div",{className:"fs-note"},fsHtml("ic",'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M10 18h4"/></svg>'),el("p",{textContent:"이 폰 안에만 저장돼요. 폰을 바꿀 땐 '기록 내보내기'에 함께 담겨요."})),

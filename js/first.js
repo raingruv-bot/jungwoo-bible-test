@@ -6,12 +6,13 @@
      폰 안에만 저장하고 어디로도 보내지 않아요. church는 나중에 '교회 맞춤' 기능에서 다시 쓸 수 있게 남겨 둠. 모양은 css/first.css */
 
 /* ── ① ── */
-const ONEUL_IMG="";   // 오늘이 그림이 생기면 여기에 주소("img/oneul.webp?v=1", 바탕이 투명한 그림) + sw.js 목록에 한 줄. 비어 있으면 금빛 동그라미
+// 오늘이 그림 세 장(제이쌤 그림에서 바탕만 지움, 2026-12-31): hi 인사 · wait 두 손 모으고 기다림 · joy 기뻐함. 그림을 바꾸면 여기와 sw.js의 ?v=를 같이 올릴 것
+const ONEUL_IMG=k=>`img/oneul/${k}.webp?v=1`;
 const PF_TITLES=["성도","집사","권사","장로","전도사","목사","사모","청년","학생"],PF_PLAIN=["청년","학생"];   // PF_PLAIN = '님'을 안 붙이는 직분
 const PF_NAME_MAX=12;
 const fsBtn=(cls,fn,...kids)=>el("button",{type:"button",className:cls,onclick:fn},...kids);
 const fsHtml=(cls,html)=>el("span",{className:cls,innerHTML:html});
-const oneul=cls=>ONEUL_IMG?el("img",{className:"oneul "+cls,src:ONEUL_IMG,alt:"오늘이"}):el("i",{className:"oneul blank "+cls,ariaHidden:"true"});
+const oneul=(cls,k="hi")=>el("img",{className:"oneul "+cls,src:ONEUL_IMG(k),alt:"오늘이",draggable:false});
 const FS_GRAPE='<svg class="stk" viewBox="0 0 30 34" aria-hidden="true"><g stroke="#fff" stroke-width="2.2" paint-order="stroke"><path d="M15 6c2-4 6-5 9-4-1 4-5 5-9 4z" fill="#8aa05a"/><circle cx="9" cy="12" r="4.2" fill="#d9b45a"/><circle cx="17" cy="12" r="4.2" fill="#d9b45a"/><circle cx="13" cy="19" r="4.2" fill="#c9a24a"/><circle cx="21" cy="19" r="4.2" fill="#c9a24a"/><circle cx="17" cy="26" r="4.2" fill="#b88f3c"/></g></svg>';
 const FS_STAR='<svg class="stk" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.6 7.6 8.2.9-6.1 5.6 1.7 8.1L16 21.2l-7.4 4 1.7-8.1-6.1-5.6 8.2-.9z" fill="#f6c453" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/></svg>';
 // [−][+]: 한 번 누르면 한 칸, 길게 누르면 빨리 넘어감(일정관리의 시간·날짜가 씀)
@@ -136,7 +137,8 @@ const HM_NAV=[
 const hmNav=el("nav",{className:"hm-nav"},...HM_NAV.map(([name,t,fn,svg],i)=>{const b=fsBtn(i===2?"mid":"",fn,fsHtml("ic",`<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`),el("span",{textContent:t}));b.setAttribute("aria-label",name);b.dataset.go=["find","tong","read","recite","sched"][i];return b}));
 scrollHint(hmIn,{top:false});scrollHint(oi,{top:false});   // 더있어요 신호: 아래로 더 있으면 맨 아래가 흐려짐
 hmNav.setAttribute("aria-label","아래 메뉴");
-hm.append(el("div",{className:"ol-paper hm-paper"},el("div",{className:"ol-tape stripe"}),hmIn,hmNav));document.body.append(hm);
+const hmPeek=oneul("hm-peek");   // 종이 뒤에서 빼꼼. 오늘 통독을 마치면 기뻐하는 모습으로(hmPaint)
+hm.append(el("div",{className:"ol-paper hm-paper"},hmPeek,hmIn,hmNav));document.body.append(hm);
 const hmOn=()=>hm.classList.contains("on");
 const hmDate=s=>{const [y,m,d]=s.split("-").map(Number);return {y,m,d,w:(new Date(y,m-1,d).getDay()+6)%7}};   // w: 월 0 … 주일 6
 const HM_W=["월","화","수","목","금","토","주일"],hmWk=w=>w===6?" sun":w===5?" sat":"";   // 주일 = 붉은색, 토요일 = 청록색(css .sun/.sat)
@@ -151,8 +153,8 @@ function hmQt(t){
 }
 // 그날(k일 뒤)의 넣은 일정 줄: 예배·봉사는 k 3까지, 생일·약속 등은 previewDays까지(그날 = 0). 누르면 일정관리의 그날로
 const hmSched=(s,k,D)=>scDay(s,D,"set").filter(i=>k<=(i.pre??3)).map(i=>hmEv({...i,go:()=>scOpen(false,s)},!k));
-// 일정 한 줄(2026-12-31 제이쌤 "봉사·예배도 한 줄로"): 오늘 것은 꼬리표까지, 앞날 것은 색 막대 + 이름 + 시간("오후 7시")
-const hmTime=s=>scTime(s).replace(":00","시");
+// 일정 한 줄(2026-12-31 제이쌤 "봉사·예배도 한 줄로"): 오늘 것은 꼬리표까지, 앞날 것은 색 막대 + 이름 + 시간("pm7:00")
+const hmTime=s=>{const [h,m]=s.split(":");return `${h<12?"am":"pm"}${h%12||12}:${m}`};   // "pm11:00"
 function hmEv(i,tag){
   const [name,color]=SC_TAG[i.k],b=fsBtn("hm-ev",i.go,tag?el("span",{className:"tag",style:"background:"+color,textContent:name}):el("i",{style:"background:"+color}),el("span",{className:"tx",textContent:i.text}),...(i.time?[el("b",{textContent:hmTime(i.time)})]:[]));
   b.dataset.k=i.k;b.setAttribute("aria-label",[name,i.text,i.time?scTime(i.time):""].filter(Boolean).join(", "));return b;
@@ -174,27 +176,27 @@ async function hmPaint(){
   const run=++hmRun,t=rcDate(),{y,m,d}=hmDate(t),plans=(tongAll=tongLoad()).active,D=rcRead(),due=rcDue(D).length,out=[];
   // 앗, 아직 못 한 것: 어제 쉰 통독 · 날이 지난 암송 복습(없으면 칸도 없음)
   const y1=rcPlus(t,-1),md=s=>{const x=hmDate(s);return `${x.m}/${x.d}`},late=[],sch=scRead();
-  // 맨 윗줄: "양정우 선교사님의 / 오늘        2026년(줄 바꿈)12월 31일 (목)"(날짜는 오른쪽 끝, 2026-12-31 제이쌤)
-  out.push(el("div",{className:"hm-top"},el("p",{textContent:callName()+"의"}),el("h1",{},el("span",{textContent:"오늘"}),el("small",{},`${y}년`,el("br"),`${m}월 ${d}일 (${HM_W[hmDate(t).w]})`))));
+  // 맨 윗줄(2026-12-31 제이쌤 '나안'): 날짜 / (작게) 양정우 선교사님의 (크게) 오늘 / 짧은 금색 선, 모두 가운데. 오늘이는 종이 위로 빼꼼(.hm-peek)
+  out.push(el("div",{className:"hm-top"},el("small",{textContent:`${y}년 ${m}월 ${d}일 (${HM_W[hmDate(t).w]})`}),el("h1",{},el("span",{textContent:callName()+"의"})," ",el("b",{textContent:"오늘"}))));
   for(const e of plans)if(e.start<=y1&&!e.done.includes(y1)&&!e.done.includes(t))late.push([md(y1)+" 통독",`${tongProg(e.pid).title}, 오늘 이어서`,"읽기 ›",()=>tongVisit(e.pid)]);
   const over=rcOver(D,t).filter(i=>i.due<t);
   if(over.length)late.push([md(over[0].due)+" 암송",`복습 ${rcRef(over[0])}${over.length>1?` 외 ${over.length-1}`:""}`,"복습 ›",()=>rcOpen(true,hmShow)]);
   if(late.length)out.push(el("section",{className:"hm-late",ariaLabel:"아직 못 한 것"},el("div",{className:"ol-tape blue"}),el("div",{className:"torn"},el("h2",{textContent:`앗, 아직 못 한 것 ${late.length}`}),
     ...late.map(([a,b,c,fn])=>fsBtn("",fn,el("span",{},el("b",{textContent:a}),` · ${b}`),el("i",{textContent:c}))))));
   // 오늘 일정: 예배·봉사·모임·약속·생일(2026-12-31 제이쌤 — 넣은 일정이 첫 화면에도 바로 보이게). 통독·암송은 아래 카드로
-  const today=hmSched(t,0,sch);if(today.length)out.push(el("section",{className:"hm-sched",ariaLabel:"오늘 일정"},el("h2",{textContent:"오늘 일정"}),...today));
+  const today=hmSched(t,0,sch);if(today.length)out.push(el("section",{className:"hm-sched",ariaLabel:"오늘 일정"},el("h2",{textContent:"일정"}),el("div",{className:"its"},...today)));
   const dd=ddRow();if(dd)out.push(dd);   // 디데이 한 줄(js/sched.js)
   // 오늘 받을 열매
   // 오늘 통독·오늘의 말씀은 작게(2026-12-31 제이쌤: 설명 없이 [더 읽기]와 "시편 23:5"만, 읽을 사람은 눌러서)
   const [e,...more]=plans,did=e?.done.includes(t),begun=e&&(e.done.length||tongGot(e)>0);
   const card=fsBtn("hm-card "+(!e?"invite":did?"done":"glow"),()=>tongVisit(e?.pid),el("small",{textContent:did?"오늘 통독 ✓":"오늘 통독"}),el("strong",{textContent:!e?"시작해 볼까요?":begun?"더 읽기 ›":"읽기 ›"}));
   if(e)card.setAttribute("aria-label",`오늘 통독, ${tongRange(tongPortion(e))}${did?", 오늘 분량을 마쳤어요":""}, ${begun?"더 읽기":"읽기"}`);
-  card.dataset.pid=e?.pid||"";
-  const qRef=el("strong",{textContent:"…"}),qt=fsBtn("hm-qt",()=>{},el("span",{className:"ol-tape"}),el("small",{textContent:"오늘의 말씀"}),qRef);
-  const rec=el("div",{className:"hm-rec"});
-  out.push(el("section",{className:"hm-today",ariaLabel:"오늘 받을 열매"},el("div",{className:"hm-h"},fsHtml("ic",FS_GRAPE),el("h2",{},el("mark",{textContent:"오늘 받을 열매"}))),
-    el("div",{className:"hm-2"},card,qt),
-    ...more.map(x=>hmRow(FS_GRAPE,"",`${tongProg(x.pid).title}${x.done.includes(t)?" ✓":""} · 더 읽기`,()=>tongVisit(x.pid),"s")),rec));
+  card.dataset.pid=e?.pid||"";const face=ONEUL_IMG(did?"joy":"hi");if(hmPeek.getAttribute("src")!==face)hmPeek.src=face;
+  const qRef=el("strong",{textContent:"…"}),qt=fsBtn("hm-qt",()=>{},el("small",{textContent:"오늘의 말씀"}),qRef);
+  // 오늘 통독 | 오늘 암송 한 줄, 그 아래 오늘의 말씀 한 줄(2026-12-31 제이쌤: '오늘 받을 열매' 제목은 뺌)
+  const rec=fsBtn("hm-rec",()=>rcOpen(due>0,hmShow),el("small"),el("strong"));
+  out.push(el("section",{className:"hm-today",ariaLabel:"오늘 통독, 암송, 말씀"},el("div",{className:"hm-2"},card,rec),
+    ...more.map(x=>hmRow(FS_GRAPE,"",`${tongProg(x.pid).title}${x.done.includes(t)?" ✓":""} · 더 읽기`,()=>tongVisit(x.pid),"s")),qt));
   // 다가오는 일정: 예배·봉사·통독·암송은 사흘 앞까지, 넣은 일정은 '미리 보여 주기'에서 고른 날부터(길게는 이레 앞)
   const soon=[1,2,3,4,5,6,7].map(k=>{
     const s=rcPlus(t,k),x=hmDate(s),its=[],evs=hmSched(s,k,sch);
@@ -203,12 +205,14 @@ async function hmPaint(){
     const r=D.items.filter(i=>i.lv>0&&i.due===s);if(r.length)its.push(hmSq(FS_STAR,"암",`암송 복습, ${rcRef(r[0])}${r.length>1?` 외 ${r.length-1}`:""}`,()=>rcOpen(false,hmShow)));}
     its.push(...evs);
     return its.length?el("div",{className:"ol-day"+hmWk(x.w)},el("div",{className:"dt"},el("b",{textContent:`${x.m}/${x.d}`}),el("span",{textContent:HM_W[x.w]})),el("div",{className:"its"},...its)):null}).filter(Boolean);
-  out.push(el("section",{className:"hm-soon",ariaLabel:"다가오는 일정"},el("h2",{textContent:"다가오는 일정"}),...(soon.length?soon:[el("p",{className:"ol-empty",textContent:"통독이나 암송을 시작하거나 일정을 넣으면 여기에 보여요."})])));
+  out.push(el("section",{className:"hm-soon",ariaLabel:"내일부터의 일정"},el("h2",{textContent:"내일부터는…"}),...(soon.length?soon:[el("p",{className:"ol-empty",textContent:"통독이나 암송을 시작하거나 일정을 넣으면 여기에 보여요."})])));
   const y0=hmIn.scrollTop;hmIn.replaceChildren(...out);hmIn.scrollTop=y0;
   // 암송 목록과 말씀 글은 받아 와서 채움
   const recPaint=()=>{
     const n=hmNew(rcRead(),rcToday()),bits=[due?`복습 ${due}구절`:"",n?`새 구절 ${n}`:""].filter(Boolean),did=D.days.includes(rcToday());
-    rec.replaceChildren(hmRow(FS_STAR,due?`오늘 암송 · 별 ${due}개가 떠올랐어요`:did&&!bits.length?"오늘 암송 ✓":"오늘 암송",bits.join(" · ")||(did?"오늘 암송을 마쳤어요":D.items.length?"오늘은 복습할 말씀이 없어요":"외울 말씀을 골라 볼까요?"),()=>rcOpen(due>0,hmShow)))};
+    rec.classList.toggle("glow",due>0);rec.firstChild.textContent=did&&!bits.length?"오늘 암송 ✓":"오늘 암송";
+    rec.lastChild.textContent=due?`별 ${due}개 복습 ›`:n?`새 구절 ${n} ›`:D.items.length?"둘러보기 ›":"골라 볼까요?";
+    rec.setAttribute("aria-label","오늘 암송, "+(bits.join(", ")||(did?"오늘 암송을 마쳤어요":D.items.length?"오늘은 복습할 말씀이 없어요":"외울 말씀 고르기")))};
   recPaint();
   if(!rcProgs?.length)await rcLoadProgs();
   if(run!==hmRun)return;
