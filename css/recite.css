@@ -40,7 +40,7 @@
 .cko .w.hid.peek{color:inherit;background:rgba(255,246,214,.8)}
 .cko.rc-first{letter-spacing:.02em}
 .cko.rc-veil .w{color:transparent;text-shadow:none;border-bottom:2px dotted #c9a24e88;transition:color .25s}
-.cko.rc-veil .w.lit{color:#a8720a;border-color:transparent;text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 20px #ffe9a8,0 0 34px #ffdc80}
+.cko .w{transition:color .25s}.cko .w.lit{color:#a8720a;border-color:transparent;text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 20px #ffe9a8,0 0 34px #ffdc80}
 .rc-dot3{font-size:1.4em;letter-spacing:.3em;text-indent:.3em;color:#8d713a}
 #rc-card .cmore{z-index:3}
 .rc-guide{position:relative;z-index:3;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:78px;padding:2px 14px 12px;text-align:center;color:#3b2a12;font:700 14.5px/1.35 var(--ui);text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 18px #fff;word-break:keep-all}
@@ -56,6 +56,8 @@
 .rc-stairs{position:relative;z-index:2;flex:none;display:flex;align-items:flex-end;border-bottom:3px solid #5b421c;filter:drop-shadow(0 -3px 8px rgba(80,55,15,.28))}
 #rc-card button.rc-stair{position:relative;flex:1;min-width:0;height:var(--h);min-height:0;padding:7px 0 0;display:flex;align-items:flex-start;justify-content:center;border:0;border-radius:0;transform:none;filter:none;
  background:linear-gradient(#fff3c8,#eccf86 6px,#a87f3a 7px,#8b6529 55%,#5f431b);box-shadow:inset -1px 0 0 rgba(70,45,10,.45),inset 1px 0 0 rgba(255,236,180,.35);font:800 12.5px/1.2 var(--ui)}
+#rc-card button.rc-stair:disabled{opacity:1;cursor:default}.rc-stair:disabled span{opacity:.42}   /* 아직 안 열린 계단(판은 그대로 두고 글자만 흐리게 — 판까지 비치면 뒤 그림이 보여 구멍 난 것 같음) */
+#rc-card button.rc-stair:disabled{background:linear-gradient(#d8ccb0,#b9a988 6px,#7d6b4a 7px,#66563a 55%,#483a22)}
 .rc-stair::after{content:"";position:absolute;inset:-14px 0 0}   /* 낮은 칸도 누르기 쉽게 */
 .rc-stair span{position:relative;z-index:1;margin-top:3px;color:#fff;-webkit-text-stroke:3px #4a300d;paint-order:stroke fill;text-shadow:0 2px 3px rgba(30,15,0,.75);white-space:nowrap}
 #rc-card button.rc-stair.on{z-index:1;background:linear-gradient(#fffbe6,#ffe9a6 6px,#d9ab4c 7px,#b98a35 55%,#7c5822)}

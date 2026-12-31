@@ -71,17 +71,18 @@ function rcGrade(D,it,r,t=rcToday()){
   it.hist=[...it.hist,{d:t,r}].slice(-20);
   if(!it.lv){   // 처음 외우는 중
     if(r==="ok"){it.lv=1;it.due=rcPlus(t,RC.gaps[0]);it.step=RC.steps;if(!it.first){it.first=t;out.star=true}}
-    else it.step=r==="miss"?1:RC.steps;
+    else{it.step=r==="miss"?1:RC.steps;it.top=it.step}
     return out;
   }
   it.lv=Math.max(1,Math.min(RC.gaps.length,it.lv+(r==="ok"?1:r==="miss"?-1:0)));it.due=rcPlus(t,RC.gaps[it.lv-1]);if(r==="miss")it.again=t;else delete it.again;return out;
 }
+const rcTop=it=>!it?1:it.lv?RC.steps:Math.min(RC.steps,Math.max(it.top||1,it.step||1));   // 열린 계단(여기까지 누를 수 있음): 한 계단을 마쳐야 다음 칸이 열림. 다 외운 구절은 모두
 // 얼마나 뒤로 밀렸나 0(방금)~1: 기억이 옅어지는 셈(p = 2^(-지난 날/간격), Settles·Meeder 2016). 오래 외운 것일수록 천천히 밀림
 const rcFar=(i,t=rcToday())=>1-2**(-Math.max(0,rcDays(i.last||t,t))/RC.gaps[Math.max(1,i.lv)-1]);
 // 내 기록 가져오기(js/backup.js): 구절마다 더 많이 외운 쪽(lv 큰 쪽, 같으면 last가 늦은 쪽)
 function rcMerge(a,b){
   const A=rcClean(a),B=rcClean(b),m=new Map(A.items.map(i=>[i.id,i]));
-  for(const i of B.items){const o=m.get(i.id);if(!o||i.lv>o.lv||i.lv===o.lv&&(i.last||"")>(o.last||""))m.set(i.id,i)}
+  for(const i of B.items){const o=m.get(i.id);if(!o||i.lv>o.lv||i.lv===o.lv&&(i.last||"")>(o.last||""))m.set(i.id,i);if(o&&!i.lv&&!o.lv)m.get(i.id).top=Math.max(rcTop(i),rcTop(o))}
   const u=k=>[...new Set([...A[k],...B[k]])].sort().slice(-400),s=[A.streak,B.streak].sort((x,y)=>(y.upto||"")>(x.upto||"")?1:(y.upto||"")<(x.upto||"")?-1:y.n-x.n)[0];
   return {...B,...A,items:[...m.values()],days:u("days"),rest:u("rest"),progs:{...B.progs,...A.progs},streak:s};
 }
@@ -221,7 +222,7 @@ async function rcDraw(dir=0){
   rcQuiet();const run=++rcRun,v=R.list[R.i],{b,c,v1,v2}=v;
   if(!data.ko[b]){try{await book("ko",b)}catch{toast("본문을 불러오지 못했어요. 인터넷을 확인해 주세요");rcCardClose();return}if(run!==rcRun||!R)return}
   const D=rcRead(),it=rcHas(D,v),texts=[];for(let x=v1;x<=v2;x++){const t=String(data.ko[b][c][x]||"");texts.push(ttsSkip(t)?"":t)}
-  rcS={v,lv:it?.lv||0,due:it?.due,texts,step:R.review||it?.lv?RC.steps:it?.step||1,blank:0,hint:0,mode:"",pre:""};
+  rcS={v,lv:it?.lv||0,due:it?.due,texts,step:R.review||it?.lv?RC.steps:it?.step||1,top:R.review?RC.steps:rcTop(it),blank:0,hint:0,mode:"",pre:""};
   if(rcCardEl.dataset.bk!==String(b)||!rcCardEl.firstChild){
     rcCardEl.dataset.bk=b;rcCardEl.style.setProperty("--card-background",`url("${new URL(CARD_BACKGROUNDS[b],location.href)}")`);
   }
@@ -234,14 +235,20 @@ async function rcDraw(dir=0){
     thDiv("cref",el("span",{className:"ct",textContent:rcKo(v)}),el("small",{textContent:`${EN[b]} ${c+1}:${v1+1}${v2>v1?"–"+(v2+1):""}`})),
     el("div",{className:"cbody",onscroll:()=>rcMore()},cin),more,thDiv("rc-guide"),
     thDiv("rc-stairs",...RC.names.map((t,k)=>{const s=thBtn("rc-stair",()=>rcStep(k+1),el("span",{textContent:t}));s.style.setProperty("--h",30+k*10+"px");s.setAttribute("aria-label",`${k+1}계단 ${t}`);return s})),
-    el("p",{className:"rc-foot",textContent:"계단을 눌러 오르내려요 · 카드를 옆으로 밀면 다음 구절"}));
+    el("p",{className:"rc-foot",textContent:"한 계단을 마치면 다음 칸이 열려요 · 옆으로 밀면 다음 구절"}));
   rcPaintCard();document.fonts?.ready.then(()=>{if(run===rcRun&&R)rcFit()});
 }
+function rcUnlock(k){   // k계단까지 열기(저장)
+  const S=rcS;if(k<=S.top||k>RC.steps)return;S.top=k;const D=rcRead(),it=rcPut(D,S.v,R.prog||"mine");if(!it.lv)it.top=k;rcDay(D);rcSave(D);rcStairs();
+}
+function rcStairs(){   // 계단 모양: 지금 칸은 빛나고, 아직 안 열린 칸은 흐리게·못 누름
+  const S=rcS;rcCardEl.querySelectorAll(".rc-stair").forEach((s,j)=>{s.classList.toggle("on",j+1===S.step);s.disabled=j+1>S.top;s.setAttribute("aria-current",j+1===S.step?"step":"false")});
+}
 function rcStep(k){
-  if(!rcS)return;rcQuiet();
+  if(!rcS||k>rcS.top)return;rcQuiet();
   if(R.review&&k<RC.steps&&rcS.mode!=="show")rcS.hint=3;   // 복습 중에 아래 계단을 봤으면 힌트를 본 것
-  rcS.step=k;rcS.blank=0;rcS.mode="";rcS.pre="";if(!R.review)rcS.hint=0;
-  const D=rcRead(),it=rcPut(D,rcS.v,R.prog||"mine");if(!it.lv)it.step=k;rcDay(D);rcSave(D);rcPaintCard();
+  rcS.step=k;rcS.said="";rcS.blank=0;rcS.mode="";rcS.pre="";if(!R.review)rcS.hint=0;
+  const D=rcRead(),it=rcPut(D,rcS.v,R.prog||"mine");if(!it.lv){it.step=k;it.top=rcS.top}rcDay(D);rcSave(D);rcPaintCard();
 }
 // 어절 나누기 · 가릴 어절 고르기(같은 구절은 늘 같은 차례로 가려짐, 단계가 올라가면 앞 단계 것 + 더)
 const rcWords=t=>t.split(/\s+/).filter(Boolean);
@@ -253,7 +260,7 @@ const rcChosung=t=>rcWords(t).map(w=>{const m=/[가-힣]/.exec(w);return m?"ㄱ�
 function rcPaintCard(){
   const S=rcS,k=S.step,box=rcPal(),many=S.texts.length>1;
   // 어떻게 보일지: full 다 보임 · dim 흐리게 · blank 빈칸 · first 첫 글자 · none 숨김 · veil 듣는 중(들린 낱말만)
-  const view=S.mode==="show"?"full":S.mode==="listen"?"veil":k===1?"dim":k===2?"full":k===3?"blank":k===4?"first":["none","first","blank","full"][S.hint];
+  const view=S.mode==="show"?"full":S.mode==="listen"&&k===RC.steps?"veil":k===1?"dim":k===2?"full":k===3?"blank":k===4?"first":["none","first","blank","full"][S.hint];
   box.className="cko rc-"+view;box.textContent="";
   if(view==="none")box.append(el("span",{className:"rc-dot3",textContent:"· · ·"}));
   else{
@@ -264,7 +271,7 @@ function rcPaintCard(){
         i++;box.append(s," ")}});
   }
   rcCardEl.querySelector(".rc-no").textContent=`${k}/${RC.steps}`;
-  rcCardEl.querySelectorAll(".rc-stair").forEach((s,j)=>{s.classList.toggle("on",j+1===k);s.setAttribute("aria-current",j+1===k?"step":"false")});
+  rcStairs();
   rcGuide();rcFit();
 }
 const RC_IC={play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>',
@@ -277,10 +284,15 @@ function rcGuide(){
     const L=S.lv?[["ok","기억남",early?"복습 날 그대로":after(gap(1))+" 다시"],["meh","헷갈림",early?"복습 날 그대로":after(gap(0))+" 다시"],["miss","잊음","오늘 한 번 더"]]:[["ok","기억남","내일 다시"],["meh","헷갈림","오늘 한 번 더"],["miss","잊음","처음 계단부터"]];
     g.replaceChildren(t(S.pre==="ok"?"다 떠올리셨어요!":"얼마나 떠올랐나요?"),thDiv("rc-gr",...L.map(([r,a,b])=>{const x=thBtn("rc-b g-"+r+(S.pre===r?" on":""),()=>{if(S.pre){S.pre=r;rcGuide()}else rcDone(r)},el("b",{textContent:a}),el("small",{textContent:b}));x.setAttribute("aria-pressed",String(S.pre===r));return x})),
       ...(S.pre?[btn("이대로 저장",()=>rcDone(S.pre),"","main")]:[]));return}
+  const done=S.top>k,next=main=>btn("다음 단계로",()=>{rcUnlock(k+1);rcStep(k+1)},"",main?"main":"");
+  if(S.mode==="listen"&&k<RC.steps){g.replaceChildren(t("듣고 있어요. 소리 내어 읽어 보세요"),thDiv("rc-bs",btn("그만 읽기",()=>{rcQuiet();S.mode="";rcPaintCard()},"stop")));return}
   if(S.mode==="listen"){g.replaceChildren(t("듣고 있어요. 소리 내어 외워 보세요"),thDiv("rc-bs",btn("그만 듣기",()=>{rcQuiet();S.mode="";rcPaintCard()},"stop"),btn("확인",()=>rcShow(""),"")));return}
   const say=R.review&&k===RC.steps&&S.hint?["","첫 글자 힌트예요","빈칸 힌트예요","전체 글이에요"][S.hint]:RC.guide[k-1];
-  if(k===1)g.replaceChildren(thDiv("rc-play",btn("",rcPlay,S.play?"stop":"play","round"),thDiv("",t(RC.guide[0]),t(S.play?`${S.play} / ${RC.repeat}번째 듣는 중`:`${RC.repeat}번 반복 · 빠르기 ${(st.ttsSpd||1).toFixed(1)}배`,"sub")))),g.querySelector("button").setAttribute("aria-label",S.play?"멈추기":"듣기");
-  else if(k===3)g.replaceChildren(t(say),thDiv("rc-bs",btn(S.blank<RC.blank.length-1?"더 가리기":"조금만 가리기",()=>{S.blank=(S.blank+1)%RC.blank.length;rcPaintCard()})));
+  if(k===1&&done&&!S.play)g.replaceChildren(t(S.oops?"소리가 안 나오면 눈으로 읽고 넘어가도 돼요":"잘 들으셨어요"),thDiv("rc-bs",btn("한 번 더 듣기",()=>rcPlay(1),"play"),next(true)));
+  else if(k===1)g.replaceChildren(thDiv("rc-play",btn("",()=>rcPlay(),S.play?"stop":"play","round"),thDiv("",t(RC.guide[0]),t(S.play?S.once?"한 번 더 듣는 중":`${S.play} / ${RC.repeat}번째 듣는 중`:`${RC.repeat}번 반복 · 빠르기 ${(st.ttsSpd||1).toFixed(1)}배`,"sub")))),g.querySelector("button").setAttribute("aria-label",S.play?"멈추기":"듣기");
+  else if(k===3)g.replaceChildren(t(say),thDiv("rc-bs",btn(S.blank<RC.blank.length-1?"더 가리기":"조금만 가리기",()=>{S.blank=(S.blank+1)%RC.blank.length;rcPaintCard()}),next(S.blank===RC.blank.length-1)));
+  else if(k===2){const ear=listenReady();g.replaceChildren(t(S.said||say),thDiv("rc-bs",...(ear?[btn(S.said?"한 번 더 읽기":"읽으며 확인",rcListen,"mic",S.said?"":"main")]:[]),next(!ear||!!S.said)))}
+  else if(k===4)g.replaceChildren(t(say),thDiv("rc-bs",next(true)));
   else if(k===RC.steps)g.replaceChildren(t(say),thDiv("rc-bs",...(R.review&&S.hint<3?[btn("힌트",()=>{S.hint++;rcPaintCard()})]:[]),btn("확인",()=>rcShow("")),btn("말하기로 확인",rcListen,"mic","main")));
   else g.replaceChildren(t(say));
 }
@@ -303,31 +315,35 @@ function rcMore(){
 addEventListener("resize",()=>{if(R)rcFit()});
 
 // 1계단 듣기: AI 낭독(안 받았으면 기기 음성)으로 RC.repeat번, 사이 1초
-async function rcPlay(){
+// 다 들으면 [한 번 더 듣기 | 다음 단계로](제이쌤 2026-12-31). once = 한 번만 더
+async function rcPlay(once=0){
   const S=rcS;if(S.play){rcQuiet();rcGuide();return}
-  if(!ttsReady()){toast("이 브라우저는 소리 내어 읽기를 못 해요");return}
+  const oops=()=>{S.oops=1;S.top=Math.max(S.top,2);rcStairs();rcGuide()};   // 소리를 못 내는 폰도 막히지 않게
+  if(!ttsReady()){toast("이 브라우저는 소리 내어 읽기를 못 해요");oops();return}
+  S.once=once;S.oops=0;
   const run=rcRun;S.play=1;rcGuide();
   const web=ttsAI()&&!(await ttsPack.have());if(run!==rcRun||!S.play)return;
   const vs=S.texts.map((t,i)=>t?S.v.v1+i:-1).filter(v=>v>=0);let i=0;
   const next=()=>{
     if(run!==rcRun||rcS!==S||!S.play)return;
     if(i>=vs.length){i=0;S.play++;
-      if(S.play>RC.repeat){S.play=0;rcGuide();const D=rcRead();rcPut(D,S.v,R.prog||"mine");rcDay(D);rcSave(D);return}
+      if(S.play>(once||RC.repeat)){S.play=0;rcUnlock(2);const D=rcRead();rcPut(D,S.v,R.prog||"mine");rcDay(D);rcSave(D);rcGuide();return}
       rcGuide();S.t=setTimeout(next,RC.rest*1000);return}
-    ttsWebOnly=web;try{ttsPlay("ko",S.v.b,S.v.c,vs[i++],next,e=>{if(rcS===S&&S.play){rcQuiet();rcGuide();ttsFailToast(e)}})}finally{ttsWebOnly=false}
+    ttsWebOnly=web;try{ttsPlay("ko",S.v.b,S.v.c,vs[i++],next,e=>{if(rcS===S&&S.play){rcQuiet();ttsFailToast(e);oops()}})}finally{ttsWebOnly=false}
   };
   next();
 }
-/* 5계단 [말하기로 확인]: 듣기(js/voice.js) → 맞추기(js/voice-follow.js, 통독과 같은 숫자) → 들린 낱말이 금빛 → 끝까지 외우면 [기억남]이 눌린 채로 */
+/* 2계단 [읽으며 확인]은 글을 보며 읽고 들린 낱말이 금빛, 다 읽으면 3계단이 열림(제이쌤 2026-12-31). 5계단 [말하기로 확인]: 듣기(js/voice.js) → 맞추기(js/voice-follow.js, 통독과 같은 숫자) → 들린 낱말이 금빛 → 끝까지 외우면 [기억남]이 눌린 채로 */
 function rcListen(){
   if(!listenReady()){toast("이 브라우저는 목소리를 못 알아들어요. 크롬에서 열어 주세요",4000);return}
   const D=rcRead();if(D.mic)return rcEar();
-  rcAsk("말하기로 확인",[el("p",{textContent:"소리 내어 외우면 알아듣고, 들린 낱말이 금빛으로 밝아져요."}),el("p",{className:"ai-why",textContent:"읽는 소리는 구글 음성인식으로 보내져 글로 바뀌어요. 인터넷이 필요하고, 별성경은 소리를 저장하지 않아요."})],
+  const read=rcS.step<RC.steps;rcAsk(read?"읽으며 확인":"말하기로 확인",[el("p",{textContent:(read?"소리 내어 읽으면":"소리 내어 외우면")+" 알아듣고, 들린 낱말이 금빛으로 밝아져요."}),el("p",{className:"ai-why",textContent:"읽는 소리는 구글 음성인식으로 보내져 글로 바뀌어요. 인터넷이 필요하고, 별성경은 소리를 저장하지 않아요."})],
     [["시작하기",()=>{const E=rcRead();E.mic=1;rcSave(E);if(R)rcEar()},true]]);
 }
 function rcEar(){
-  rcQuiet();const S=rcS,ok=new Set(),last=S.texts.reduce((n,t,i)=>t?i:n,0);S.mode="listen";rcPaintCard();
-  const end=()=>rcShow(S.texts.every((t,i)=>!t||ok.has(i))&&!S.hint?"ok":"meh"),seen=v=>{if(v>=last&&S.mode==="listen")queueMicrotask(()=>{if(rcS===S&&S.mode==="listen")end()})};
+  rcQuiet();const S=rcS,ok=new Set(),last=S.texts.reduce((n,t,i)=>t?i:n,0);S.mode="listen";S.said="";rcPaintCard();
+  const all=()=>S.texts.every((t,i)=>!t||ok.has(i)),read=S.step<RC.steps;
+  const end=()=>{if(!read)return rcShow(all()&&!S.hint?"ok":"meh");rcQuiet();S.mode="";S.said=all()?"끝까지 잘 읽으셨어요":"거의 다 읽으셨어요";if(all())rcUnlock(S.step+1);rcGuide()},seen=v=>{if(v>=last&&S.mode==="listen")queueMicrotask(()=>{if(rcS===S&&S.mode==="listen")end()})};
   const off=msg=>{if(rcS!==S||S.mode!=="listen")return;rcQuiet();S.mode="";rcPaintCard();toast(msg,5000)};
   const calm=()=>{clearTimeout(S.q);S.q=setTimeout(()=>off("음성이 인지되지 않아 음성인식을 종료했어요"),RC.quiet*1000)};
   vfStart(S.texts,{onVerseDone:v=>{ok.add(v);seen(v)},onSkip:seen},0,"ko");calm();
