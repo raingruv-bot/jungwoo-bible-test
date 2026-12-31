@@ -1,7 +1,8 @@
 /* 별성경 — js/backup.js : 내 기록 내보내기·가져오기(2026-12-29 제이쌤 — 앱 주소가 바뀌어도 메모를 옮길 수 있게)
    위 설정창 맨 아래 줄(js/top.js)에서 불러요. 폰 저장(localStorage)에 있는 것을 파일 하나로 저장하고, 그 파일을 골라 합쳐요. 인터넷으로 보내지 않아요.
    · 합치는 것: 메모·형광펜·마이노트(saved), 통독 기록(tong:plan = 예전 시험 기록, tong:plans = 진행 중·마친 통독), 최근 검색, 다시 읽기 번호, 암송(recite) — 어느 쪽 것도 안 잃게
-   · 파일 것으로 바꾸는 것: 읽던 자리(pos·tong:pos), 화면 설정(look)
+   · 파일 것으로 바꾸는 것: 화면 설정(look·pos), 통독 읽던 자리(tong:pos)
+   · 가져온 뒤엔 시작 화면이 아니라 보던 화면·보던 자리로(2026-12-31 제이쌤, bkHere·bkBack). 새 폰처럼 창세기 1장 맨 위면 파일에 있던 자리로
    · 테스트 앱 파일은 테스트 앱에만, 진짜 앱 파일은 진짜 앱에만(env가 다르면 막음)
    새 저장 이름을 만들면 BK_KEYS에도 넣기 */
 const BK_KEYS=["saved","tong:plan","tong:plans","pos","tong:pos","look","recentQ","aiFix","recite"];
@@ -85,14 +86,28 @@ function bkAsk(j){
   const at=new Date(j.at),n=Array.isArray(j.data.saved)?j.data.saved.filter(bkItem).length:0,days=bkCount(j.data["tong:plan"]?.done)+bkPlans(j.data["tong:plans"]).reduce((n,[,e])=>n+e.done.length,0);
   const d=aiDlg("내 기록 가져오기",null);
   d.set(el("p",{textContent:(isNaN(at)?"":`${at.getFullYear()}년 ${at.getMonth()+1}월 ${at.getDate()}일에 내보낸 파일이에요. `)+`구절 ${n}개${days?`, 통독 기록 ${days}회`:""}${bkCount(j.data.recite?.items)?`, 암송 ${bkCount(j.data.recite.items)}구절`:""}이 들어 있어요.`}),
-    el("p",{className:"ai-why",textContent:"메모·형광펜·마이노트·통독·암송 기록은 지금 것과 합쳐요. 읽던 자리와 화면 설정은 파일에 있는 것으로 바뀌어요."}),
+    el("p",{className:"ai-why",textContent:"메모·형광펜·마이노트·통독·암송 기록은 지금 것과 합쳐요. 화면 설정은 파일에 있는 것으로 바뀌고, "+(bkFresh()?"파일에 있던 읽던 자리로 가요.":"지금 보던 자리로 돌아와요.")+""}),
     aiBtns(["가져오기",()=>{
       d.close();
-      if(bkWrite(bkMerge(j.data))){try{sessionStorage.setItem("bkDone",String(n))}catch{}location.reload()}
+      const here=bkHere(n),out=bkMerge(j.data);if(out.pos&&!bkFresh())out.pos={...out.pos,b:st.b,c:st.c};
+      if(bkWrite(out)){try{sessionStorage.setItem("bkDone",JSON.stringify(here))}catch{}location.reload()}
       else no("폰 저장 공간이 모자라 가져오지 못했어요. 원래 기록은 그대로예요.");
     },true]));
 }
-// 다시 열린 뒤 한 번 알림
-try{const n=sessionStorage.getItem("bkDone");if(n!==null){sessionStorage.removeItem("bkDone");setTimeout(()=>toast(`구절 ${n}개의 기록을 가져왔어요`,4000),600)}}catch{}
+// 보던 화면 기억(가져오기 직전) → 다시 열린 뒤 그 자리로 + 한 번 알림(js/main.js 맨 처음 그리기 대신 부름)
+const bkFresh=()=>tab==="read"&&st.b===0&&st.c===0&&scrollY<=8;
+const bkHere=n=>({n,tab,y:Math.round(scrollY),spot:readSpot()});
+function bkBack(){
+  let h=null;try{h=JSON.parse(sessionStorage.getItem("bkDone"));sessionStorage.removeItem("bkDone")}catch{}
+  if(!bkObj(h))return false;
+  (async()=>{
+    if(h.tab==="notes")tab="notes";
+    await render();
+    const put=()=>{if(tab==="notes")window.scrollTo(0,h.y);else if(h.spot)readRestore(h.spot)};
+    put();const y=scrollY;document.fonts?.ready.then(()=>{if(Math.abs(scrollY-y)<2)put()});   // 글꼴이 늦게 와서 줄이 밀리면 한 번 더(그새 손으로 움직였으면 그대로)
+    toast(`구절 ${h.n}개의 기록을 가져왔어요`,4000);
+  })();
+  return true;
+}
 const bkRow=()=>el("div",{className:"sp-lang sp-bk"},el("b",{textContent:"내 기록"}),el("div",{className:"bk-btns"},
   el("button",{type:"button",textContent:"내보내기",onclick:bkExport}),el("button",{type:"button",textContent:"가져오기",onclick:bkImport})));

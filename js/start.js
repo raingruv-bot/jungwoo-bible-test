@@ -3,7 +3,7 @@
    쌓인 꿀은 버튼 앞면을 타고 천천히 흘러내려요(FX.run, 2026-12-30).
    #st-fx = 글씨·버튼 뒤(떨어지는 것), #st-fx2 = 버튼 앞(쌓이는 것, 손가락은 통과). 시작 화면이 걷히면 스스로 멈춰요. */
 (()=>{
-const box=document.getElementById("start");if(!box)return;
+const box=window.startBox||document.getElementById("start");if(!box)return;
 const FX={
   dust:190,        // 떨어지는 금가루 수
   fall:11,         // 금가루가 떨어지는 시간(초) — 크면 느리게
@@ -17,8 +17,8 @@ const FX={
   first:.35,       // 처음부터 쌓여 있는 정도(0~1)
   fill:22          // 다 차오르는 빠르기(초) — 크면 천천히
 };
-const cv=document.getElementById("st-fx"),g=cv.getContext("2d"),star=box.querySelector(".st-star");
-const cv2=document.getElementById("st-fx2"),g2=cv2.getContext("2d"),rd=box.querySelector(".st-read");let B;
+const cv=box.querySelector("#st-fx"),g=cv.getContext("2d"),star=box.querySelector(".st-star");
+const cv2=box.querySelector("#st-fx2"),g2=cv2.getContext("2d"),rd=box.querySelector(".st-read");let B;
 let W,H,S;const rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
 function fit(){const d=Math.min(2.5,devicePixelRatio||1);W=box.clientWidth;H=box.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);cv2.width=cv.width;cv2.height=cv.height;g2.setTransform(d,0,0,d,0,0);
   const b=box.getBoundingClientRect(),r=star.getBoundingClientRect(),w=star.clientWidth||r.width*.84;S={x:r.left-b.left+r.width/2,y:r.top-b.top+r.height/2,w,m:star.getScreenCTM(),bx:b.left,by:b.top};const q=rd.getBoundingClientRect();B={x:q.left-b.left,y:q.top-b.top,w:q.width,h:q.height,r:18}}
