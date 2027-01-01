@@ -45,7 +45,7 @@ const TONG_PROGRAMS=[
   {id:"all",kick:"GENESIS → REVELATION",title:"태초부터 계시까지",range:"창세기~요한계시록 66권 · 1,189장",books:[[0,65]],syl:1321741,opts:[[60,"2개월"],[91,"3개월"],[182,"6개월"],[273,"9개월"]],pace:[[297,"하루 4장",4],[198,"하루 6장",6],[148,"하루 8장",8],[118,"하루 10장",10],[99,"하루 12장",12]],def:273,h:360,bg:"#3a2c18",col:"A",pos:"50%",
     mag:{mast:"BIBLE",issue:"GENESIS → REVELATION",color:"#4b3413"},
     desc:"성경 66권을 창세기부터 요한계시록까지 차례대로 읽는 정통 통독이에요."},
-  {id:"nton",kick:"ONE YEAR · NEW → OLD → NEW",title:"1년 신·구·신",range:"신약 → 구약 → 다시 신약 · 1,449장",books:[[39,65],[0,38],[39,65]],syl:1637392,opts:[[182,"6개월"],[273,"9개월"],[362,"1년","362일 · 하루 4장"]],def:362,h:380,bg:"#24382e",col:"B",pos:"55%",
+  {id:"nton",kick:"ONE YEAR · NEW → OLD → NEW",title:"1년 신·구·신",range:"신약 → 구약 → 다시 신약 · 1,449장",books:[[39,65],[0,38],[39,65]],syl:1637392,opts:[[182,"6개월"],[273,"9개월"],[362,"1년","362일 · 하루 4장"]],def:362,h:380,bg:"#24382e",col:"B",pos:"55%",up:true,
     desc:"신약을 읽고, 구약을 지나, 다시 신약으로 돌아와요. 하루 4장으로 1년 동안 신약은 두 번, 구약은 한 번 읽어요."}
 ];
 const tongProg=id=>TONG_PROGRAMS.find(p=>p.id===id);

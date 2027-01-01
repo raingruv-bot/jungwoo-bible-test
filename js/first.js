@@ -99,15 +99,15 @@ function oiShow(n){
   let top=[],foot=[];
   if(n===1){
     top=[el("div",{className:"oi-logo",textContent:"별성경"}),oneul("walk"),oiPaper(el("div",{className:"ol-tape"}),el("div",{className:"oi-name",textContent:"오늘이"}),
-      el("p",{className:"big"},"안녕하세요! 저는 별성경 속 친구 ",el("mark",{textContent:"오늘이"}),"예요."),
-      el("p",{textContent:"앞으로 매일 같이 말씀 읽는 친구가 되고 싶어요. 몇 가지만 여쭤봐도 될까요?"}))];
+      el("p",{className:"big"},"저는 별성경 속에 사는, 말씀친구 ",el("mark",{textContent:"오늘이"}),"라고 해요."),
+      el("p",{textContent:"앞으로 저와 함께 매일 말씀을 읽으며 동역하는 좋은 친구가 되어 주셔요."}),el("p",{textContent:"잠시, 몇 가지만 여쭤봐도 될까요?"}))];
     foot=[go("반가워요, 오늘이!",()=>oiShow(2)),fsBtn("oi-later",done,"나중에 할게요")];
   }else if(n===2){   // ('미래 미리 보기 애니메이션'을 넣게 되면 이 화면 다음, 3번 앞자리)
     top=[oiSay("제가 뭐라고 불러 드리면 좋을까요?"),oiPaper(...pfNameBox(oiD))];
     foot=[go("이렇게 불러 줘요",()=>oiShow(3)),el("p",{textContent:"직분은 설정에서 언제든 바꿀 수 있어요"})];
   }else if(n===3){
-    top=[oiSay(who(),", 다니시는 교회도 여쭤봐도 될까요?"),oiPaper(...pfChurchBox(oiD))];
-    foot=[go("알려 드릴게요",done),fsBtn("oi-line",()=>{oiD.church="";done()},"다음에 알려 드릴게요")];
+    top=[oiSay(who(),", 출석하시는 교회를 여쭤봐도 될까요?"),oiPaper(...pfChurchBox(oiD))];
+    foot=[el("div",{className:"oi-2"},go("저장해 주세요",done),fsBtn("oi-line",()=>{oiD.church="";done()},"다음 화면으로…"))];   // 다음 화면으로 = 교회는 저장하지 않고 넘어감
   }else{
     const was=oiD.amount;
     top=[el("div",{className:"oi-head"},el("h1",{textContent:"내 정보"}),xBox(oiClose,"내 정보 닫기")),oiPaper(...pfNameBox(oiD)),oiPaper(...pfChurchBox(oiD)),oiPaper(el("b",{className:"oi-lab",textContent:"하루 분량"}),...pfAmountBox(oiD))];
@@ -133,7 +133,7 @@ const HM_NAV=[
   ["성경통독","통독",()=>tongVisit(),'<path d="M12 2.5v3"/><path d="M12 4c1.5-1.8 4-2 5.5-1.2-.8 1.6-3 2.4-5.5 1.2z"/><circle cx="8.5" cy="8.5" r="2.6"/><circle cx="15.5" cy="8.5" r="2.6"/><circle cx="12" cy="12.8" r="2.6"/><circle cx="7.5" cy="14" r="2.3"/><circle cx="16.5" cy="14" r="2.3"/><circle cx="12" cy="18.6" r="2.4"/>'],
   ["성경 읽기","성경 읽기",()=>hmRead(),'<path d="M2 6c3-1.5 6-1.5 10 1 4-2.5 7-2.5 10-1v13c-3-1.5-6-1.5-10 1-4-2.5-7-2.5-10-1z"/><path d="M12 7v13"/><path d="M6 10.5h3M15 10.5h3"/>'],
   ["구절암송","암송",()=>rcOpen(false,hmShow),'<path d="M12 3l2.4 5 5.4.6-4 3.7 1.1 5.4L12 15l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/><path d="M5 21h14"/>'],
-  ["일정관리","일정관리",()=>scOpen(),'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8 14h3M8 17h6"/>']];
+  ["일정관리","일정",()=>scOpen(),'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8 14h3M8 17h6"/>']];
 const hmNav=el("nav",{className:"hm-nav"},...HM_NAV.map(([name,t,fn,svg],i)=>{const b=fsBtn(i===2?"mid":"",fn,fsHtml("ic",`<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`),el("span",{textContent:t}));b.setAttribute("aria-label",name);b.dataset.go=["find","tong","read","recite","sched"][i];return b}));
 scrollHint(hmIn,{top:false});scrollHint(oi,{top:false});   // 더있어요 신호: 아래로 더 있으면 맨 아래가 흐려짐
 hmNav.setAttribute("aria-label","아래 메뉴");
