@@ -24,7 +24,16 @@ function paintReadBtn(from=navBack(backTo)){
   if(r.dataset.label!==label){r.dataset.label=label;readBtnLock=Date.now()+500;r.setAttribute("aria-label",label);
     if(from)r.textContent=label;else r.innerHTML=(card?"":BOOK_IC)+`<b class="nm">${card?"카드로 읽기":"성경"}</b>`}
   r.classList.toggle("card-go",card);if(card)r.classList.remove("on");
+  fitCardName();
 }
+// [카드로 읽기] 이름은 늘 한 줄(2027-01-01 제이쌤): 칸 폭을 재서 들어가는 가장 긴 것으로. 폭이 바뀌거나(폰 돌리기 등) 글꼴이 늦게 와도 다시 맞춤
+const CARD_NAMES=["카드로 읽기","카드 읽기","카드"];
+function fitCardName(){
+  const b=$("nav button.card-go"),n=b?.querySelector(".nm");if(!n||!b.offsetWidth)return;
+  const s=getComputedStyle(b),room=b.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+  for(const t of CARD_NAMES){n.textContent=t;if(n.offsetWidth<=room)break}
+}
+{const b=$("nav [data-tab=read]");if(b&&window.ResizeObserver)new ResizeObserver(fitCardName).observe(b);document.fonts?.ready.then(fitCardName)}
 const navBack=k=>k==="notes"||k==="stars"||k==="search";
 // 돌아갈 곳이 바뀌거나 없어질 때마다 아래 탭을 늘 새로 그려요(예전엔 별→검색으로 바뀔 때 탭이 "별 목록으로"로 남는 일이 있었음)
 function showBack(kind){backTo=kind;notesNav(navBack(kind)?kind:null);if(navBack(kind)){$("#back").hidden=true;return}

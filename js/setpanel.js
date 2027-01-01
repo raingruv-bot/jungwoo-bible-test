@@ -24,7 +24,7 @@ function createSetPanel({bar,orb=null,bible=null,isAuto=()=>false,onResize=()=>{
   const wrap=el("div",{id:"sp-wrap"});
   wrap.innerHTML=`<div id="sp"><div class="in"><div class="g">
 ${cell("색상","color",'<div class="togs"></div>')}
-${cell("크기","size",'<div class="pair"><button type="button" class="b" data-k="-1" aria-label="글자 작게">가<small>−</small></button><button type="button" class="b" data-k="1" aria-label="글자 크게"><small>+</small>가</button></div>')}
+${cell("글꼴","size",'<div class="pair"><button type="button" class="b" data-k="-1" aria-label="글자 작게">가<small>−</small></button><button type="button" class="b" data-k="1" aria-label="글자 크게"><small>+</small>가</button></div>')}
 ${cell("속도","speed",'<div class="pair"><button type="button" class="b" data-v="-1" aria-label="느리게">−</button><button type="button" class="b" data-v="1" aria-label="빠르게">+</button></div>')}
 </div><div class="pgrip" role="button" tabindex="0" aria-label="설정 접기"><i></i></div></div></div>`;
   if(extra)wrap.querySelector(".pgrip").before(extra);   // 화면마다 더 넣을 줄(일반읽기 = 언어)
