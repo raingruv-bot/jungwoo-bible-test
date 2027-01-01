@@ -78,7 +78,7 @@ const AI={
   titleSoft:45,          // 끝소리가 이만큼(ms) 걸려 스르르 사라지면 부드러운 것으로 봄
   comma:.3,              // 쉼표 하나 더할 때마다 쉼(초)
   maxLen:120,            // 한 번에 만드는 최대 글자 수(공식 예제와 같음)
-  notice:"AI 음성 · Supertonic 3 (Supertone, OpenRAIL\u2011M)\n사람이 아닌 AI가 만든 목소리예요"
+  notice:"AI 음성 · Supertonic 3 (Supertone, OpenRAIL\u2011M)\n사람 목소리로 훈련된 AI가 합성하는 목소리예요"
 };
 const AI_FILES=[
   {k:"ort", url:AI.ORT+"ort.webgpu.min.mjs",size:66261},
@@ -509,7 +509,7 @@ function ttsAiPart(mark){
     box.textContent="";
     box.append(el("b",{className:"spd-hd",textContent:"품질"}),
       aiSeg([["auto","자동"],["fast","속도우선"],["clear","품질우선"]],aiQ(),v=>set("aiQ",v)),
-      el("p",{className:"spd-note",textContent:aiQ()==="fast"?"소리를 빨리 만들어요. 느린 기기에 좋아요.":aiQ()==="clear"?"더 또렷하지만 만드는 데 오래 걸려요.":"기기에 맞춰 무겁지 않게, 되도록 좋게."}));
+      el("p",{className:"spd-note",textContent:aiQ()==="fast"?"목소리를 빨리 만들어요. 느린 기기에 좋아요.":aiQ()==="clear"?"목소리가 더 또렷하지만 기기 성능이 좋아야 해요.":"기기에 맞춰 무겁지 않게, 되도록 좋게."}));
   };
   draw();return box;
 }

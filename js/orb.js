@@ -28,10 +28,10 @@ function createOrb({label2="오늘분량",onTap=null}={}){
   const place=()=>{orb.classList.toggle("up",up)};
   const say=()=>hit.setAttribute("aria-label",`${name}, ${label2} ${pc}%`);
   const setRing=(p,now)=>{p=Math.max(0,Math.min(1,p));orb.dataset.ring=p.toFixed(3);art.ring(p,now)};
-  const setLevel=p=>{lv=p=Math.max(0,Math.min(1,p));pc=Math.round(p*100);art.level(p);q(".tb2").textContent=pc+"%";say()};
+  const setLevel=p=>{lv=p=Math.max(0,Math.min(1,p));pc=Math.round(p*100);art.level(p);q(".tb2").textContent=pc+"%";q(".tb2").classList.toggle("n3",pc>99);say()};
   function names(b,c){
     art.color(b<39);
-    q(".bk").textContent=orbShort(b);q(".no").textContent=q(".tb1").textContent=c+1;
+    q(".bk").textContent=orbShort(b);for(const s of [".no",".tb1"]){q(s).textContent=c+1;q(s).classList.toggle("n3",c>98)}   // n3 = 세 자리(시편 100편~): 좁히고 조금 작게
     q(".nm1").replaceChildren(...orbLong(b).map(t=>el("div",{textContent:t})));
     name=`${KO[b]} ${c+1}${b===18?"편":"장"}`;say();
   }
@@ -102,7 +102,7 @@ function orbArt(c1,c2){
   const h=new Float32Array(N),v=new Float32Array(N),sparks=[],drops=[];
   const glowHex=c=>"#"+c.glow.split(",").map(v=>(+v).toString(16).padStart(2,"0")).join("");
   const cl=(p,a=0,b=1)=>Math.max(a,Math.min(b,p)),ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
-  function size(){const px=Math.round(210*(isBig?.95:.42)*Math.min(3,devicePixelRatio||1));for(const c of [c1,c2])c.width=c.height=px;k=px/100}
+  function size(){const px=Math.round(210*(isBig?.68:.42)*Math.min(3,devicePixelRatio||1));for(const c of [c1,c2])c.width=c.height=px;k=px/100}
   const yLv=l=>50+R-2*R*l;
   const surf=(X,t)=>{const f=cl((X-50+R)/DX,0,N-1.001),i=f|0,r=f-i;   // 물 표면 높이 = 물높이 + 출렁임(물리) + 잔물결
     return yLv(lvS)+(h[i]*(1-r)+h[i+1]*r)+(mq.matches?0:cl(lvS*9)*cl((1-lvS)*9)*(.75*Math.sin(X/6.6+t*1.7)+.5*Math.sin(X/3.5-t*2.4)))};
