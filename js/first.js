@@ -2,7 +2,7 @@
    index.html에만 있어요. 흐름: 앱 열기 → (처음 한 번) 오늘이 첫 인사 3장 → 첫 화면 #hm → [성경 읽기]·통독·암송·일정관리(js/sched.js)
    ◁ = 읽기 화면·통독·암송·일정관리 → 첫 화면 → "앱을 종료할까요?"
    차례: ① 오늘이·바꾸기 쉬운 값  ② 내 정보 저장·부르는 이름  ③ 입력 칸(첫 인사와 내 정보가 같이 씀)  ④ 첫 인사·내 정보 화면  ⑤ 첫 화면  ⑥ 열고 닫기·◁
-   저장 "profile" = {name, title(성도·집사·…·학생 | "custom" | "none"), titleCustom, church, dailyChapters(4|6|8|10|12|null = 목록에서), onboardingDone}
+   저장 "profile" = {name, title(성도·집사·…·학생 | "custom" | "none"), titleCustom, church, onboardingDone} — 하루 분량은 여기 없음: 통독 프로그램에서 고른 대로만(2027-01-01 제이쌤)
      폰 안에만 저장하고 어디로도 보내지 않아요. church는 나중에 '교회 맞춤' 기능에서 다시 쓸 수 있게 남겨 둠. 모양은 css/first.css */
 
 /* ── ① ── */
@@ -27,8 +27,9 @@ function tapHold(b,fn){
 /* ── ② 내 정보 ── */
 const pfClean=o=>{
   o=o&&typeof o==="object"&&!Array.isArray(o)?o:{};const s=(x,n)=>typeof x==="string"?x.trim().slice(0,n):"";
-  return {...o,name:s(o.name,PF_NAME_MAX),title:PF_TITLES.includes(o.title)||o.title==="custom"?o.title:"none",titleCustom:s(o.titleCustom,PF_NAME_MAX),church:s(o.church,40),
-    dailyChapters:TONG_PACE.some(x=>x[2]===o.dailyChapters)?o.dailyChapters:null,onboardingDone:o.onboardingDone===true};
+  const {dailyChapters,...r}=o;   // 예전 '하루 분량' 값은 버림
+  return {...r,name:s(r.name,PF_NAME_MAX),title:PF_TITLES.includes(o.title)||o.title==="custom"?o.title:"none",titleCustom:s(o.titleCustom,PF_NAME_MAX),church:s(o.church,40),
+    onboardingDone:o.onboardingDone===true};
 };
 const pfRead=()=>pfClean(load("profile",null)),pfSave=p=>stash("profile",pfClean(p));
 // 부르는 이름: 정우 집사님 / 정우 청년 / 정우 님 / (이름 없음) 친구 님
@@ -39,7 +40,7 @@ function callName(p=pfRead()){
 // 기록 가져오기(js/backup.js): 파일에 적힌 것이 먼저, 파일에서 빈칸이면 지금 것
 function pfMerge(mine,file){
   const a=pfClean(mine),b=pfClean(file),named=!!b.name||b.title!=="none";
-  return {...a,...b,name:b.name||a.name,...(named?{}:{title:a.title,titleCustom:a.titleCustom}),church:b.church||a.church,dailyChapters:b.onboardingDone?b.dailyChapters:a.dailyChapters,onboardingDone:a.onboardingDone||b.onboardingDone};
+  return {...a,...b,name:b.name||a.name,...(named?{}:{title:a.title,titleCustom:a.titleCustom}),church:b.church||a.church,onboardingDone:a.onboardingDone||b.onboardingDone};
 }
 
 /* ── ③ 입력 칸 ── d = 고치는 중인 내 정보, 바뀔 때마다 d에 바로 담김 */
@@ -57,44 +58,33 @@ function pfNameBox(d){
     el("div",{className:"pf-lab"},el("b",{textContent:"괜찮으시면 직분도요"}),el("span",{textContent:"안 골라도 괜찮아요"})),
     el("div",{className:"pf-3"},...chips.slice(0,9)),el("div",{className:"pf-2"},...chips.slice(9)),cust,say];
 }
-function pfChurchBox(d){
+const pfChurchIc=()=>fsHtml("ic",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v6M9 5h6"/><path d="M5 22V12l7-4 7 4v10"/><path d="M10 22v-5h4v5"/></svg>');
+function pfChurchBox(d,bare){   // bare = 내 정보에서 이미 적은 교회를 고칠 때(설명 없이)
   const ch=pfInput("pf-church",{value:d.church,placeholder:"예) 동탄 ○○교회",maxLength:40,oninput:()=>d.church=ch.value});
-  return [el("label",{htmlFor:"pf-church",textContent:"출석 교회"}),ch,el("div",{className:"fs-note"},
-    fsHtml("ic",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v6M9 5h6"/><path d="M5 22V12l7-4 7 4v10"/><path d="M10 22v-5h4v5"/></svg>'),
-    el("p",{textContent:"예배 일정을 챙겨 드릴 때 참고만 할게요. 교회 이름은 이 폰 안에만 저장되고, 어디로도 보내지 않아요."}))];
+  return [el("label",{htmlFor:"pf-church",textContent:"출석 교회"}),ch,...(bare?[]:[el("div",{className:"fs-note"},
+    pfChurchIc(),
+    el("p",{textContent:"예배 일정을 챙겨 드릴 때 참고만 할게요. 교회 이름은 이 폰 안에만 저장되고, 어디로도 보내지 않아요."}))])];
 }
-/* 하루 분량([내 정보]에서만, 첫 인사에서는 뺌 — 2026-12-31 제이쌤): 4·6·8·10·12장 = '태초부터 계시까지'(성경 순서 통독)의 하루 분량(js/programs.js TONG_PACE), 목록 = 통독 첫 화면.
-   이미 다른 통독을 읽는 중이면 '지금 그대로'가 맨 위에 하나 더(모르고 통독이 하나 더 시작되지 않게) */
-const PF_AMOUNT=[[4,"하루 4장","성경 한 번에 약 10달 · 말씀의 열매 하루 1알"],[6,"하루 6장","성경 한 번에 약 6달 반 · 하루 1~2알"],[8,"하루 8장","성경 한 번에 약 5달 · 하루 2알"],[10,"하루 10장","성경 한 번에 약 4달 · 하루 2~3알"],[12,"하루 12장","성경 한 번에 약 3달 · 하루 3알"],["list","통독 목록에서 고를게요","바울 전도여행, 1년 신·구·신 같은 통독"]];
-function pfAmountNow(p){   // 지금 고른 것으로 보여 줄 값
-  tongAll=tongLoad();const all=tongAll.active.find(e=>e.pid==="all"),m=all&&TONG_PACE.find(x=>x[0]===all.days);
-  return m?m[2]:tongAll.active.length?"keep":p.dailyChapters||"list";
-}
-function pfAmountBox(d){
-  const now=d.amount,list=[...(now==="keep"?[["keep","지금 읽는 통독 그대로",tongAll.active.map(e=>tongProg(e.pid).title).join(" · ")]]:[]),...PF_AMOUNT];
-  const bs=list.map(([k,t,s])=>{const b=fsBtn("pf-amt",()=>{d.amount=k;paint()},el("i"),el("span",{},el("b",{textContent:t}),el("small",{textContent:s})));b.dataset.k=k;return b});
-  const paint=()=>bs.forEach(b=>{const on=b.dataset.k===String(d.amount);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
-  paint();return bs;
-}
-// 고른 분량을 통독에 넣기. 통독 목록으로 가야 하면 true
-function pfAmountApply(d){
-  if(d.amount==="keep")return false;
-  if(d.amount==="list"){d.dailyChapters=null;return true}
-  tongAll=tongLoad();const r=tongSetPace(d.amount);
-  if(r==="full"){toast("지금 통독 두 개를 읽고 있어요. 하나를 마치면 새 분량으로 시작할 수 있어요",4500);return false}
-  d.dailyChapters=d.amount;if(r==="changed")toast(`하루 분량을 ${d.amount}장으로 바꿨어요. 읽던 자리는 그대로예요`,3500);
-  return false;
+// 내 정보의 한 칸(2027-01-01 제이쌤): 이미 적은 것은 한 줄 + [수정], 누르면 그 칸만 입력 칸으로. 아직 안 적었으면 처음부터 입력 칸
+function pfCard(kind,d){
+  const name=kind==="name",p=pfRead(),has=name?!!p.name||p.title!=="none":!!p.church,box=oiPaper(),form=()=>name?pfNameBox(d):pfChurchBox(d,has);
+  if(!has){box.append(...form());return box}
+  const fix=fsBtn("fs-chip pf-fix",()=>{box.classList.remove("pf-view");box.replaceChildren(...form());box.querySelector("input")?.focus({preventScroll:true})},"수정");
+  fix.setAttribute("aria-label",name?"이름·직분 수정":"출석 교회 수정");box.classList.add("pf-view");
+  box.append(...(name?[el("span",{className:"tx"},el("small",{textContent:"이렇게 부를게요"}),el("b",{textContent:callName(d)}))]:[pfChurchIc(),el("span",{className:"tx"},el("b",{textContent:d.church}))]),fix);return box;
 }
 
 /* ── ④ 첫 인사 3장 · 내 정보 ── 같은 덮는 화면 #oi */
 const oi=el("div",{id:"oi",className:"ol"});oi.setAttribute("role","dialog");document.body.append(oi);
+let oiTry=false;   // [첫 인사 다시 보기](테스트 앱·PC에서만): 처음처럼 빈칸으로 보여 주고 아무것도 저장하지 않음
+const OI_TRY=IS_TEST||location.hostname==="localhost";
 let oiStep=0,oiD=null;   // oiStep 1~3 = 첫 인사, 0 = 내 정보
 const oiOn=()=>oi.classList.contains("on");
 const oiDots=n=>{const d=el("div",{className:"oi-dots"},...[1,2,3].map(i=>el("i",{className:i===n?"on":""})));d.setAttribute("role","img");d.setAttribute("aria-label",`3단계 중 ${n}단계`);return d};
 const oiSay=(...t)=>el("div",{className:"oi-say"},oneul("s"),el("p",{},...t));
 const oiPaper=(...kids)=>el("div",{className:"ol-paper"},...kids);
 function oiShow(n){
-  oiStep=n;const go=(t,fn)=>fsBtn("go",fn,t),who=()=>el("b",{textContent:callName(oiD)}),done=()=>{pfSave({...oiD,onboardingDone:true});oiEnd()};
+  oiStep=n;const go=(t,fn)=>fsBtn("go",fn,t),who=()=>el("b",{textContent:callName(oiD)}),done=()=>{if(!oiTry)pfSave({...oiD,onboardingDone:true});oiEnd()};
   oi.setAttribute("aria-label",n?"오늘이 첫 인사":"내 정보");
   let top=[],foot=[];
   if(n===1){
@@ -107,19 +97,18 @@ function oiShow(n){
     foot=[go("이렇게 불러 줘요",()=>oiShow(3)),el("p",{textContent:"직분은 설정에서 언제든 바꿀 수 있어요"})];
   }else if(n===3){
     top=[oiSay(who(),", 출석하시는 교회를 여쭤봐도 될까요?"),oiPaper(...pfChurchBox(oiD))];
-    foot=[el("div",{className:"oi-2"},go("저장해 주세요",done),fsBtn("oi-line",()=>{oiD.church="";done()},"다음 화면으로…"))];   // 다음 화면으로 = 교회는 저장하지 않고 넘어감
+    foot=[el("div",{className:"oi-pair"},go("저장해 주세요",done),fsBtn("oi-line",()=>{oiD.church="";done()},"다음 화면으로…"))];   // 다음 화면으로 = 교회는 저장하지 않고 넘어감
   }else{
-    const was=oiD.amount;
-    top=[el("div",{className:"oi-head"},el("h1",{textContent:"내 정보"}),xBox(oiClose,"내 정보 닫기")),oiPaper(...pfNameBox(oiD)),oiPaper(...pfChurchBox(oiD)),oiPaper(el("b",{className:"oi-lab",textContent:"하루 분량"}),...pfAmountBox(oiD))];
-    foot=[go("저장하기",()=>{const list=oiD.amount!==was&&pfAmountApply(oiD);pfSave({...oiD,onboardingDone:true});oiClose();pfPaintRow();if(list)tongVisit();else if($("#toast").hidden)toast("내 정보를 저장했어요")})];
+    top=[el("div",{className:"oi-head"},el("h1",{textContent:"내 정보"}),xBox(oiClose,"내 정보 닫기")),pfCard("name",oiD),pfCard("church",oiD)];
+    foot=[go("저장하기",()=>{pfSave({...oiD,onboardingDone:true});oiClose();pfPaintRow();toast("내 정보를 저장했어요")}),bkCard(),...(OI_TRY?[fsBtn("oi-later",()=>{oiTry=true;oiD=pfClean(null);oiShow(1)},"첫 인사 다시 보기 (테스트용)")]:[])];
   }
   if(n)foot.push(oiDots(n));
   oi.replaceChildren(el("div",{className:"ol-body oi-"+n},...top,el("div",{className:"oi-foot"},...foot)));
   oi.classList.add("on");oi.scrollTop=0;setThemeColor(FS_NIGHT);
 }
-function oiEnd(){oi.classList.remove("on");oi.replaceChildren();hmShow()}   // 첫 인사 끝 → 첫 화면
+function oiEnd(){const t=oiTry;oiTry=false;oi.classList.remove("on");oi.replaceChildren();hmShow();if(t)toast("첫 인사를 다시 봤어요. 내 정보는 그대로예요",3000)}   // 첫 인사 끝 → 첫 화면
 function oiClose(){oi.classList.remove("on");oi.replaceChildren();if(hmOn())setThemeColor(FS_NIGHT);else applyLook()}
-function pfOpen(){const p=pfRead();oiD={...p,amount:pfAmountNow(p)};oiShow(0)}
+function pfOpen(){oiD=pfRead();oiShow(0)}
 // 설정창의 [내 정보] 줄(js/top.js)
 const pfRowBtn=fsBtn("pf-open",()=>{setPanel.close();pfOpen()});
 function pfPaintRow(){pfRowBtn.textContent=callName()+" ›"}
@@ -225,7 +214,7 @@ async function hmPaint(){
 /* ── ⑥ 열고 닫기 ── */
 function hmShow(){hm.classList.add("on");hmIn.scrollTop=0;setThemeColor(FS_NIGHT);hmPaint()}
 function hmOff(){   // 읽기 화면이 보이게(js/read.js go가 어디서든 부름)
-  if(!hmOn()&&!oiOn()&&!scOn())return;
+  if(!hmOn()&&!oiOn()&&!scOn())return;oiTry=false;
   for(const x of [hm,oi,sc])x.classList.remove("on");scShut();applyLook();topStart();
 }
 // [성경 읽기]: 보던 자리 그대로. 읽기 안내(#hint)는 앱을 켠 뒤 처음 한 번만
@@ -237,10 +226,10 @@ function hmRead(){
 // 앱을 열었을 때(js/main.js)
 function hmStart(){
   try{sessionStorage.removeItem("hmGo")}catch{}
-  const p=pfRead();if(p.onboardingDone)return hmShow();oiD={...p,amount:pfAmountNow(p)};oiShow(1)}
+  const p=pfRead();if(p.onboardingDone)return hmShow();oiD=p;oiShow(1)}
 // 폰 ◁·Esc(js/nav.js closeTopLayer): 닫은 게 있으면 true. 첫 화면·첫 인사 첫 장이면 false → 종료 물음
 function hmBack(){
-  if(oiOn()){if(!oiStep){oiClose();return true}if(oiStep>1){oiShow(oiStep-1);return true}return false}
+  if(oiOn()){if(!oiStep){oiClose();return true}if(oiStep>1){oiShow(oiStep-1);return true}if(oiTry){oiEnd();return true}return false}
   if(scOn()){scBack();return true}
   return false;
 }
@@ -253,4 +242,4 @@ function hmFresh(){   // 통독에 다녀왔거나 날짜가 바뀌었을 수 �
 }
 addEventListener("pageshow",e=>{if(e.persisted)hmFresh()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)hmFresh()});
-topExtra.insertBefore(pfRow(),topExtra.children[1]);   // 설정창: 역본 줄 다음, 내 기록 줄 앞
+topExtra.insertBefore(pfRow(),topExtra.children[1]);   // 설정창: 역본 줄 다음, 버전 줄 앞

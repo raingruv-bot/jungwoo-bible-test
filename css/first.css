@@ -44,7 +44,8 @@ html:has(:is(#hm,#oi,#sc).on){overflow:hidden}   /* 밑에 깔린 읽기 화면�
 .oi-1 p{font-size:17px;line-height:1.6;color:#3d4560}.oi-1 p.big{font-size:19px;font-weight:500;color:#1f2a44}.oi-1 mark{font-weight:700}
 #oi button.oi-later{border:0;background:none;color:#e9dcc0;text-decoration:underline}
 #oi button.oi-line{min-height:52px;border:1.5px solid rgba(232,207,143,.6);border-radius:26px;background:none;color:#f5ead3;font-size:17px}
-.oi-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#oi .oi-2 button{width:100%;padding:0 6px}
+/* 화면 이름이 .oi-1~3이라 버튼 묶음에 .oi-숫자를 쓰지 말 것(2027-01-01에 2번째 장이 두 줄로 갈라졌음) */
+.oi-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#oi .oi-pair button{width:100%;padding:0 6px}
 @media (max-height:680px){.oneul.walk{height:104px;margin-top:0}#oi .ol-body.oi-1{gap:10px;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:12px}#oi .oi-1 .ol-paper{padding:16px 18px 14px;gap:8px}.oi-1 .oi-foot{gap:6px}}   /* 작은 폰: 첫 인사가 한 화면에 다 들어오게 */
 .oi-dots{display:flex;justify-content:center;gap:8px}.oi-dots i{width:8px;height:8px;border-radius:4px;background:rgba(232,207,143,.35)}.oi-dots i.on{width:22px;background:#e8cf8f}
 .oi-say{display:flex;align-items:flex-end;gap:10px}.oi-say p{flex:1;padding:12px 14px;border-radius:16px 16px 16px 4px;background:#fffaf0;font-size:18px;font-weight:500}.oi-say b{color:#8a6a22}
@@ -54,12 +55,10 @@ html:has(:is(#hm,#oi,#sc).on){overflow:hidden}   /* 밑에 깔린 읽기 화면�
 #oi .pf-2 .fs-chip{padding:4px}
 .pf-say{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;margin-top:4px;padding:10px 14px;border-radius:12px;background:#1f2a44;color:#d8c9a6}
 .pf-say b{font:700 22px/1.4 "Gowun Batang",serif;color:#f6c453;margin-left:auto;overflow-wrap:anywhere}
-#oi button.pf-amt{display:flex;justify-content:flex-start;gap:12px;width:100%;min-height:68px;padding:9px 12px;border-width:1.5px;border-radius:14px;text-align:left}
-.pf-amt>i{flex:none;width:26px;height:26px;box-sizing:border-box;border:2px solid #d8c9a6;border-radius:50%}
-.pf-amt>span{display:flex;flex-direction:column;gap:2px;min-width:0}.pf-amt b{font-size:18px;font-weight:500}.pf-amt small{font-size:16px;line-height:1.35;color:#565b6b;font-weight:400}
-#oi button.pf-amt.on{border-color:#c9a85c;background:#fff3d1;box-shadow:inset 0 0 0 .5px #c9a85c;color:#1f2a44}
-.pf-amt.on>i{border-color:#c9a85c;background:#c9a85c url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>') center/20px no-repeat}
-.pf-amt.on b{font-weight:700}.pf-amt.on small{color:#4a3d1c}
+#oi .ol-paper.pf-view{flex-direction:row;align-items:center;gap:10px;padding:14px}.pf-view .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pf-view small{font-size:16px;color:#6b5626}.pf-view b{font:700 20px/1.35 "Gowun Batang",serif;overflow-wrap:anywhere}.pf-view svg{width:28px;height:28px;stroke:#8a6a22}
+.pf-bk{margin-top:8px}.pf-bk p{color:#1f2a44}.pf-bk p b{color:#8a6a22}#oi .pf-bk p.sub{color:#5b6275}.pf-bk .bk-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#oi button.pf-fix{flex:none;min-width:60px}
+#oi .oi-0 .oi-foot button.go{width:auto;min-width:132px;min-height:50px;align-self:flex-end;justify-content:center}.oi-0 .oi-foot{margin-top:0}
 .oi-head{display:flex;align-items:center}.oi-head h1{font:700 23px/1.3 "Gowun Batang",serif;color:#f6e3b0}
 :is(#oi,#sc) button.x-box.x-box{width:44px;height:44px;min-height:44px;margin-left:auto;padding:0;border:1px solid #c9b27c;border-radius:12px;background:#fffaf0;color:#6a5a3d}
 

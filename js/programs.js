@@ -5,7 +5,7 @@
        조각은 더 안 자르고 조각 경계에서만 날을 나눔. 장 수는 환산값(읽는 절 수 ÷ 그 장의 절 수)을 더한 것 — 하루 분량·포도알·막대·%가 모두 이 값
      grapeRound = "floor"면 이 통독만 포도알 수를 버림으로(js/grape.js GRAPE의 ch로 나눌 때)
      syl = 개역한글 글자(가~힣) 수 · opts = [날 수, 칩 글, 1회 분량 밑 작은 글(없어도 됨)] · def = 처음 골라 둔 날 수
-     pace = [날 수, 칩 글, 하루 장 수] — 첫 인사의 '하루 분량'(js/first.js)과 이어지는 기간(2026-12-31). 기간 창에만 나오고, 읽는 중에도 이걸로 바꿀 수 있음(tongRepace)
+     pace = [날 수, 칩 글, 하루 장 수] — 하루 장 수로 고르는 기간(2026-12-31). 기간 창에만 나오고, 읽는 중에도 이걸로 바꿀 수 있음(tongRepace)
      h = 타일 높이 · col = 왼쪽 A/오른쪽 B 줄 · pos = 그림이 잘리는 기준(세로) · bg = 그림이 오기 전 바탕 · up = 그림이 아래쪽에 있으면 글씨를 위로
      mag = 잡지 표지 제호 {mast 영문, issue 작은 글, color, cover 표지 문구(없어도 됨)} — 제호는 작게, 글꼴·표현만 저마다 다르게(home.css .mg-<id>) · first = '처음이라면' 표시
    ■ 저장 이름 "tong:plans" = {active:[{pid, days, start, done:[1회 분량을 마칠 때마다 그 날짜…], at:다음에 읽을 조각 번호(0부터, tongList의 몇 번째. 2026-12-31 전에는 [책,장] → 불러올 때 바꿈), read:읽은 조각 수(합치기용)}], ended:[{…, end:날짜}]} — active는 TONG_MAX개까지
@@ -132,20 +132,12 @@ function tongBegin(id,days){
   const e={pid:id,days,start:tongDate(),done:[],at:0};
   tongAll.active.push(e);tongSave();return e;
 }
-/* ── 하루 분량(4·6·8·10·12장, 2026-12-31) ── '태초부터 계시까지'를 그 분량으로 */
-const TONG_PACE=tongProg("all").pace;
 // 읽던 자리는 그대로 두고 기간만 바꿈. 마친 회 수(done)는 새 기간에서 이미 지난 분량 수에 맞춤(안 맞추면 불러올 때 자리가 앞으로 튐)
 function tongRepace(e,days){
   e.days=days;const n=tongDay(e);
   if(e.done.length>n)e.done=n?e.done.slice(-n):[];
   while(e.done.length<n)e.done.push(e.done.at(-1)||e.start);
   tongSave();return e;
-}
-// 답: "same" 이미 그 분량 / "changed" 읽던 통독의 분량을 바꿈 / "new" 새로 시작 / "full" 이미 두 개라 못 넣음
-function tongSetPace(ch){
-  const days=TONG_PACE.find(p=>p[2]===ch)?.[0],e=tongAll.active.find(x=>x.pid==="all");if(!days)return null;
-  if(e)return e.days===days?"same":(tongRepace(e,days),"changed");
-  return tongBegin("all",days)?"new":"full";
 }
 /* ── 날짜로 보기(첫 화면·일정관리) ── */
 const tongSlice=(e,i)=>i>=0&&i<e.days?tongList(e.pid).slice(tongFrom(e.pid,e.days,i),tongFrom(e.pid,e.days,i+1)):null;   // i번째 분량(0부터)

@@ -12,7 +12,7 @@
 .rc-row b{color:#f1e9d6;font-size:16px;flex:none}.rc-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#a9b0c2;font-size:12.5px;font-weight:400}
 .rc-dots{flex:none;display:flex;gap:4px}.rc-dots u{width:8px;height:8px;border-radius:50%;box-sizing:border-box;border:1px solid #d9bd7c}.rc-dots u.on{background:#d9bd7c}
 .rc-mine{display:flex;align-items:center;gap:8px}#rc .rc-mine .rc-row{background:#121a2b}
-.rc-soon.th-soon{height:150px}
+.rc-soon.th-soon{min-height:150px}
 /* 타일 표지: 별 목록 그림은 정사각·투명 바탕 → 자르지 않고 위쪽에 놓음 */
 #rc .rc-tile img.pic{inset:30px 12px 74px;width:calc(100% - 24px);height:calc(100% - 104px);object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 #rc .rc-tile img.dove{object-fit:cover;object-position:24% 30%}

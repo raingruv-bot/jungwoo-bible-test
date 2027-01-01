@@ -54,7 +54,7 @@ function thPaintCur(){
   const a=tongAll.active;
   thCur.replaceChildren(thDiv("th-h",el("h2",{textContent:"현재 나의 통독"}),el("span",{textContent:`${a.length} / ${TONG_MAX}`})),
     ...(a.length?a.map(thCard):thResting()?[thDiv("th-none",el("b",{textContent:"현재 진행 중인 통독이 없어요"})),
-      thBtn("th-invite",()=>thList.scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"}),el("span",{textContent:"오늘 새로운 통독을 시작해 볼까요?"}))]:[thDiv("th-none",el("b",{textContent:"아직 함께 걷는 통독이 없어요"}),el("p",{},"아래에서 하나 골라 시작해 보세요.",el("br"),"처음이라면 5일짜리 주간 요한복음이 좋아요."))]));
+      thBtn("th-invite",()=>thList.scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"}),el("span",{textContent:"오늘 새로운 통독을 시작해 볼까요?"}))]:[thDiv("th-none",el("b",{textContent:"아직 진행 중인 통독이 없어요."}),el("p",{},"아래에서 하나 골라 시작해 보세요.",el("br"),"처음이라면 5일짜리 주간 요한복음이 좋아요."))]));
   if([...a,...tongAll.ended].some(e=>e.done?.at(-1)===tongDate()))thCur.append(...thRecite(()=>rcOpen(true)).map(([t,fn])=>thBtn("rc-remind",fn,t)));   // 오늘 분량을 마친 날
 }
 /* 통독을 끝내고 쉬는 중(끝낸 통독은 있고 진행 중은 없음, 2026-12-30 제이쌤): "오늘 새로운 통독을…" 팝업이 숨쉬듯 빛나고,
@@ -79,7 +79,7 @@ function thTile(p,running,onclick){
 }
 
 function thPaintList(){
-  const soon=thDiv("th-soon");soon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><b>새 통독이 생기면<br>여기에 늘어나요</b><span>같은 그림체 표지로<br>이어서 놓여요.<br>그룹 통독도 나중에.</span>';
+  const soon=thDiv("th-soon");soon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><b>새 통독<br>프로그램들이<br>많이 개발 중에<br>있어요.</b><span>(그룹 통독도<br>기대해 주세요)</span>';
   thList.replaceChildren(thDiv("th-h2",el("h2",{textContent:"통독 프로그램 추천"}),el("p",{textContent:"짧은 통독부터 차례로 놓았어요. 눌러서 기간을 골라요."})),
     thColumns(TONG_PROGRAMS,p=>thTile(p,tongAll.active.some(e=>e.pid===p.id),()=>tongSheet(p.id)),soon));
 }

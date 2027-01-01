@@ -9,7 +9,10 @@ function thTileBox(p,{img,chips=[],onclick,cls="",off=false,label=p.title}){
     thSpan("th-t",...(p.mag?.cover?[thSpan("th-cover",p.mag.cover)]:[]),el("strong",{textContent:p.title}),thSpan("th-range",p.range),thSpan("th-chips",...chips)));
   b.style.cssText=`height:${p.h}px;background:${p.bg}`+(p.mag?`;--mast:${p.mag.color}`:"");b.setAttribute("aria-label",label);b.dataset.pid=p.id;b.disabled=off;return b;
 }
-const thColumns=(list,tile,tail)=>thDiv("th-cols",thDiv("",...list.filter(p=>p.col==="A").map(tile)),thDiv("",...list.filter(p=>p.col==="B").map(tile),tail));
+// tail(새 통독 자리)은 늘 더 짧은 줄 끝의 빈자리에(2027-01-01 제이쌤)
+const thColumns=(list,tile,tail)=>{
+  const cols=["A","B"].map(k=>list.filter(p=>p.col===k)),H=cols.map(c=>c.reduce((n,p)=>n+(p.h||200)+10,0)),box=cols.map(c=>thDiv("",...c.map(tile)));
+  box[H[0]<H[1]?0:1].append(tail);return thDiv("th-cols",...box)};
 const thCell=(t,v,cls="",sub)=>thDiv("",el("small",{textContent:t}),el("b",{className:cls,textContent:v}),...(sub?[el("small",{textContent:sub})]:[]));   // 창 안 계산 상자의 한 칸
 // 아래로 밀어 닫기: 창이 맨 위까지 올라와 있을 때만(내용이 길면 스크롤이 먼저)
 function thSheetDrag(sheet,close){

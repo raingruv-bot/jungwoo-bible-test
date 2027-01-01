@@ -190,4 +190,3 @@ html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고�
 #tf-ear.dt,#tf-tts.dt,nav .wrap>button#read-tts.dt{opacity:.4}   /* 읽어주기·음성인식 = 역본을 하나만 켰을 때만(음성인식은 한글만)(2026-12-30) */
 .sp-lang{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 10px;border-radius:13px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
 .sp-lang>b{flex:none;font:800 14.5px/1 var(--ui)}
-.sp-bk .bk-btns{display:flex;gap:6px;flex:1;max-width:190px;margin-left:auto}.sp-bk .bk-btns button{flex:1;min-width:0;height:36px;min-height:36px;padding:0;display:flex;align-items:center;justify-content:center;font:700 13.5px/1 var(--ui);white-space:nowrap}

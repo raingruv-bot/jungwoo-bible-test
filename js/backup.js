@@ -1,5 +1,5 @@
 /* 별성경 — js/backup.js : 내 기록 내보내기·가져오기(2026-12-29 제이쌤 — 앱 주소가 바뀌어도 메모를 옮길 수 있게)
-   위 설정창 맨 아래 줄(js/top.js)에서 불러요. 폰 저장(localStorage)에 있는 것을 파일 하나로 저장하고, 그 파일을 골라 합쳐요. 인터넷으로 보내지 않아요.
+   설정창 → [내 정보] 안에서 불러요(bkCard, 2027-01-01). 폰 저장(localStorage)에 있는 것을 파일 하나로 저장하고, 그 파일을 골라 합쳐요. 인터넷으로 보내지 않아요.
    · 합치는 것: 메모·형광펜·마이노트(saved), 통독 기록(tong:plan = 예전 시험 기록, tong:plans = 진행 중·마친 통독), 최근 검색, 다시 읽기 번호, 암송(recite) — 어느 쪽 것도 안 잃게
    · 파일 것으로 바꾸는 것: 화면 설정(look·pos), 통독 읽던 자리(tong:pos), 내 정보(profile)·예배·봉사 시간표(schedule, 넣은 일정은 합침) — 파일에 없으면(옛 파일) 지금 것 그대로
    · 가져온 뒤엔 첫 화면이 아니라 보던 화면·보던 자리로(2026-12-31 제이쌤, bkHere·bkBack). 새 폰처럼 창세기 1장 맨 위면 파일에 있던 자리로
@@ -111,5 +111,11 @@ function bkBack(){
   })();
   return true;
 }
-const bkRow=()=>el("div",{className:"sp-lang sp-bk"},el("b",{textContent:"내 기록"}),el("div",{className:"bk-btns"},
-  el("button",{type:"button",textContent:"내보내기",onclick:bkExport}),el("button",{type:"button",textContent:"가져오기",onclick:bkImport})));
+// [내 정보] 안의 '내 기록' 칸(js/first.js oiShow(0), 2027-01-01 제이쌤): 무엇이 담기는지 개수로 먼저 보여 줌. 한 절이 담은 구절이면서 형광펜일 수도 있어 따로 셈
+function bkCard(){
+  const all=[...saved.values()],n=f=>el("b",{textContent:all.filter(f).length+"개"});
+  return el("div",{className:"ol-paper pf-bk"},el("b",{className:"oi-lab",textContent:"내 기록"}),
+    el("p",{},"현재 ",n(isKept),"의 담은 구절, ",n(hasColor),"의 형광펜, ",n(hasMemo),"의 손글씨 메모가 있습니다."),
+    el("p",{className:"sub",textContent:"통독·암송 기록과 일정, 화면 설정도 함께 담겨요."}),
+    el("div",{className:"bk-btns"},el("button",{type:"button",textContent:"내보내기",onclick:bkExport}),el("button",{type:"button",textContent:"가져오기",onclick:bkImport})));
+}

@@ -31,9 +31,9 @@ function topTurn([b,c],d){
   else topOrb.quiet(b,c,topLevel(b,c));
 }
 
-// 설정창: 세 칸 밑에 역본 줄([역본설정][기준|대조], js/versions.js 2026-12-30), 내 기록 줄(js/backup.js), 버전 줄
+// 설정창: 세 칸 밑에 역본 줄([역본설정][기준|대조], js/versions.js 2026-12-30), [내 정보] 줄(js/first.js, 내 기록 내보내기·가져오기는 그 안), 버전 줄
 const topBible=bibleParts({open:()=>setPanel.box("bible"),close:()=>setPanel.close()});
-const topExtra=el("div",{},topBible.row,bkRow(),el("div",{className:"sp-ver"}));
+const topExtra=el("div",{},topBible.row,el("div",{className:"sp-ver"}));
 const setPanel=createSetPanel({bar:$("#sp-bar"),orb:topOrb,isAuto:()=>raOn,extra:topExtra,bible:topBible.box,
   onOpen:()=>{pfPaintRow();topExtra.lastChild.replaceChildren(verRow())},   // [내 정보] 줄은 js/first.js가 끼움
   onResize:()=>{if(raOn)raRefit=true;else if(topSpot)readRestore(topSpot);topSoon()},   // 글자 크기·글꼴이 바뀌면 읽던 절이 제자리에
