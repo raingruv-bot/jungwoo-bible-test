@@ -1,4 +1,4 @@
-/* 별성경 — js/backup.js : 내 기록 내보내기·가져오기(2026-12-29 제이쌤 — 앱 주소가 바뀌어도 메모를 옮길 수 있게)
+/* 별성경 — js/backup.js : 내 기록 백업하기·복원하기(예전 이름 내보내기·가져오기, 2026-12-29 제이쌤 — 앱 주소가 바뀌어도 메모를 옮길 수 있게)
    설정창 → [내 정보] 안에서 불러요(bkCard, 2027-01-01). 폰 저장(localStorage)에 있는 것을 파일 하나로 저장하고, 그 파일을 골라 합쳐요. 인터넷으로 보내지 않아요.
    · 합치는 것: 메모·형광펜·마이노트(saved), 통독 기록(tong:plan = 예전 시험 기록, tong:plans = 진행 중·마친 통독), 최근 검색, 다시 읽기 번호, 암송(recite) — 어느 쪽 것도 안 잃게
    · 파일 것으로 바꾸는 것: 화면 설정(look·pos), 통독 읽던 자리(tong:pos), 내 정보(profile)·예배·봉사 시간표(schedule, 넣은 일정은 합침) — 파일에 없으면(옛 파일) 지금 것 그대로
@@ -17,7 +17,7 @@ function bkExport(){
   const url=URL.createObjectURL(new Blob([JSON.stringify(f)],{type:"application/json"}));
   const a=el("a",{href:url,download:`별성경-${IS_TEST?"테스트-":""}기록-${day}.json`});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  toast(`구절 ${bkCount(f.data.saved)}개의 기록을 파일로 저장했어요. '다운로드' 폴더에 있어요`,5000);
+  toast(`구절 ${bkCount(f.data.saved)}개의 기록을 파일로 백업했어요. '다운로드' 폴더에 있어요`,5000);
 }
 // ── 합치기 ──
 const bkObj=o=>!!o&&typeof o==="object"&&!Array.isArray(o);
@@ -81,19 +81,19 @@ function bkImport(){
   document.body.append(inp);inp.click();
 }
 function bkAsk(j){
-  const no=t=>{const d=aiDlg("내 기록 가져오기",null);d.set(el("p",{textContent:t}),aiBtns(["알겠어요",()=>d.close(),true]))};
-  if(j?.app!=="byeol-bible"||j.kind!=="backup"||!bkObj(j.data))return no("별성경에서 내보낸 기록 파일이 아니에요. 다른 파일을 골라 주세요.");
+  const no=t=>{const d=aiDlg("내 기록 복원하기",null);d.set(el("p",{textContent:t}),aiBtns(["알겠어요",()=>d.close(),true]))};
+  if(j?.app!=="byeol-bible"||j.kind!=="backup"||!bkObj(j.data))return no("별성경에서 백업한 파일이 아니에요. 다른 파일을 골라 주세요.");
   if(j.v>1)return no("더 새로운 별성경에서 만든 파일이에요. 앱을 최신 버전으로 바꾼 뒤 다시 해 주세요.");
-  if(j.env!==BK_ENV())return no(`이 파일은 ${BK_NAME[j.env]||"다른 앱"}에서 내보낸 거예요. 기록이 섞이지 않게 ${BK_NAME[BK_ENV()]}에는 넣지 않아요.`);
+  if(j.env!==BK_ENV())return no(`이 파일은 ${BK_NAME[j.env]||"다른 앱"}에서 백업한 거예요. 기록이 섞이지 않게 ${BK_NAME[BK_ENV()]}에는 넣지 않아요.`);
   const at=new Date(j.at),n=Array.isArray(j.data.saved)?j.data.saved.filter(bkItem).length:0,days=bkCount(j.data["tong:plan"]?.done)+bkPlans(j.data["tong:plans"]).reduce((n,[,e])=>n+e.done.length,0);
-  const d=aiDlg("내 기록 가져오기",null);
-  d.set(el("p",{textContent:(isNaN(at)?"":`${at.getFullYear()}년 ${at.getMonth()+1}월 ${at.getDate()}일에 내보낸 파일이에요. `)+`구절 ${n}개${days?`, 통독 기록 ${days}회`:""}${bkCount(j.data.recite?.items)?`, 암송 ${bkCount(j.data.recite.items)}구절`:""}이 들어 있어요.`}),
+  const d=aiDlg("내 기록 복원하기",null);
+  d.set(el("p",{textContent:(isNaN(at)?"":`${at.getFullYear()}년 ${at.getMonth()+1}월 ${at.getDate()}일에 백업한 파일이에요. `)+`구절 ${n}개${days?`, 통독 기록 ${days}회`:""}${bkCount(j.data.recite?.items)?`, 암송 ${bkCount(j.data.recite.items)}구절`:""}이 들어 있어요.`}),
     el("p",{className:"ai-why",textContent:"메모·형광펜·마이노트·통독·암송 기록과 넣어 둔 일정은 지금 것과 합쳐요. 화면 설정과 내 정보·예배 시간표는 파일에 있는 것으로 바뀌고, "+(bkFresh()?"파일에 있던 읽던 자리로 가요.":"지금 보던 자리로 돌아와요.")+""}),
-    aiBtns(["가져오기",()=>{
+    aiBtns(["복원하기",()=>{
       d.close();
       const here=bkHere(n),out=bkMerge(j.data);if(out.pos&&!bkFresh())out.pos={...out.pos,b:st.b,c:st.c};
       if(bkWrite(out)){try{sessionStorage.setItem("bkDone",JSON.stringify(here))}catch{}location.reload()}
-      else no("폰 저장 공간이 모자라 가져오지 못했어요. 원래 기록은 그대로예요.");
+      else no("폰 저장 공간이 모자라 복원하지 못했어요. 원래 기록은 그대로예요.");
     },true]));
 }
 // 보던 화면 기억(가져오기 직전) → 다시 열린 뒤 그 자리로 + 한 번 알림(js/main.js 맨 처음 그리기 대신 부름)
@@ -107,7 +107,7 @@ function bkBack(){
     await render();
     const put=()=>{if(tab==="notes")window.scrollTo(0,h.y);else if(h.spot)readRestore(h.spot)};
     put();const y=scrollY;document.fonts?.ready.then(()=>{if(Math.abs(scrollY-y)<2)put()});   // 글꼴이 늦게 와서 줄이 밀리면 한 번 더(그새 손으로 움직였으면 그대로)
-    toast(`구절 ${h.n}개의 기록을 가져왔어요`,4000);
+    toast(`구절 ${h.n}개의 기록을 복원했어요`,4000);
   })();
   return true;
 }
@@ -117,5 +117,5 @@ function bkCard(){
   return el("div",{className:"ol-paper pf-bk"},el("b",{className:"oi-lab",textContent:"내 기록"}),
     el("p",{},"현재 ",n(isKept),"의 담은 구절, ",n(hasColor),"의 형광펜, ",n(hasMemo),"의 손글씨 메모가 있습니다."),
     el("p",{className:"sub",textContent:"통독·암송 기록과 일정, 화면 설정도 함께 담겨요."}),
-    el("div",{className:"bk-btns"},el("button",{type:"button",textContent:"내보내기",onclick:bkExport}),el("button",{type:"button",textContent:"가져오기",onclick:bkImport})));
+    el("div",{className:"bk-btns"},el("button",{type:"button",textContent:"백업하기",onclick:bkExport}),el("button",{type:"button",textContent:"복원하기",onclick:bkImport})));
 }
