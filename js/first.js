@@ -37,9 +37,9 @@ function callName(p=pfRead()){
   const n=(p.name||"").trim()||"친구",t=p.title==="custom"?(p.titleCustom||"").trim():PF_TITLES.includes(p.title)?p.title:"";
   return !t?n+" 님":n+" "+t+(PF_PLAIN.includes(t)||/님$/.test(t)?"":"님");
 }
-// 기록 가져오기(js/backup.js): 파일에 적힌 것이 먼저, 파일에서 빈칸이면 지금 것
+// 복원하기 › 합치기(js/backup.js): 지금 적은 것이 먼저, 빈칸만 파일에서
 function pfMerge(mine,file){
-  const a=pfClean(mine),b=pfClean(file),named=!!b.name||b.title!=="none";
+  const a=pfClean(file),b=pfClean(mine),named=!!b.name||b.title!=="none";   // b(지금) 먼저, 비면 a(파일)
   return {...a,...b,name:b.name||a.name,...(named?{}:{title:a.title,titleCustom:a.titleCustom}),church:b.church||a.church,onboardingDone:a.onboardingDone||b.onboardingDone};
 }
 

@@ -38,9 +38,9 @@ function scClean(o){   // 빠지거나 깨진 칸이 있어도(옛 기록 파일
 }
 const scRead=()=>scClean(load("schedule",null)),scSave=D=>stash("schedule",D);
 const scEdit=fn=>{const D=scRead();fn(D);scSave(D);return D};   // 늘 새로 읽어 고치고 바로 저장
-// 기록 가져오기(js/backup.js): 예배·봉사 시간표는 파일 것(파일에 없으면 지금 것), 넣은 일정은 합침
+// 복원하기 › 합치기(js/backup.js): 예배·봉사 시간표는 지금 것(없으면 파일 것), 넣은 일정은 합침(같은 일정이면 지금 것)
 function scMerge(mine,file){
-  const a=scClean(mine),b=scClean(file),f=b.services.length||b.serve.length,m=new Map([...a.custom,...b.custom].map(x=>[x.id,x]));
+  const a=scClean(mine),b=scClean(file),f=!a.services.length&&!a.serve.length,m=new Map([...b.custom,...a.custom].map(x=>[x.id,x]));
   return {...a,...(f?{services:b.services,serve:b.serve,sameTimeForAll:b.sameTimeForAll}:{}),asked:a.asked||b.asked,custom:[...m.values()]};
 }
 

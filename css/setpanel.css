@@ -198,3 +198,9 @@ html:has(#sp-bar){overscroll-behavior-y:none}   /* 크롬 '당겨서 새로고�
 #sp button.upd-ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 65%,transparent);background:color-mix(in srgb,var(--ok) 13%,var(--panel))}
 #sp button.upd-new{color:#3a2a08;border-color:#c49a3a;background:linear-gradient(#f6e2a6,#dfbd6a);box-shadow:0 0 10px rgba(214,170,70,.6)}
 .upd-wait svg{animation:updSpin .9s linear infinite}@keyframes updSpin{to{transform:rotate(1turn)}}
+/* 복원하기 창(js/backup.js bkAsk): 체크 둘 + 새로 적은 기록 알림 */
+.ask-box button.bk-chk{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;min-height:54px;margin:0 0 7px;padding:8px 12px;text-align:left;box-shadow:none}
+.bk-chk i{flex:none;width:22px;height:22px;box-sizing:border-box;border:2px solid var(--accent);border-radius:6px;display:grid;place-items:center;font-style:normal}.bk-chk.checked i{background:var(--accent)}.bk-chk.checked i::after{content:"✓";color:var(--on);font:800 14px/1 var(--ui)}
+.ai-body>p:has(+.bk-chk){margin-bottom:12px}
+.bk-chk>span{display:flex;flex-direction:column;gap:3px;min-width:0}.ask-box .bk-chk b{font:800 15px/1.2 var(--ui)}.bk-chk small{font:500 12px/1.35 var(--ui);color:var(--muted);word-break:keep-all}.bk-chk:disabled{opacity:.5}
+.bk-new{margin:5px 0 12px;padding:10px 12px;border-radius:11px;background:color-mix(in srgb,#d6a63c 17%,transparent);display:flex;flex-direction:column;gap:4px;word-break:keep-all}.ask-box .bk-new b{font:800 14px/1.35 var(--ui)}.bk-new span{font:500 13.5px/1.45 var(--ui)}.bk-low>.ask-row:first-child{margin-top:12px}
