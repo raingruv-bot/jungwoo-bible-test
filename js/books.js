@@ -193,7 +193,7 @@ function openChapters(b=st.b,fromBooks=false){
     // 왼쪽 위 버튼 = 들어온 곳으로 돌아가기(2026-12-22 제이쌤): 책 목록에서 왔으면 "‹ 책 다시 고르기", 읽기 화면(위 '장' 상자)에서 왔으면 "‹ 성경 읽기"(창만 닫음)
     el("div",{className:"ch-top"},el("button",{className:"rebook",textContent:fromBooks?"‹ 책 다시 고르기":"‹ 성경 읽기",onclick:fromBooks?()=>openBooks():()=>{s.hidden=true}}),
       el("span",{className:"ch-pill",textContent:b===st.b?`현재 ${st.c+1} / ${chCount(b)} 장`:`전체 ${chCount(b)} 장`})),   // 2026-12-21 제이쌤: 책 순서(01/66)는 장으로 오해돼서 바꿈
-    el("h2",{className:"ch-title"},el("span",{className:"ch-tm"+(b<39?"":" nt"),textContent:b<39?"구약 ·":"· 신약"}),KO[b]),el("div",{className:"ch-en",textContent:EN[b]}),el("i",{className:"ch-bar"}));
+    el("div",{className:"ch-roll"},el("h2",{className:"ch-title"},el("span",{className:"ch-tm"+(b<39?"":" nt"),textContent:b<39?"구약 ·":"· 신약"}),KO[b]),el("div",{className:"ch-en",textContent:EN[b]}),el("i",{className:"ch-bar"})));   // .ch-roll = 두루마리 그림(2027-01-01 제이쌤 그림·나안, css/books.css)
   w.append(head,g);
   // 지금 읽는 장(.on)이 제목 밑 보이는 곳 한가운데에 오게(2026-12-22 제이쌤 — 시편 133편인데 1편부터 보였음). 끝 장이면 맨 아래까지만.
   const on=g.querySelector("button.on");

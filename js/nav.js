@@ -22,7 +22,7 @@ function paintReadBtn(from=navBack(backTo)){
   const r=$("nav [data-tab=read]");if(!r)return;
   const card=!from&&tab==="read",label=from?"성경 계속 읽기":card?"카드로 읽기":"성경 읽기";
   if(r.dataset.label!==label){r.dataset.label=label;readBtnLock=Date.now()+500;r.setAttribute("aria-label",label);
-    if(from)r.textContent=label;else r.innerHTML=(card?"":BOOK_IC)+`<b class="nm">${card?"카드":"성경"}</b>`}
+    if(from)r.textContent=label;else r.innerHTML=(card?"":BOOK_IC)+`<b class="nm">${card?"카드로 읽기":"성경"}</b>`}
   r.classList.toggle("card-go",card);if(card)r.classList.remove("on");
 }
 const navBack=k=>k==="notes"||k==="stars"||k==="search";

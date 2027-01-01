@@ -73,6 +73,14 @@ button.star-tab.on .tw{fill:#ffd24d}
 .ch-tm{color:var(--gold-t)}.ch-tm.nt{color:var(--plat-t)}
 .ch-head .ch-bar{background:var(--gold-fill)}.ch-head.nt .ch-bar{background:var(--plat-fill);box-shadow:0 0 0 .5px var(--plat-line)}
 .ch-head .ch-pill{color:var(--gold-t);border-color:color-mix(in srgb,var(--gold-line) 60%,transparent);background:color-mix(in srgb,var(--gold-line) 12%,transparent)}
+/* 책 이름 뒤 두루마리(2027-01-01 제이쌤이 그린 그림, 나안): 봉·오른쪽 끝은 그대로 두고 가운데 종이만 옆으로 늘림. 종이가 밝아서 글씨는 어두운 화면에서도 진한 갈색,
+   구약 금빛·신약 플래티넘 블루는 그대로(종이 위라 밝은 화면 색으로). 그림을 바꾸면 ?v=를 올리고 sw.js도 같이 */
+.ch-roll{position:relative;isolation:isolate;padding:33px 0 27px}
+.ch-roll::before{content:"";position:absolute;z-index:-1;box-sizing:border-box;inset:4px -8px auto -8px;height:138px;border-style:solid;border-width:0 20.5px 0 34px;border-image:url(../img/scroll.webp?v=1) 0 81 0 135 fill/0 20.5px 0 34px stretch;pointer-events:none}
+#sheet .ch-roll h2.ch-title{margin-top:0;color:#3a2410;text-shadow:0 1px 0 #fff6}
+.ch-roll .ch-en{color:#7a5a34;line-height:1.35}.ch-roll .ch-bar{margin-top:4px;box-shadow:0 0 0 .5px var(--gold-line),0 0 8px 1px var(--gold-glow)}
+.ch-head.nt .ch-roll .ch-bar{box-shadow:0 0 0 .5px var(--plat-line),0 0 8px 2px #d9e8fb}
+.ch-roll .ch-tm{color:#9a6c14}.ch-roll .ch-tm.nt{color:#4a6c96}
 .ch-head.nt .ch-pill{color:var(--plat-t);border-color:color-mix(in srgb,var(--plat-line) 70%,transparent);background:color-mix(in srgb,var(--plat-line) 14%,transparent)}
 :root[data-skin="navy"] :is(.grid.books.nt,.ch-grid.nt) button.on,:root[data-skin="ink"] :is(.grid.books.nt,.ch-grid.nt) button.on,:root[data-skin="espresso"] :is(.grid.books.nt,.ch-grid.nt) button.on{background:var(--plat-fill);color:var(--plat-ink);border-color:var(--plat-line);box-shadow:0 0 0 1px var(--plat-line),0 0 12px 1px var(--plat-glow)}
 :root[data-skin="navy"] .grid.books.nt button.on .book-en,:root[data-skin="ink"] .grid.books.nt button.on .book-en,:root[data-skin="espresso"] .grid.books.nt button.on .book-en{color:var(--plat-ink)}

@@ -83,5 +83,7 @@ body nav:not(.from-notes) .wrap>button.nb .m-chip{width:19px;height:19px;font-si
 body nav:not(.from-notes) .wrap>button.nb[data-tab="read"]{flex:1 1 0;flex-direction:row;gap:6px}
 body nav:not(.from-notes) .wrap>button.nb[data-tab="read"] .nm{font-size:15px}
 body nav:not(.from-notes) .wrap>button.nb[data-tab="read"] svg{width:23px;height:23px}
-body nav:not(.from-notes) .wrap>button.nb.card-go{padding:0;background-position:0 50%}body nav:not(.from-notes) .wrap>button.nb.card-go .nm{margin-right:13px}
+body nav:not(.from-notes) .wrap>button.nb.card-go{padding:0 6px 0 46px;justify-content:center;background-position:0 50%}   /* 글씨는 비둘기 오른쪽 빈자리의 가운데 */
+body nav:not(.from-notes) .wrap>button.nb[data-tab="read"]{margin-inline:4px}   /* 옆 작은 칸들과 8px 틈 */
+@media(max-width:359px){body nav:not(.from-notes) .wrap>button.nb.card-go{padding:0 3px 0 36px}body nav:not(.from-notes) .wrap>button.nb.card-go .nm{font-size:13px;line-height:1.15;white-space:normal;word-break:keep-all;width:min-content;text-align:center}}   /* 좁은 폰(제이쌤 320) = 두 줄 */
 nav.from-notes .wrap>button[data-tab="notes"]{order:1}   /* 유사시엔 예전처럼 [성경 계속 읽기]가 왼쪽 */
