@@ -115,6 +115,23 @@ i.fin{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #d
 :is(#th,#rc) button.th-start{min-height:52px;border-color:#d9bd7c;border-radius:14px;background:#d9bd7c;color:#14203a;font-weight:700;font-size:17px}
 :is(#th,#rc) button.th-start:disabled{opacity:1;border-color:#3d4d69;background:#202d45;color:#7d869a}
 .th-why{margin-top:-4px!important;text-align:center;font-size:13px;color:#e8b38a;word-break:keep-all}
+/* 편집자의 한마디(2027-01-02 제이쌤 '가 · 표지 사진'): 기간 창의 줄 .th-nl, 카드의 줄 .th-nb, 전체 화면 .th-note */
+#th button.th-nl{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:0 12px;border-color:rgba(217,189,124,.35);border-radius:12px;background:none}
+.th-nl b{font-weight:700;font-size:15px}.th-nl small{font-size:12px;font-weight:400;color:#a9b0c2}
+#th button.th-nb{width:100%;margin-bottom:-8px;border:0;border-top:1px solid #2c3a5c;border-radius:0;background:none}
+.th-note{position:fixed;inset:0;z-index:3;display:none;overflow-y:auto;overscroll-behavior:contain;background:#121a2b;color:#e8e6df}.th-note.on{display:block}
+.tn-pic,.tn-body{max-width:560px;margin:0 auto}
+.tn-pic{position:relative;aspect-ratio:756/486}.tn-pic.none{aspect-ratio:auto;height:66px}
+.tn-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.tn-pic::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:101px;background:linear-gradient(rgba(18,26,43,0),rgba(18,26,43,.72) 62%,#121a2b)}.tn-pic.none::after{display:none}
+.tn-body{position:relative;box-sizing:border-box;margin-top:-42px;padding:0 22px calc(env(safe-area-inset-bottom,0px) + 24px)}   /* 42px보다 더 올리면 인물과 겹침 */
+#th .tn-body>small{display:block;font-size:13px;font-weight:500;line-height:1.5;color:#ecd49a}
+#th .tn-body h2{margin:2px 0 4px;font-size:30px;line-height:1.25;color:#fff;word-break:keep-all}
+#th .tn-body p{margin:0 0 12px;font:400 16px/1.75 "Gowun Batang",serif;word-break:keep-all}
+#th .tn-body p.tn-range{margin-bottom:16px;font:400 12px/1.6 "Noto Sans KR",sans-serif;color:#aab2c5}
+.tn-sign{margin:4px 0 22px;text-align:right;font:400 15px/1.5 "Gowun Batang",serif;color:#d9bd7c}
+#th .tn-body button{width:100%;min-height:46px;border:1px solid rgba(217,189,124,.35);border-radius:14px;background:none;color:#d9bd7c;font-size:15px}
+#th .tn-body button.first{min-height:52px;border:0;background:#d9bd7c;color:#1a1408;font-weight:700;font-size:16px}
 /* 읽기 화면 → 첫 화면 ‹ 「임시 자리」: 구슬 오른쪽 옆, 손잡이 바 안 */
 #th-go#th-go{position:absolute;left:calc(env(safe-area-inset-left,0px) + 80px);top:0;width:32px;height:38px;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:var(--muted)}
 #th-go::after{content:"";position:absolute;inset:0 0 -8px}

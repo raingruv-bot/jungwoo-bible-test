@@ -8,7 +8,8 @@ const th=el("div",{id:"th"});th.setAttribute("role","region");th.setAttribute("a
 const thBody=el("div",{className:"th-body"}),thFlash=el("div",{className:"th-flash",hidden:true}),thCur=el("section",{className:"th-cur"}),thList=el("section");
 const thShade=el("div",{className:"th-shade"}),thSheet=el("div",{className:"th-sheet"});
 thFlash.setAttribute("role","status");thSheet.setAttribute("role","dialog");thSheet.setAttribute("aria-label","기간 고르기");
-th.append(thBody,thShade);document.body.append(th);
+const thNoteEl=el("div",{className:"th-note"});thNoteEl.setAttribute("role","dialog");thNoteEl.setAttribute("aria-label","편집자의 한마디");thNoteEl.inert=true;
+th.append(thBody,thShade,thNoteEl);document.body.append(th);
 const thImg=p=>{const i=el("img",{alt:"",src:`img/tong/${p.id}.webp?v=1`,draggable:false});i.style.objectPosition="center "+p.pos;i.onerror=()=>i.remove();return i};   // 그림을 바꾸면 v 숫자를 올리기
 let thFlashT=0;
 function thSay(t){thFlash.textContent=t;thFlash.hidden=false;clearTimeout(thFlashT);thFlashT=setTimeout(()=>thFlash.hidden=true,4500)}
@@ -47,7 +48,8 @@ function thCard(e){
   const c=el("article",{className:"th-card"},
     thDiv("th-c1",orb,thDiv("",el("h3",{textContent:p.title}),el("p",{textContent:`${tongDay(e)+1}회째 · ${e.days}회 중 · 황금포도 ${tongGrapes(e.pid,tongGot(e))}`})),xBox(()=>thQuit(e),`${p.title} 포기하기`)),
     thDiv("th-c2",el("div",{},"현재 ",el("b",{},...tongRange(day).split(" ").flatMap((w,i)=>[i?" ":"",el("span",{style:"white-space:nowrap",textContent:w})]))),...(p.pace?[thBtn("th-pace",()=>tongSheet(e.pid),"분량 바꾸기")]:[]),thBtn("th-read",()=>tongOpen(e),"바로 읽기")),
-    thDiv("th-c3",thDiv("th-bar",el("i",{style:`width:${pct}%`})),el("small",{textContent:`전체 ${pct}% · 끝나는 날 ${tongEnd(e)}`})));
+    thDiv("th-c3",thDiv("th-bar",el("i",{style:`width:${pct}%`})),el("small",{textContent:`전체 ${pct}% · 끝나는 날 ${tongEnd(e)}`})),
+    ...(p.note?[thBtn("th-nb",()=>thNote(p),"편집자의 한마디 ›")]:[]));
   c.style.setProperty("--ring",ring);c.style.setProperty("--lv",Math.round(k/day.length*100)+"%");return c;
 }
 function thPaintCur(){
@@ -112,11 +114,13 @@ function thPaintSheet(){
   const go=thBtn("th-start",()=>{
     if(swap){tongRepace(now,days);if(tongP===now)grape.paint();delete thPick[id];tongSheetClose();thPaint();thSay(`1회 분량을 ${tongCalc(id,days).perDay}으로 바꿨어요. 읽던 자리는 그대로예요.`);return}
     if(!tongBegin(id,days))return;
-    tongSheetClose();thPaint();thSay(`${p.title}${thJosa(p.title)} 시작했어요. 맨 위 현재 나의 통독에 놓았어요.`);th.scrollTo({top:0,behavior:calm.matches?"auto":"smooth"});
+    const e=tongAll.active.at(-1),say=()=>thSay(`${p.title}${thJosa(p.title)} 시작했어요. 맨 위 현재 나의 통독에 놓았어요.`);
+    tongSheetClose();thPaint();th.scrollTo({top:0,behavior:calm.matches||p.note?"auto":"smooth"});
+    if(p.note)thNote(p,e,say);else say();   // 첫날 한 번만 저절로. 알림은 ◁로 첫 화면에 돌아왔을 때
   },swap?"이 분량으로 바꾸기":run?"지금 읽고 있는 통독이에요":full?"두 개까지 함께할 수 있어요":"이 통독 시작하기");go.disabled=!swap&&(run||full);
   thSheet.replaceChildren(
     thDiv("th-grab",el("i"),thDiv("th-sh",pic,thDiv("",el("small",{textContent:p.kick}),el("h3",{textContent:p.title}),el("p",{textContent:p.range})))),
-    el("p",{className:"th-desc",textContent:p.desc}),...(TONG_REWARDS[p.reward]?[el("p",{className:"th-gift",textContent:TONG_REWARDS[p.reward].text})]:[]),thDiv("th-days",el("small",{textContent:"기간"}),chips),
+    el("p",{className:"th-desc",textContent:p.desc}),...(TONG_REWARDS[p.reward]?[el("p",{className:"th-gift",textContent:TONG_REWARDS[p.reward].text})]:[]),...(p.note?[thBtn("th-nl",()=>thNote(p),el("b",{textContent:"편집자의 한마디 ›"}),el("small",{textContent:"왜 이렇게 엮었는지 · 1분"}))]:[]),thDiv("th-days",el("small",{textContent:"기간"}),chips),
     thDiv("th-calc",cell("1회 분량",k.perDay,"gold",opts.find(o=>o[0]===days&&typeof o[2]==="string")?.[2]),cell("1회에 걸리는 시간",`약 ${k.eye}분`,"",`소리 내어 읽으면 약 ${k.loud}분`),cell("끝나는 날(하루 1회)",k.end,"s"),cell("황금포도",k.grapes,"s gold")),
     go,...(full&&!run?[el("p",{className:"th-why",textContent:"지금 두 개를 읽고 있어요. 하나를 마치면 새로 시작할 수 있어요."})]:[]));
   scrollHint(thSheet);
@@ -129,13 +133,30 @@ function tongSheetClose(){   // 닫은 게 있으면 true
 thShade.append(thBtn("th-out",tongSheetClose),thSheet);thShade.firstChild.setAttribute("aria-label","닫기");thShade.inert=true;
 thSheetDrag(thSheet,tongSheetClose);
 
+/* ── 편집자의 한마디(2027-01-02 제이쌤 '가 · 표지 사진') ── 기간 창·카드 위를 덮는 전체 화면. 닫으면 열었던 곳이 그대로 있음
+   first = 방금 시작한 통독(첫날 한 번): 맨 아래가 금색 [1일째 시작하기], onBack = ◁로 닫았을 때 할 일 */
+let thNoteBack=null,thNoteFrom=null;
+function thNote(p,first,onBack){
+  const img=el("img",{alt:p.alt,src:`img/tong/note/${p.id}.webp?v=1`,draggable:false}),pic=thDiv("tn-pic",img);   // 사진을 바꾸면 v 숫자를 올리기
+  img.onerror=()=>{img.remove();pic.classList.add("none")};
+  thNoteEl.replaceChildren(pic,thDiv("tn-body",el("small",{textContent:"편집자의 한마디"}),el("h2",{textContent:p.title}),el("p",{className:"tn-range",textContent:p.range}),
+    ...p.note.map(t=>el("p",{textContent:t})),thDiv("tn-sign","— 편집자 양정우 드림"),first?thBtn("first",()=>tongOpen(first),"1일째 시작하기"):thBtn("",thNoteClose,"닫기")));
+  thNoteBack=onBack;thNoteFrom=document.activeElement;thNoteEl.inert=false;thNoteEl.classList.add("on");thNoteEl.scrollTop=0;
+}
+function thNoteClose(){   // 닫은 게 있으면 true
+  if(!thNoteEl.classList.contains("on"))return false;
+  thNoteHide();if(kbOn)thNoteFrom?.focus?.({preventScroll:true});const f=thNoteBack;thNoteBack=null;f?.();return true;
+}
+function thNoteHide(){thNoteEl.classList.remove("on");thNoteEl.inert=true}
+scrollHint(thNoteEl,{down:false,top:false});
+
 /* ── 열고 닫기 ── */
 const tongHomeOn=()=>th.classList.contains("on");
 function tongHome(){
   if(tfMode!=="man")tfSetMode("man");tfEarForget();   // 자동넘김·읽어주기·음성인식은 멈춤
   tfPanel.close();thFlash.hidden=true;thPaint();th.classList.add("on");th.scrollTop=0;setThemeColor("#121a2b");clearTimeout(thCallT);thCallT=setTimeout(thCall,1200);
 }
-function tongHide(){th.classList.remove("on");tongSheetClose();applyLook()}
+function tongHide(){th.classList.remove("on");thNoteHide();tongSheetClose();applyLook()}
 // [바로 읽기]: 다음에 읽을 장부터. 방금 읽던 장이면 보던 자리 그대로
 async function tongOpen(e){
   const same=tongP===e&&tfKey===tongKey()&&tongPos()===tongRead(e);
