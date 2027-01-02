@@ -3,6 +3,7 @@
      books = 읽는 차례(0부터 센 책 번호 [처음, 끝]) — 책을 통째로 읽는 통독
      parts = 읽는 차례를 조각으로(books 대신, 2026-12-31): [책, 장] 장 전체 · [책, 장, 시작절, 끝절] 그 절만(절은 1부터) · 이어진 장은 ...tongCh(책, 처음 장, 끝 장)
        조각은 더 안 자르고 조각 경계에서만 날을 나눔. 장 수는 환산값(읽는 절 수 ÷ 그 장의 절 수)을 더한 것 — 하루 분량·포도알·막대·%가 모두 이 값
+     cuts = {날 수:[날마다 첫 조각 번호…, 조각 수]} 손으로 나눈 날(없으면 고르게) · grapeFixed = 포도알 수를 못박음(한 송이로, 알은 마친 분량 비율대로)
      grapeRound = "floor"면 이 통독만 포도알 수를 버림으로(js/grape.js GRAPE의 ch로 나눌 때)
      syl = 개역한글 글자(가~힣) 수 · opts = [날 수, 칩 글, 1회 분량 밑 작은 글(없어도 됨)] · def = 처음 골라 둔 날 수
      pace = [날 수, 칩 글, 하루 장 수] — 하루 장 수로 고르는 기간(2026-12-31). 기간 창에만 나오고, 읽는 중에도 이걸로 바꿀 수 있음(tongRepace)
@@ -15,6 +16,23 @@
 const TONG_MAX=2,TONG_WPM={eye:400,loud:280};   // 동시에 할 수 있는 통독 수, 1분에 읽는 글자 수(눈으로 / 소리 내어)
 const TONG_LOW=4;   // 어느 날이든 하루 분량이 이 장 수보다 적어지는 기간은 넣지 않음(2026-12-31 제이쌤 "4장 정도 되어야 읽어내리는 맛"). 어기면 PC에서 열 때 콘솔에 경고 + 자동 확인 1-13. 이미 시작한 통독은 예전 기간 그대로 끝까지
 const tongCh=(b,a,z)=>Array.from({length:z-a+1},(_,i)=>[b,a+i]);   // 이어진 장: 책 번호(0부터), 처음 장~끝 장(1부터)
+// 다윗의 마음으로: 시편을 사건과 같은 날에 붙이려고 손으로 나눈 날짜별 묶음(2027-01-02 제이쌤 — 고르게 나누지 말고 그대로)
+const DAVID_DAYS = [
+  [[8,16], [8,17], [8,18], [8,19], [18,59]],  // 1일째
+  [[8,20], [8,21], [18,56], [18,34]],  // 2일째
+  [[8,22], [18,52], [18,142], [8,23], [18,54]],  // 3일째
+  [[8,24], [18,57], [8,25], [8,26], [18,7]],  // 4일째
+  [[8,27], [8,28], [8,29], [8,30]],  // 5일째
+  [[8,31], [9,1], [9,2], [9,3]],  // 6일째
+  [[9,4], [9,5], [9,6], [18,24], [9,7]],  // 7일째
+  [[9,8], [18,60], [9,9], [9,10]],  // 8일째
+  [[9,11], [9,12], [18,51], [18,32]],  // 9일째
+  [[9,13], [9,14], [9,15], [18,3], [18,4]],  // 10일째
+  [[9,16], [18,63], [9,17], [18,55]],  // 11일째
+  [[9,18], [9,19], [9,20], [9,21]],  // 12일째
+  [[9,22], [9,23], [9,24], [18,30]],  // 13일째
+  [[10,1], [12,28], [12,29], [18,72], [10,2,1,12]],  // 14일째 (다윗의 마지막 날들)
+];
 const TONG_PROGRAMS=[
   {id:"mark4",kick:"MARK · 4 DAYS",title:"마가복음 4일",range:"마가복음 16장",books:[[40,40]],syl:25215,opts:[[4,"4일"]],def:4,h:200,bg:"#3a2a1c",pos:"60%",first:true,reward:"lamb_staff",
     desc:"가장 짧은 복음서, 나흘 분량에 한 권을 마칩니다"},
@@ -30,6 +48,29 @@ const TONG_PROGRAMS=[
   {id:"johnheart",kick:"THE HEART OF JOHN",title:"사도 요한의 마음으로",range:"요한복음 · 요한서신 · 요한계시록 50장",syl:59332,opts:[[7,"7일"],[10,"10일"],[12,"12일"]],def:12,h:285,bg:"#1f3a3d",pos:"0%",up:true,grapeRound:"floor",mag:{mast:"John",issue:"the heart of",color:"#f6dfa6"},
     parts:[...tongCh(42,1,21),...tongCh(61,1,5),[62,1],[63,1],...tongCh(65,1,22)],
     desc:"사랑받는 제자 요한이 쓴 다섯 권을 모아 읽어요(전통적으로 요한이 썼다고 보는 책들이에요)."},
+  {id:"david",kick:"THE HEART OF DAVID",title:"다윗의 마음으로",range:"사무엘상 16장~사무엘하 24장 · 다윗의 시편 · 약 61장",syl:70673,opts:[[14,"14일"]],def:14,h:220,bg:"#2c2a3e",pos:"50%",grapeFixed:12,
+    parts:DAVID_DAYS.flat(),cuts:{14:DAVID_DAYS.reduce((r,d)=>[...r,r.at(-1)+d.length],[0])},
+    // 시편 앞 작은 카드(이 통독으로 읽을 때만, tong/js/flow.js tfPsalm): 시편 번호:[글, 1 = 표제에 적힘(없으면 해석)]
+    psalms:{
+    59:["사울이 사람을 보내 다윗의 집을 지키던 밤",1],
+    56:["블레셋 사람이 가드에서 다윗을 잡았을 때",1],
+    34:["아기스 왕 앞에서 미친 체하다 쫓겨났을 때",1],
+    52:["에돔 사람 도엑이 사울에게 고했을 때",1],
+    142:["굴에 숨어 있을 때",1],
+    54:["십 사람이 다윗이 숨은 곳을 사울에게 알렸을 때",1],
+    57:["사울을 피해 굴에 있을 때",1],
+    7:["베냐민 사람 구시의 말 때문에",1],
+    60:["요압이 소금 골짜기에서 에돔을 쳤을 때",1],
+    51:["밧세바 일 뒤, 선지자 나단이 찾아왔을 때",1],
+    3:["아들 압살롬을 피해 도망할 때",1],
+    63:["유다 광야에 있을 때",1],
+    24:["언약궤가 예루살렘에 들어오던 날로 흔히 봅니다"],
+    32:["나단의 책망 뒤, 용서받은 기쁨의 노래로 흔히 봅니다"],
+    4:["압살롬을 피하던 밤의 기도로 흔히 봅니다"],
+    55:["아히도벨의 배신 때로 흔히 봅니다"],
+    30:["전염병이 그친 뒤 성전 터를 산 때로 흔히 봅니다"],
+    72:["다윗의 기도가 끝나는 시, 솔로몬이 왕이 되는 자리"]},
+    desc:"다윗의 이야기를 읽다가, 그때 다윗이 드린 시편을 그 자리에서 이어 읽어요."},
   {id:"jesus",kick:"MONTHLY JESUS",title:"월간 지저스",range:"마태·마가·누가·요한 89장",books:[[39,42]],syl:142568,opts:[[14,"2주"],[21,"3주"]],def:21,h:230,bg:"#43282b",pos:"35%",
     mag:{mast:"MONTHLY",issue:"JESUS · 4 GOSPELS",color:"#14203a",cover:"4인 4색 특집 인터뷰 · 마태 마가 누가 요한"},
     desc:"네 복음서로 예수님의 삶을 한 달 안에 따라가요. 2주와 3주 중에 골라요."},
@@ -126,7 +167,7 @@ const tongList=id=>tongLists[id]||=tongProg(id).parts?.map(([b,c,...v])=>[b,c-1,
 const tongDate=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,"0")).join("-");   // 폰 시간으로 오늘
 // i번째 날(0부터)의 첫 장 = floor(i × 전체 장 ÷ 날 수) — 고르게 나누기
 // 조각 목록이면 누적 장 수(환산값)가 i × 전체 ÷ 날 수에 가장 가까운 조각 경계
-const tongFrom=(id,days,i)=>tongProg(id).parts?tongCut(id,days)[i]:Math.floor(i*tongList(id).length/days);
+const tongFrom=(id,days,i)=>tongProg(id).cuts?.[days]?tongProg(id).cuts[days][i]:tongProg(id).parts?tongCut(id,days)[i]:Math.floor(i*tongList(id).length/days);
 // 누적 장 수 [0, 첫 조각까지, …, 전체]: 장 전체 = 1, 조각 = 읽는 절 수 ÷ 그 장의 절 수(통째 장만 있으면 0,1,2,…)
 const tongCums={},tongCum=id=>tongCums[id]||=tongList(id).reduce((r,[b,c,a,z])=>(r.push(Math.round((r.at(-1)+(a?(z-a+1)/vCount(b,c):1))*1e6)/1e6),r),[0]);
 const tongSize=id=>tongCum(id).at(-1);   // 이 통독의 전체 장 수(환산값)
@@ -141,7 +182,7 @@ function tongCut(id,k){
   return tongCuts[key]=[...r,n];
 }
 // 포도 계산에 더 알려 줄 것(js/grape.js grapePlan): 버림인지, 포도알 경계도 조각 끝에 맞추기
-const tongGrapeOpts={},tongGrapeOpt=id=>tongGrapeOpts[id]||=tongProg(id).parts?{floor:tongProg(id).grapeRound==="floor",cut:k=>tongCut(id,k).map(i=>tongCum(id)[i])}:{};
+const tongGrapeOpts={},tongGrapeOpt=id=>tongGrapeOpts[id]||=tongProg(id).parts?{floor:tongProg(id).grapeRound==="floor",fixed:tongProg(id).grapeFixed,cut:k=>tongCut(id,k).map(i=>tongCum(id)[i])}:{};
 const tongLeast=(id,days)=>Math.round(1e3*Math.min(...Array.from({length:days},(_,i)=>tongCum(id)[tongFrom(id,days,i+1)]-tongCum(id)[tongFrom(id,days,i)])))/1e3;   // 가장 적은 날의 장 수
 const tongTooLight=()=>TONG_PROGRAMS.flatMap(p=>[...p.opts,...p.pace||[]].filter(([d])=>tongLeast(p.id,d)<TONG_LOW).map(([d])=>`${p.title} ${d}일: 가장 적은 날 ${tongLeast(p.id,d)}장`));
 if(typeof location!=="undefined"&&location.hostname==="localhost")setTimeout(()=>{const l=tongTooLight();if(l.length)console.warn("하루 4장보다 적은 기간이 있어요",l)},3000);
