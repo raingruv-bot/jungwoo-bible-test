@@ -54,7 +54,7 @@ function thPaintCur(){
   const a=tongAll.active;
   thCur.replaceChildren(thDiv("th-h",el("h2",{textContent:"현재 나의 통독"}),el("span",{textContent:`${a.length} / ${TONG_MAX}`})),
     ...(a.length?a.map(thCard):thResting()?[thDiv("th-none",el("b",{textContent:"현재 진행 중인 통독이 없어요"})),
-      thBtn("th-invite",()=>thList.scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"}),el("span",{textContent:"오늘 새로운 통독을 시작해 볼까요?"}))]:[thDiv("th-none",el("b",{textContent:"아직 진행 중인 통독이 없어요."}),el("p",{},"아래에서 하나 골라 시작해 보세요.",el("br"),"처음이라면 5일짜리 주간 요한복음이 좋아요."))]));
+      thBtn("th-invite",()=>thList.scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"}),el("span",{textContent:"오늘 새로운 통독을 시작해 볼까요?"}))]:[thDiv("th-none",el("b",{textContent:"아직 진행 중인 통독이 없어요."}),el("p",{},"아래에서 하나 골라 시작해 보세요.",el("br"),"처음이라면 나흘짜리 마가복음 4일이 좋아요."))]));
   if([...a,...tongAll.ended].some(e=>e.done?.at(-1)===tongDate()))thCur.append(...thRecite(()=>rcOpen(true)).map(([t,fn])=>thBtn("rc-remind",fn,t)));   // 오늘 분량을 마친 날
 }
 /* 통독을 끝내고 쉬는 중(끝낸 통독은 있고 진행 중은 없음, 2026-12-30 제이쌤): "오늘 새로운 통독을…" 팝업이 숨쉬듯 빛나고,
@@ -73,6 +73,7 @@ function thCall(){
 const thTimes=id=>el("i",{className:"fin",textContent:`${tongTimes(id)}회 완료`});   // 타일과 끝낸 통독 목록에 같이
 function thTile(p,running,onclick){
   const times=tongTimes(p.id),chips=[el("i",{textContent:(p.opts.length>2&&p.opts.every(o=>/^\d+개월$/.test(o[1]))?p.opts.map(o=>parseInt(o[1])).join(" · ")+"개월":p.opts.map(o=>o[1]).join(" · "))+(p.opts.length>1?"":" · 1회 "+tongCalc(p.id,p.opts[0][0]).perDay)})];
+  const gift=TONG_REWARDS[p.reward];if(gift){const i=el("i",{className:"gift",textContent:gift.icon});i.setAttribute("role","img");i.setAttribute("aria-label","완주 보상");chips.push(i)}   // 모양은 「임시」
   if(running)chips.push(el("i",{className:"run",textContent:"진행 중"}));else if(p.first&&!times)chips.push(el("i",{className:"first",textContent:"처음이라면"}));
   if(times)chips.push(thTimes(p.id));
   return thTileBox(p,{img:thImg(p),chips,onclick,cls:running?"run":"",off:running,label:`${p.title}${running?"(진행 중)":""} 기간 고르기`});   // 진행 중이면 d/t(누를 수 없고 흐리게, "진행 중" 표시만 또렷)
@@ -81,7 +82,7 @@ function thTile(p,running,onclick){
 function thPaintList(){
   const soon=thDiv("th-soon");soon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><b>새 통독<br>프로그램들이<br>많이 개발 중에<br>있어요.</b><span>(그룹 통독도<br>기대해 주세요)</span>';
   thList.replaceChildren(thDiv("th-h2",el("h2",{textContent:"통독 프로그램 추천"}),el("p",{textContent:"짧은 통독부터 차례로 놓았어요. 눌러서 기간을 골라요."})),
-    thColumns(TONG_PROGRAMS,p=>thTile(p,tongAll.active.some(e=>e.pid===p.id),()=>tongSheet(p.id)),soon));
+    thColumns(tongShelf(),p=>thTile(p,tongAll.active.some(e=>e.pid===p.id),()=>tongSheet(p.id)),soon));
 }
 function thPaint(){thPaintCur();thPaintList()}
 
@@ -115,7 +116,7 @@ function thPaintSheet(){
   },swap?"이 분량으로 바꾸기":run?"지금 읽고 있는 통독이에요":full?"두 개까지 함께할 수 있어요":"이 통독 시작하기");go.disabled=!swap&&(run||full);
   thSheet.replaceChildren(
     thDiv("th-grab",el("i"),thDiv("th-sh",pic,thDiv("",el("small",{textContent:p.kick}),el("h3",{textContent:p.title}),el("p",{textContent:p.range})))),
-    el("p",{className:"th-desc",textContent:p.desc}),thDiv("th-days",el("small",{textContent:"기간"}),chips),
+    el("p",{className:"th-desc",textContent:p.desc}),...(TONG_REWARDS[p.reward]?[el("p",{className:"th-gift",textContent:TONG_REWARDS[p.reward].text})]:[]),thDiv("th-days",el("small",{textContent:"기간"}),chips),
     thDiv("th-calc",cell("1회 분량",k.perDay,"gold",opts.find(o=>o[0]===days&&typeof o[2]==="string")?.[2]),cell("1회에 걸리는 시간",`약 ${k.eye}분`,"",`소리 내어 읽으면 약 ${k.loud}분`),cell("끝나는 날(하루 1회)",k.end,"s"),cell("황금포도",k.grapes,"s gold")),
     go,...(full&&!run?[el("p",{className:"th-why",textContent:"지금 두 개를 읽고 있어요. 하나를 마치면 새로 시작할 수 있어요."})]:[]));
   scrollHint(thSheet);

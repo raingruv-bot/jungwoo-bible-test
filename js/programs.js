@@ -6,8 +6,9 @@
      grapeRound = "floor"면 이 통독만 포도알 수를 버림으로(js/grape.js GRAPE의 ch로 나눌 때)
      syl = 개역한글 글자(가~힣) 수 · opts = [날 수, 칩 글, 1회 분량 밑 작은 글(없어도 됨)] · def = 처음 골라 둔 날 수
      pace = [날 수, 칩 글, 하루 장 수] — 하루 장 수로 고르는 기간(2026-12-31). 기간 창에만 나오고, 읽는 중에도 이걸로 바꿀 수 있음(tongRepace)
-     h = 타일 높이 · col = 왼쪽 A/오른쪽 B 줄 · pos = 그림이 잘리는 기준(세로) · bg = 그림이 오기 전 바탕 · up = 그림이 아래쪽에 있으면 글씨를 위로
-     mag = 잡지 표지 제호 {mast 영문, issue 작은 글, color, cover 표지 문구(없어도 됨)} — 제호는 작게, 글꼴·표현만 저마다 다르게(home.css .mg-<id>) · first = '처음이라면' 표시
+     h = 타일 높이 · pos = 그림이 잘리는 기준(세로) · bg = 그림이 오기 전 바탕 · up = 그림이 아래쪽에 있으면 글씨를 위로
+     mag = 잡지 표지 제호 {mast 영문, issue 작은 글, color, cover 표지 문구(없어도 됨)} — 제호는 작게, 글꼴·표현만 저마다 다르게(home.css .mg-<id>) · first = '처음이라면' 표시 · reward = 완주하면 받는 보상 이름(아래 TONG_REWARDS)
+     놓는 차례 = 이 표의 차례 그대로(왼쪽·오른쪽 줄은 tongShelf가 저절로). 1월에만 '1년 신·구·신'이 두 번째 자리로(2027-01-02 제이쌤)
    ■ 저장 이름 "tong:plans" = {active:[{pid, days, start, done:[1회 분량을 마칠 때마다 그 날짜…], at:다음에 읽을 조각 번호(0부터, tongList의 몇 번째. 2026-12-31 전에는 [책,장] → 불러올 때 바꿈), read:읽은 조각 수(합치기용)}], ended:[{…, end:날짜}]} — active는 TONG_MAX개까지
      '현재 분량'은 달력이 아니라 읽은 장으로(2026-12-30 제이쌤): 더 읽으면 그만큼 앞으로 가고 끝나는 날도 당겨짐, 빠진 날이 있으면 늦춰짐.
      done.length = 마친 회 수(같은 날짜가 여러 번 들어 있어도 맞음). 포도알은 여기서 세지 않고 읽은 장 수(tongGot)로 계산 = 4장에 한 알(2026-12-30 제이쌤, 규칙·숫자는 js/grape.js GRAPE). 예전 시험 기록 "tong:plan"은 안 건드림 */
@@ -15,39 +16,50 @@ const TONG_MAX=2,TONG_WPM={eye:400,loud:280};   // 동시에 할 수 있는 통�
 const TONG_LOW=4;   // 어느 날이든 하루 분량이 이 장 수보다 적어지는 기간은 넣지 않음(2026-12-31 제이쌤 "4장 정도 되어야 읽어내리는 맛"). 어기면 PC에서 열 때 콘솔에 경고 + 자동 확인 1-13. 이미 시작한 통독은 예전 기간 그대로 끝까지
 const tongCh=(b,a,z)=>Array.from({length:z-a+1},(_,i)=>[b,a+i]);   // 이어진 장: 책 번호(0부터), 처음 장~끝 장(1부터)
 const TONG_PROGRAMS=[
-  {id:"john",kick:"WEEKLY JOHN",title:"주간 요한복음",range:"요한복음 21장",books:[[42,42]],syl:34625,opts:[[5,"5일"]],def:5,h:200,bg:"#1d3350",col:"A",pos:"70%",first:true,
+  {id:"mark4",kick:"MARK · 4 DAYS",title:"마가복음 4일",range:"마가복음 16장",books:[[40,40]],syl:25215,opts:[[4,"4일"]],def:4,h:200,bg:"#3a2a1c",pos:"60%",first:true,reward:"lamb_staff",
+    desc:"가장 짧은 복음서, 나흘 분량에 한 권을 마칩니다"},
+  {id:"john",kick:"WEEKLY JOHN",title:"주간 요한복음",range:"요한복음 21장",books:[[42,42]],syl:34625,opts:[[5,"5일"]],def:5,h:200,bg:"#1d3350",pos:"70%",
     mag:{mast:"the Weekly",issue:"JOHN · 5-DAY ISSUE",color:"#7a1d1d",cover:"이번 주 특집 · 말씀이 육신이 되다"},
-    desc:"닷새 동안 요한복음 한 권을 읽어요. 통독을 처음 시작하는 분께 가장 좋은 첫걸음이에요."},
-  {id:"paul12",kick:"PAUL · JOURNEYS I–II",title:"바울 1·2차 전도여행",range:"사도행전 13~18장 · 갈라디아서 · 데살로니가전후서",syl:20117,opts:[[3,"3일"],[4,"4일"]],def:4,h:200,bg:"#3a2638",col:"B",pos:"60%",
+    desc:"예수님의 마음을, 닷새 분량을 읽으며 깊이 들여다봅니다."},
+  {id:"paul12",kick:"PAUL · JOURNEYS I–II",title:"바울 1·2차 전도여행",range:"사도행전 13~18장 · 갈라디아서 · 데살로니가전후서",syl:20117,opts:[[3,"3일"],[4,"4일"]],def:4,h:200,bg:"#3a2638",pos:"60%",
     parts:[...tongCh(43,13,14),...tongCh(47,1,6),[43,15,1,35],[43,15,36,41],...tongCh(43,16,17),[43,18,1,17],...tongCh(51,1,5),...tongCh(52,1,3),[43,18,18,22]],
     desc:"바나바와 처음 떠난 길과 유럽으로 건너간 두 번째 길을 이어서 따라가요. 갈라디아서와 데살로니가전후서를 쓴 자리에서 읽어요."},
-  {id:"paul3",kick:"PAUL · JOURNEY III",title:"바울 3차 전도여행",range:"사도행전 18~21장 · 고린도전후서 · 로마서",syl:51438,opts:[[7,"7일"],[10,"10일"]],def:10,h:220,bg:"#3a2e1c",col:"A",pos:"60%",up:true,
+  {id:"paul3",kick:"PAUL · JOURNEY III",title:"바울 3차 전도여행",range:"사도행전 18~21장 · 고린도전후서 · 로마서",syl:51438,opts:[[7,"7일"],[10,"10일"]],def:10,h:220,bg:"#3a2e1c",pos:"60%",up:true,
     parts:[[43,18,23,28],[43,19],...tongCh(45,1,16),[43,20,1,2],...tongCh(46,1,13),...tongCh(44,1,16),[43,20,3,38],[43,21,1,16]],
     desc:"에베소에서 예루살렘까지 세 번째 길이에요. 고린도전후서와 로마서를 쓴 자리에서 읽어요."},
-  {id:"johnheart",kick:"THE HEART OF JOHN",title:"사도 요한의 마음으로",range:"요한복음 · 요한서신 · 요한계시록 50장",syl:59332,opts:[[7,"7일"],[10,"10일"],[12,"12일"]],def:12,h:220,bg:"#1f3a3d",col:"B",pos:"40%",grapeRound:"floor",
+  {id:"johnheart",kick:"THE HEART OF JOHN",title:"사도 요한의 마음으로",range:"요한복음 · 요한서신 · 요한계시록 50장",syl:59332,opts:[[7,"7일"],[10,"10일"],[12,"12일"]],def:12,h:220,bg:"#1f3a3d",pos:"40%",grapeRound:"floor",
     parts:[...tongCh(42,1,21),...tongCh(61,1,5),[62,1],[63,1],...tongCh(65,1,22)],
     desc:"사랑받는 제자 요한이 쓴 다섯 권을 모아 읽어요(전통적으로 요한이 썼다고 보는 책들이에요)."},
-  {id:"jesus",kick:"MONTHLY JESUS",title:"월간 지저스",range:"마태·마가·누가·요한 89장",books:[[39,42]],syl:142568,opts:[[14,"2주"],[21,"3주"]],def:21,h:230,bg:"#43282b",col:"B",pos:"35%",
+  {id:"jesus",kick:"MONTHLY JESUS",title:"월간 지저스",range:"마태·마가·누가·요한 89장",books:[[39,42]],syl:142568,opts:[[14,"2주"],[21,"3주"]],def:21,h:230,bg:"#43282b",pos:"35%",
     mag:{mast:"MONTHLY",issue:"JESUS · 4 GOSPELS",color:"#14203a",cover:"4인 4색 특집 인터뷰 · 마태 마가 누가 요한"},
     desc:"네 복음서로 예수님의 삶을 한 달 안에 따라가요. 2주와 3주 중에 골라요."},
-  {id:"moses",kick:"THE HEART OF MOSES",title:"모세의 마음으로",range:"창세기~신명기 187장",books:[[0,4]],syl:242383,opts:[[15,"15일"],[30,"30일"],[45,"45일"]],def:30,h:260,bg:"#3b3122",col:"A",pos:"70%",
+  {id:"moses",kick:"THE HEART OF MOSES",title:"모세의 마음으로",range:"창세기~신명기 187장",books:[[0,4]],syl:242383,opts:[[15,"15일"],[30,"30일"],[45,"45일"]],def:30,h:260,bg:"#3b3122",pos:"70%",
     mag:{mast:"Moses",issue:"the heart of",color:"#5a3218"},
     desc:"모세오경 다섯 권을 모세의 마음으로 읽어요. 보름부터 45일까지 골라요."},
-  {id:"nt",kick:"NEW TESTAMENT",title:"신약 통독",range:"마태복음~요한계시록 260장",books:[[39,65]],syl:315651,opts:[[30,"30일"],[60,"60일"]],def:60,h:280,bg:"#22374c",col:"B",pos:"75%",up:true,
+  {id:"nt",kick:"NEW TESTAMENT",title:"신약 통독",range:"마태복음~요한계시록 260장",books:[[39,65]],syl:315651,opts:[[30,"30일"],[60,"60일"]],def:60,h:280,bg:"#22374c",pos:"75%",up:true,
     mag:{mast:"N.E.W",issue:"TESTAMENT · 27 BOOKS",color:"#f6e7c4"},
     desc:"신약 27권을 마태복음부터 요한계시록까지 읽어요."},
-  {id:"ot",kick:"OLD TESTAMENT",title:"구약 통독",range:"창세기~말라기 929장",books:[[0,38]],syl:1006090,opts:[[100,"100일"],[182,"6개월"],[212,"7개월"]],def:212,h:330,bg:"#2f3a26",col:"A",pos:"70%",up:true,
+  {id:"ot",kick:"OLD TESTAMENT",title:"구약 통독",range:"창세기~말라기 929장",books:[[0,38]],syl:1006090,opts:[[100,"100일"],[182,"6개월"],[212,"7개월"]],def:212,h:330,bg:"#2f3a26",pos:"70%",up:true,
     mag:{mast:"OLD",issue:"TESTAMENT · 39 BOOKS",color:"#f6e7c4"},
     desc:"구약 39권을 창세기부터 말라기까지 차례대로 읽어요."},
-  {id:"nto",kick:"NEW → OLD",title:"신구약 통독",range:"신약 먼저, 이어서 구약 · 1,189장",books:[[39,65],[0,38]],syl:1321741,opts:[[182,"6개월"],[273,"9개월"]],def:273,h:360,bg:"#2a2843",col:"B",pos:"65%",up:true,
+  {id:"nto",kick:"NEW → OLD",title:"신구약 통독",range:"신약 먼저, 이어서 구약 · 1,189장",books:[[39,65],[0,38]],syl:1321741,opts:[[182,"6개월"],[273,"9개월"]],def:273,h:360,bg:"#2a2843",pos:"65%",up:true,
     mag:{mast:"New & Old",issue:"NEW FIRST, THEN OLD",color:"#f6e7c4"},
     desc:"마태복음에서 요한계시록까지 읽고, 이어서 창세기에서 말라기까지 읽어요."},
-  {id:"all",kick:"GENESIS → REVELATION",title:"태초부터 계시까지",range:"창세기~요한계시록 66권 · 1,189장",books:[[0,65]],syl:1321741,opts:[[60,"2개월"],[91,"3개월"],[182,"6개월"],[273,"9개월"]],pace:[[297,"하루 4장",4],[198,"하루 6장",6],[148,"하루 8장",8],[118,"하루 10장",10],[99,"하루 12장",12]],def:273,h:360,bg:"#3a2c18",col:"A",pos:"50%",
+  {id:"all",kick:"GENESIS → REVELATION",title:"태초부터 계시까지",range:"창세기~요한계시록 66권 · 1,189장",books:[[0,65]],syl:1321741,opts:[[60,"2개월"],[91,"3개월"],[182,"6개월"],[273,"9개월"]],pace:[[297,"하루 4장",4],[198,"하루 6장",6],[148,"하루 8장",8],[118,"하루 10장",10],[99,"하루 12장",12]],def:273,h:360,bg:"#3a2c18",pos:"50%",
     mag:{mast:"BIBLE",issue:"GENESIS → REVELATION",color:"#4b3413"},
     desc:"성경 66권을 창세기부터 요한계시록까지 차례대로 읽는 정통 통독이에요."},
-  {id:"nton",kick:"ONE YEAR · NEW → OLD → NEW",title:"1년 신·구·신",range:"신약 → 구약 → 다시 신약 · 1,449장",books:[[39,65],[0,38],[39,65]],syl:1637392,opts:[[182,"6개월"],[273,"9개월"],[362,"1년","362일 · 하루 4장"]],def:362,h:380,bg:"#24382e",col:"B",pos:"55%",up:true,
+  {id:"nton",kick:"ONE YEAR · NEW → OLD → NEW",title:"1년 신·구·신",range:"신약 → 구약 → 다시 신약 · 1,449장",books:[[39,65],[0,38],[39,65]],syl:1637392,opts:[[182,"6개월"],[273,"9개월"],[362,"1년","362일 · 하루 4장"]],def:362,h:380,bg:"#24382e",pos:"55%",up:true,
     desc:"신약을 읽고, 구약을 지나, 다시 신약으로 돌아와요. 하루 4장으로 1년 동안 신약은 두 번, 구약은 한 번 읽어요."}
 ];
+// 완주 보상(2027-01-02 제이쌤): 지금은 글과 작은 표시만. 완주하면 그 기록(ended)에 reward로 남음 → 나중에 오늘이(Rive)가 tongRewards()를 보고 지팡이를 듦
+const TONG_REWARDS={lamb_staff:{icon:"🐑",text:"끝까지 읽으면 오늘이가 새끼양 한 마리와 목양 지팡이를 받아요"}};
+const tongRewards=()=>[...new Set(tongAll.ended.map(e=>e?.reward).filter(Boolean))];   // 받은 보상 이름들
+// 첫 화면에 놓는 차례 + 왼쪽 A/오른쪽 B 줄: 차례대로 그때 더 짧은 줄에. month = 기기 날짜의 달(1~12)
+function tongShelf(month=new Date().getMonth()+1){
+  const L=[...TONG_PROGRAMS],H={A:0,B:0};
+  if(month===1)L.splice(1,0,...L.splice(L.findIndex(p=>p.id==="nton"),1));
+  return L.map(p=>{const col=H.A<=H.B?"A":"B";H[col]+=p.h+10;return {...p,col}});
+}
 const tongProg=id=>TONG_PROGRAMS.find(p=>p.id===id);
 // 읽는 차례 = 조각 [[책, 장] 또는 [책, 장, 시작절, 끝절], …](책·장은 0부터, 절은 1부터. 한 번 만들면 기억)
 const tongLists={};
