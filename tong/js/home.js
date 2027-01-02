@@ -74,7 +74,7 @@ const thTimes=id=>el("i",{className:"fin",textContent:`${tongTimes(id)}회 완�
 function thTile(p,running,onclick){
   const times=tongTimes(p.id),chips=[el("i",{textContent:(p.opts.length>2&&p.opts.every(o=>/^\d+개월$/.test(o[1]))?p.opts.map(o=>parseInt(o[1])).join(" · ")+"개월":p.opts.map(o=>o[1]).join(" · "))+(p.opts.length>1?"":" · 1회 "+tongCalc(p.id,p.opts[0][0]).perDay)})];
   const gift=TONG_REWARDS[p.reward];if(gift){const i=el("i",{className:"gift",textContent:gift.icon});i.setAttribute("role","img");i.setAttribute("aria-label","완주 보상");chips.push(i)}   // 모양은 「임시」
-  if(running)chips.push(el("i",{className:"run",textContent:"진행 중"}));else if(p.first&&!times)chips.push(el("i",{className:"first",textContent:"처음이라면"}));
+  if(running)chips.push(el("i",{className:"run",textContent:"진행 중"}));else if((p.first||p.tag)&&!times)chips.push(el("i",{className:"first",textContent:p.tag||"처음이라면"}));
   if(times)chips.push(thTimes(p.id));
   return thTileBox(p,{img:thImg(p),chips,onclick,cls:running?"run":"",off:running,label:`${p.title}${running?"(진행 중)":""} 기간 고르기`});   // 진행 중이면 d/t(누를 수 없고 흐리게, "진행 중" 표시만 또렷)
 }

@@ -61,6 +61,7 @@
 .mg-john .th-mast b{font:700 min(20px,14cqi)/1.1 Literata,serif;letter-spacing:-.3px}.mg-john .th-mast small{border-top:1px solid;margin-top:3px;padding-top:3px}
 .mg-jesus .th-mast{text-align:center}.mg-jesus .th-mast b{font:600 min(19px,13.4cqi)/1.1 "EB Garamond",serif;letter-spacing:min(3px,2cqi);text-indent:min(3px,2cqi)}.mg-jesus .th-mast small{margin-top:1px}
 .mg-moses .th-mast{top:9px;display:flex;flex-direction:column-reverse}.mg-moses .th-mast b{font:italic 600 min(25px,17.5cqi)/1 "EB Garamond",serif}.mg-moses .th-mast small{font:italic 500 min(11px,7.6cqi)/1 "EB Garamond",serif;letter-spacing:0}
+.mg-johnheart .th-mast{top:7px;display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:5px}.mg-johnheart .th-mast b{font:700 min(25px,17.5cqi)/1 Almendra,"EB Garamond",serif}.mg-johnheart .th-mast small{font:italic 500 min(12.5px,8.8cqi)/1 "EB Garamond",serif;letter-spacing:0;opacity:1}
 .mg-nt .th-mast b{font:700 min(17px,12cqi)/1.15 Inter,sans-serif;letter-spacing:1.5px}.mg-nt .th-mast small{margin-top:1px;font:500 7.5px/1.4 Inter,sans-serif;letter-spacing:.3px}
 .mg-ot .th-mast{text-align:center}.mg-ot .th-mast b{display:flex;align-items:center;gap:8px;font:700 min(18px,12.6cqi)/1.15 "Source Serif 4",serif;letter-spacing:3px}.mg-ot .th-mast b::before,.mg-ot .th-mast b::after{content:"";flex:1;height:1px;background:currentColor;opacity:.7}.mg-ot .th-mast small{margin-top:2px}
 .mg-nto .th-mast b{font:400 min(18px,12.6cqi)/1.15 "Source Serif 4",serif}.mg-nto .th-mast i{font:italic 500 1.12em/1 "EB Garamond",serif;color:#f0c674}.mg-nto .th-mast small{border-top:1px solid rgba(246,231,196,.6);margin-top:3px;padding-top:3px}
@@ -79,7 +80,7 @@ i.fin{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #d
 .th-soon svg{width:34px;height:34px;fill:none;stroke:#d9bd7c;stroke-width:1.6;stroke-linecap:round}
 .th-soon b{font-size:15px;line-height:1.4;color:#f1e9d6}.th-soon span{font-size:12px;line-height:1.45}
 /* 그림이 아래쪽에 있는 타일(programs.js up:true)은 글씨를 위 하늘 자리에(2026-12-30 제이쌤) */
-.th-tile.up .th-t{top:46px;bottom:auto}.th-tile.mg-ot .th-t{top:49px}.th-tile.mg-nto .th-t{top:53px}
+.th-tile.up .th-t{top:46px;bottom:auto}.th-tile.up:is([data-pid=paul12],[data-pid=paul3],[data-pid=johnheart]) .th-t{top:31px;bottom:10px}.th-tile.up:is([data-pid=paul12],[data-pid=paul3],[data-pid=johnheart]) .th-chips{margin-top:auto}/* 얼굴이 가운데라 제목은 맨 위, 기간은 맨 아래(2027-01-02) */.th-tile.up.mg-johnheart[data-pid=johnheart] .th-t{top:38px}.th-tile.mg-ot .th-t{top:49px}.th-tile.mg-nto .th-t{top:53px}
 :is(.mg-jesus,.mg-ot,.mg-all) .th-t{align-items:center;text-align:center}:is(.mg-jesus,.mg-ot,.mg-all) .th-chips{justify-content:center}
 :is(#th,#rc) .mg-nt .th-t strong{font:700 min(18px,12.4cqi)/1.25 "Noto Sans KR",sans-serif}:is(#th,#rc) .mg-nto .th-t strong{font-family:Hahmlet,serif}
 .th-tile.up::after{background:linear-gradient(to bottom,rgba(58,34,12,.74) 0,rgba(66,38,12,.6) 24%,rgba(80,46,14,.3) 38%,rgba(80,46,14,0) 52%)}   /* 그늘은 따뜻한 갈색 — 남색·검정이면 하늘이 먹구름처럼 보임 */

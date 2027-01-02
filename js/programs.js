@@ -8,7 +8,7 @@
      pace = [날 수, 칩 글, 하루 장 수] — 하루 장 수로 고르는 기간(2026-12-31). 기간 창에만 나오고, 읽는 중에도 이걸로 바꿀 수 있음(tongRepace)
      h = 타일 높이 · pos = 그림이 잘리는 기준(세로) · bg = 그림이 오기 전 바탕 · up = 그림이 아래쪽에 있으면 글씨를 위로
      mag = 잡지 표지 제호 {mast 영문, issue 작은 글, color, cover 표지 문구(없어도 됨)} — 제호는 작게, 글꼴·표현만 저마다 다르게(home.css .mg-<id>) · first = '처음이라면' 표시 · reward = 완주하면 받는 보상 이름(아래 TONG_REWARDS)
-     놓는 차례 = 이 표의 차례 그대로(왼쪽·오른쪽 줄은 tongShelf가 저절로). 1월에만 '1년 신·구·신'이 두 번째 자리로(2027-01-02 제이쌤)
+     놓는 차례 = 이 표의 차례 그대로(왼쪽·오른쪽 줄은 tongShelf가 저절로). 1월에만 '1년 신·구·신'이 두 번째 자리로 + '새해를 맞이하며' 칩(2027-01-02 제이쌤)
    ■ 저장 이름 "tong:plans" = {active:[{pid, days, start, done:[1회 분량을 마칠 때마다 그 날짜…], at:다음에 읽을 조각 번호(0부터, tongList의 몇 번째. 2026-12-31 전에는 [책,장] → 불러올 때 바꿈), read:읽은 조각 수(합치기용)}], ended:[{…, end:날짜}]} — active는 TONG_MAX개까지
      '현재 분량'은 달력이 아니라 읽은 장으로(2026-12-30 제이쌤): 더 읽으면 그만큼 앞으로 가고 끝나는 날도 당겨짐, 빠진 날이 있으면 늦춰짐.
      done.length = 마친 회 수(같은 날짜가 여러 번 들어 있어도 맞음). 포도알은 여기서 세지 않고 읽은 장 수(tongGot)로 계산 = 4장에 한 알(2026-12-30 제이쌤, 규칙·숫자는 js/grape.js GRAPE). 예전 시험 기록 "tong:plan"은 안 건드림 */
@@ -21,13 +21,13 @@ const TONG_PROGRAMS=[
   {id:"john",kick:"WEEKLY JOHN",title:"주간 요한복음",range:"요한복음 21장",books:[[42,42]],syl:34625,opts:[[5,"5일"]],def:5,h:200,bg:"#1d3350",pos:"70%",
     mag:{mast:"the Weekly",issue:"JOHN · 5-DAY ISSUE",color:"#7a1d1d",cover:"이번 주 특집 · 말씀이 육신이 되다"},
     desc:"예수님의 마음을, 닷새 분량을 읽으며 깊이 들여다봅니다."},
-  {id:"paul12",kick:"PAUL · JOURNEYS I–II",title:"바울 1·2차 전도여행",range:"사도행전 13~18장 · 갈라디아서 · 데살로니가전후서",syl:20117,opts:[[3,"3일"],[4,"4일"]],def:4,h:200,bg:"#3a2638",pos:"60%",
+  {id:"paul12",kick:"PAUL · JOURNEYS I–II",title:"바울 1·2차 전도여행",range:"사도행전 13~18장 · 갈라디아서 · 데살로니가전후서",syl:20117,opts:[[3,"3일"],[4,"4일"]],def:4,h:235,bg:"#3a2638",pos:"0%",up:true,
     parts:[...tongCh(43,13,14),...tongCh(47,1,6),[43,15,1,35],[43,15,36,41],...tongCh(43,16,17),[43,18,1,17],...tongCh(51,1,5),...tongCh(52,1,3),[43,18,18,22]],
     desc:"바나바와 처음 떠난 길과 유럽으로 건너간 두 번째 길을 이어서 따라가요. 갈라디아서와 데살로니가전후서를 쓴 자리에서 읽어요."},
   {id:"paul3",kick:"PAUL · JOURNEY III",title:"바울 3차 전도여행",range:"사도행전 18~21장 · 고린도전후서 · 로마서",syl:51438,opts:[[7,"7일"],[10,"10일"]],def:10,h:220,bg:"#3a2e1c",pos:"60%",up:true,
     parts:[[43,18,23,28],[43,19],...tongCh(45,1,16),[43,20,1,2],...tongCh(46,1,13),...tongCh(44,1,16),[43,20,3,38],[43,21,1,16]],
     desc:"에베소에서 예루살렘까지 세 번째 길이에요. 고린도전후서와 로마서를 쓴 자리에서 읽어요."},
-  {id:"johnheart",kick:"THE HEART OF JOHN",title:"사도 요한의 마음으로",range:"요한복음 · 요한서신 · 요한계시록 50장",syl:59332,opts:[[7,"7일"],[10,"10일"],[12,"12일"]],def:12,h:220,bg:"#1f3a3d",pos:"40%",grapeRound:"floor",
+  {id:"johnheart",kick:"THE HEART OF JOHN",title:"사도 요한의 마음으로",range:"요한복음 · 요한서신 · 요한계시록 50장",syl:59332,opts:[[7,"7일"],[10,"10일"],[12,"12일"]],def:12,h:285,bg:"#1f3a3d",pos:"0%",up:true,grapeRound:"floor",mag:{mast:"John",issue:"the heart of",color:"#f6dfa6"},
     parts:[...tongCh(42,1,21),...tongCh(61,1,5),[62,1],[63,1],...tongCh(65,1,22)],
     desc:"사랑받는 제자 요한이 쓴 다섯 권을 모아 읽어요(전통적으로 요한이 썼다고 보는 책들이에요)."},
   {id:"jesus",kick:"MONTHLY JESUS",title:"월간 지저스",range:"마태·마가·누가·요한 89장",books:[[39,42]],syl:142568,opts:[[14,"2주"],[21,"3주"]],def:21,h:230,bg:"#43282b",pos:"35%",
@@ -58,7 +58,7 @@ const tongRewards=()=>[...new Set(tongAll.ended.map(e=>e?.reward).filter(Boolean
 function tongShelf(month=new Date().getMonth()+1){
   const L=[...TONG_PROGRAMS],H={A:0,B:0};
   if(month===1)L.splice(1,0,...L.splice(L.findIndex(p=>p.id==="nton"),1));
-  return L.map(p=>{const col=H.A<=H.B?"A":"B";H[col]+=p.h+10;return {...p,col}});
+  return L.map(p=>{const col=H.A<=H.B?"A":"B";H[col]+=p.h+10;return {...p,col,...(month===1&&p.id==="nton"?{tag:"새해를 맞이하며"}:{})}});
 }
 const tongProg=id=>TONG_PROGRAMS.find(p=>p.id===id);
 // 읽는 차례 = 조각 [[책, 장] 또는 [책, 장, 시작절, 끝절], …](책·장은 0부터, 절은 1부터. 한 번 만들면 기억)
