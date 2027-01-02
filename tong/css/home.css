@@ -84,6 +84,9 @@ i.fin{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #d
 :is(.mg-jesus,.mg-ot,.mg-all) .th-t{align-items:center;text-align:center}:is(.mg-jesus,.mg-ot,.mg-all) .th-chips{justify-content:center}
 :is(#th,#rc) .mg-nt .th-t strong{font:700 min(18px,12.4cqi)/1.25 "Noto Sans KR",sans-serif}:is(#th,#rc) .mg-nto .th-t strong{font-family:Hahmlet,serif}
 .th-tile.up::after{background:linear-gradient(to bottom,rgba(58,34,12,.74) 0,rgba(66,38,12,.6) 24%,rgba(80,46,14,.3) 38%,rgba(80,46,14,0) 52%)}   /* 그늘은 따뜻한 갈색 — 남색·검정이면 하늘이 먹구름처럼 보임 */
+/* 다윗: 얼굴과 수금이 가운데라 제목은 위 밤하늘, 범위·기간은 맨 아래(2027-01-02) */
+.th-tile[data-pid=david] .th-t{top:31px}.th-tile[data-pid=david] .th-range{margin-top:auto}
+.th-tile[data-pid=david]::after{background:linear-gradient(to bottom,rgba(10,12,20,.45) 0,rgba(10,12,20,0) 32%,rgba(10,12,20,0) 62%,rgba(10,12,20,.85) 84%)}
 /* 진행 중인 통독의 타일 = d/t: 그림·글은 흐리게, "진행 중"만 또렷 */
 :is(#th,#rc) button.th-tile.run{opacity:1;filter:none;background:#121a2b!important}
 .th-tile.run .th-mast{color:#f6e7c4}   /* 흐린 그림 위에선 갈색·남색 제호가 안 보여서 */

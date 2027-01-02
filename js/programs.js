@@ -48,7 +48,7 @@ const TONG_PROGRAMS=[
   {id:"johnheart",kick:"THE HEART OF JOHN",title:"사도 요한의 마음으로",range:"요한복음 · 요한서신 · 요한계시록 50장",syl:59332,opts:[[7,"7일"],[10,"10일"],[12,"12일"]],def:12,h:285,bg:"#1f3a3d",pos:"0%",up:true,grapeRound:"floor",mag:{mast:"John",issue:"the heart of",color:"#f6dfa6"},
     parts:[...tongCh(42,1,21),...tongCh(61,1,5),[62,1],[63,1],...tongCh(65,1,22)],
     desc:"사랑받는 제자 요한이 쓴 다섯 권을 모아 읽어요(전통적으로 요한이 썼다고 보는 책들이에요)."},
-  {id:"david",kick:"THE HEART OF DAVID",title:"다윗의 마음으로",range:"사무엘상 16장~사무엘하 24장 · 다윗의 시편 · 약 61장",syl:70673,opts:[[14,"14일"]],def:14,h:220,bg:"#2c2a3e",pos:"50%",grapeFixed:12,
+  {id:"david",kick:"THE HEART OF DAVID",title:"다윗의 마음으로",range:"사무엘상 16장~사무엘하 24장 · 다윗의 시편 · 약 61장",syl:70673,opts:[[14,"14일"]],def:14,h:285,bg:"#2c2a3e",pos:"50%",grapeFixed:12,
     parts:DAVID_DAYS.flat(),cuts:{14:DAVID_DAYS.reduce((r,d)=>[...r,r.at(-1)+d.length],[0])},
     // 시편 앞 작은 카드(이 통독으로 읽을 때만, tong/js/flow.js tfPsalm): 시편 번호:[글, 1 = 표제에 적힘(없으면 해석)]
     psalms:{
